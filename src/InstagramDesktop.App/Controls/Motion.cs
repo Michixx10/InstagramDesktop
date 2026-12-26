@@ -1,0 +1,241 @@
+using System.Numerics;
+using Microsoft.UI.Composition;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
+using Microsoft.UI.Xaml.Media;
+using Windows.Media.Playback;
+using Windows.UI.ViewManagement;
+
+namespace InstagramDesktop.App.Controls;
+
+/// <summary>
+/// The app's shared motion. It runs on the compositor, so it stays smooth while the UI thread is busy.
+/// With "Animation effects" off in Windows, movement is dropped and only short fades remain.
+/// </summary>
+internal static class Motion
+{
+    private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(200);
+    private static readonly UISettings WindowsSettings = new();
+    private static readonly Compositor Compositor = CompositionTarget.GetCompositorForCurrentThread();
+    private static readonly CompositionEasingFunction EaseOut =
+        Compositor.CreateCubicBezierEasingFunction(new Vector2(0.23f, 1), new Vector2(0.32f, 1));
+
+    private static readonly CompositionEasingFunction Ease =
+        Compositor.CreateCubicBezierEasingFunction(new Vector2(0.25f, 0.1f), new Vector2(0.25f, 1));
+
+    private static readonly CompositionEasingFunction EaseInOut =
+        Compositor.CreateCubicBezierEasingFunction(new Vector2(0.42f, 0), new Vector2(0.58f, 1));
+
+    public static bool CanMove => WindowsSettings.AnimationsEnabled;
+
+    /// <summary>Fades an element in while it slides to its place.</summary>
+    public static void Enter(UIElement element, Vector3 from, TimeSpan delay = default)
+    {
+        element.StartAnimation(Fade(from: 0, to: 1, Short, EaseOut, delay));
+        if (CanMove)
+        {
+            var slide = Compositor.CreateVector3KeyFrameAnimation();
+            slide.Target = "Translation";
+            slide.Duration = Short;
+            slide.DelayTime = delay;
+            slide.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+            slide.InsertKeyFrame(0, from);
+            slide.InsertKeyFrame(1, Vector3.Zero, EaseOut);
+            element.StartAnimation(slide);
+        }
+    }
+
+    /// <summary>Fades from the current opacity, so it can be reversed halfway.</summary>
+    public static void FadeTo(UIElement element, float opacity) =>
+        element.StartAnimation(Fade(from: null, opacity, Short, EaseOut));
+
+    public static void FadeIn(UIElement element) =>
+        element.StartAnimation(Fade(from: 0, to: 1, Short, EaseOut));
+
+    /// <summary>
+    /// Melts the still picture of a video into the video, once that has a picture of its own. Before, it is black,
+    /// and Windows mixes a see-through video with black too. So a copy of the still picture fades away above it.
+    /// </summary>
+    /// <param name="screen">Lies above the still picture, in the same panel.</param>
+    public static async Task MeltIntoVideoAsync(Image still, MediaPlayerElement screen, MediaPlayer player)
+    {
+        screen.Opacity = 0;
+        screen.Visibility = Visibility.Visible;
+        screen.SetMediaPlayer(player);
+
+        // The player tells about its position only a few times a second.
+        while (screen.MediaPlayer == player && player.PlaybackSession.Position == TimeSpan.Zero)
+        {
+            await Task.Delay(15);
+        }
+
+        if (screen.MediaPlayer != player || screen.Parent is not Panel panel)
+        {
+            return;
+        }
+
+        var cover = new Image
+        {
+            Source = still.Source,
+            Stretch = still.Stretch,
+            HorizontalAlignment = still.HorizontalAlignment,
+            VerticalAlignment = still.VerticalAlignment,
+            IsHitTestVisible = false,
+        };
+        panel.Children.Insert(panel.Children.IndexOf(screen) + 1, cover);
+
+        // Two frames, so the copy is there before the video.
+        await Task.Delay(35);
+        screen.Opacity = 1;
+        FadeOut(cover, () => panel.Children.Remove(cover));
+    }
+
+    /// <summary>Fades an element whenever it appears or disappears.</summary>
+    public static void FadeWithVisibility(UIElement element)
+    {
+        ElementCompositionPreview.SetImplicitShowAnimation(element, Fade(from: 0, to: 1, Short, EaseOut));
+        ElementCompositionPreview.SetImplicitHideAnimation(element, Fade(from: null, to: 0, Short, EaseOut));
+    }
+
+    /// <summary>Slides from the current place, so a quick second press continues smoothly.</summary>
+    public static void SlideTo(UIElement element, float x, bool animate = true, float? from = null) =>
+        Slide(element, new Vector3(x, 0, 0), animate, from is { } start ? new Vector3(start, 0, 0) : null);
+
+    public static void SlideVertically(UIElement element, float y, bool animate = true, float? from = null) =>
+        Slide(element, new Vector3(0, y, 0), animate, from is { } start ? new Vector3(0, start, 0) : null);
+
+    /// <summary>A slower, even fade for covering a change to the whole window.</summary>
+    public static void FadeOut(UIElement element, Action completed, int milliseconds = 300)
+    {
+        var batch = Compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+        batch.Completed += (_, _) => completed();
+        element.StartAnimation(Fade(from: null, 0, TimeSpan.FromMilliseconds(milliseconds), Ease));
+        batch.End();
+    }
+
+    /// <summary>
+    /// Lets one see-through picture take the place of others. It comes as much as they go, because
+    /// the opacity of a parent counts for each picture alone, so one below another always shines through.
+    /// </summary>
+    public static void Melt(IEnumerable<UIElement> older, UIElement next, Action completed)
+    {
+        var time = TimeSpan.FromMilliseconds(1200);
+        var batch = Compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+        batch.Completed += (_, _) => completed();
+        foreach (var old in older)
+        {
+            old.StartAnimation(Fade(from: null, 0, time, EaseInOut));
+        }
+
+        next.StartAnimation(Fade(from: 0, 1, time, EaseInOut));
+        batch.End();
+    }
+
+    /// <summary>Springs to a scale. Interrupting it keeps its speed, so quick hovers and clicks stay smooth.</summary>
+    public static void ScaleTo(UIElement element, float scale, float? from = null)
+    {
+        if (!CanMove)
+        {
+            return;
+        }
+
+        element.CenterPoint = new Vector3(element.ActualSize / 2, 0);
+        var spring = Compositor.CreateSpringVector3Animation();
+        spring.Target = "Scale";
+        spring.DampingRatio = 0.6f;
+        spring.Period = TimeSpan.FromMilliseconds(50);
+        spring.FinalValue = new Vector3(scale);
+        if (from is { } start)
+        {
+            spring.InitialValue = new Vector3(start);
+        }
+
+        element.StartAnimation(spring);
+    }
+
+    /// <summary>Pops an element up for a moment.</summary>
+    public static void Flash(UIElement element)
+    {
+        var fade = Compositor.CreateScalarKeyFrameAnimation();
+        fade.Target = "Opacity";
+        fade.Duration = TimeSpan.FromMilliseconds(900);
+        fade.InsertKeyFrame(0, 0);
+        fade.InsertKeyFrame(0.15f, 1, EaseOut);
+        fade.InsertKeyFrame(0.7f, 1);
+        fade.InsertKeyFrame(1, 0, Ease);
+        element.StartAnimation(fade);
+        ScaleTo(element, 1, from: 0.7f);
+    }
+
+    /// <summary>Shows an element for two seconds, to point out what stands in front of it.</summary>
+    public static void PointOut(UIElement element)
+    {
+        var fade = Compositor.CreateScalarKeyFrameAnimation();
+        fade.Target = "Opacity";
+        fade.Duration = TimeSpan.FromMilliseconds(2400);
+        fade.InsertKeyFrame(0, 0);
+        fade.InsertKeyFrame(0.1f, 0.3f, EaseOut);
+        fade.InsertKeyFrame(0.6f, 0.3f);
+        fade.InsertKeyFrame(1, 0, Ease);
+        element.StartAnimation(fade);
+    }
+
+    /// <summary>Spins around the element's CenterPoint until <see cref="StopSpin"/>.</summary>
+    public static void Spin(UIElement element)
+    {
+        if (!CanMove)
+        {
+            return;
+        }
+
+        var spin = Compositor.CreateScalarKeyFrameAnimation();
+        spin.Target = "Rotation";
+        spin.Duration = TimeSpan.FromSeconds(1.2);
+        spin.IterationBehavior = AnimationIterationBehavior.Forever;
+        spin.InsertKeyFrame(0, 0);
+        spin.InsertKeyFrame(1, 360, Compositor.CreateLinearEasingFunction());
+        element.StartAnimation(spin);
+    }
+
+    /// <summary>Finishes the current turn of <see cref="Spin"/> and rests.</summary>
+    public static void StopSpin(UIElement element)
+    {
+        var settle = Compositor.CreateScalarKeyFrameAnimation();
+        settle.Target = "Rotation";
+        settle.Duration = TimeSpan.FromMilliseconds(500);
+        settle.InsertKeyFrame(1, 360, EaseOut);
+        element.StartAnimation(settle);
+    }
+
+    private static void Slide(UIElement element, Vector3 to, bool animate, Vector3? from)
+    {
+        var slide = Compositor.CreateVector3KeyFrameAnimation();
+        slide.Target = "Translation";
+        slide.Duration = TimeSpan.FromMilliseconds(animate && CanMove ? 300 : 1);
+        if (from is { } start)
+        {
+            slide.InsertKeyFrame(0, start);
+        }
+
+        slide.InsertKeyFrame(1, to, EaseOut);
+        element.StartAnimation(slide);
+    }
+
+    private static ScalarKeyFrameAnimation Fade(
+        float? from, float to, TimeSpan duration, CompositionEasingFunction easing, TimeSpan delay = default)
+    {
+        var fade = Compositor.CreateScalarKeyFrameAnimation();
+        fade.Target = "Opacity";
+        fade.Duration = duration;
+        fade.DelayTime = delay;
+        fade.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+        if (from is { } start)
+        {
+            fade.InsertKeyFrame(0, start);
+        }
+
+        fade.InsertKeyFrame(1, to, easing);
+        return fade;
+    }
+}

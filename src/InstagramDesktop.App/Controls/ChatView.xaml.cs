@@ -1,0 +1,519 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using InstagramDesktop.App.Services;
+using InstagramDesktop.App.Views;
+using InstagramDesktop.Core.Models;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
+using Windows.Storage.Streams;
+using VirtualKey = Windows.System.VirtualKey;
+
+namespace InstagramDesktop.App.Controls;
+
+/// <summary>One conversation: its messages, and a box to write.</summary>
+public sealed partial class ChatView : UserControl
+{
+    private static readonly string[] VideoTypes = [".mp4", ".mov", ".webm"];
+    private static readonly string[] PhotoTypes = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
+
+    private readonly PostActions _actions = App.Services.GetRequiredService<PostActions>();
+    private readonly InboxFeed _inbox = App.Services.GetRequiredService<InboxFeed>();
+    private readonly Chats _chats = App.Services.GetRequiredService<Chats>();
+    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private readonly List<string> _files = [];
+    private readonly Stopwatch _recorded = new();
+    private VoiceRecorder? _recorder;
+    private ScrollViewer? _scroller;
+
+    public ChatView()
+    {
+        InitializeComponent();
+        _clock.Tick += (_, _) => RecordingTime.Text = $"{_recorded.Elapsed:m\\:ss}";
+        List.SizeChanged += (_, _) =>
+        {
+            // It is loaded without its parts while no conversation is open. Once it has a size, they are there.
+            if (_scroller is null && Show.Child<ScrollViewer>(List) is { } scroller)
+            {
+                _scroller = scroller;
+                scroller.ViewChanged += (_, _) => ReadMoreIfNear();
+                ReadMoreIfNear();
+            }
+        };
+        Unloaded += (_, _) => _ = StopRecordingAsync(send: false);
+    }
+
+    /// <summary>The user wants to see the list again, where there is only room for one of both.</summary>
+    public event Action? Closed;
+
+    public bool HasBackButton
+    {
+        set => BackToList.Visibility = Show.When(value);
+    }
+
+    public ChatFeed? Chat
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field?.PropertyChanged -= OnChatChanged;
+            field?.Found -= OnFound;
+            field = value;
+            _ = StopRecordingAsync(send: false);
+            ClearFiles();
+            List.DataContext = value;
+            List.ItemsSource = value?.Rows;
+            if (value is null)
+            {
+                return;
+            }
+
+            value.PropertyChanged += OnChatChanged;
+            value.Found += OnFound;
+            Box.Text = value.Draft;
+            Box.SelectionStart = Box.Text.Length;
+            UpdateHeader();
+            UpdateState();
+            UpdateContext();
+        }
+    }
+
+    public void FocusBox() => Box.Focus(FocusState.Programmatic);
+
+    /// <summary>Adds photos or videos that go along with the next message.</summary>
+    public void AddFiles(IEnumerable<string> files)
+    {
+        foreach (var file in files)
+        {
+            if (Path.GetExtension(file).ToLowerInvariant() is var type && !PhotoTypes.Contains(type) && !VideoTypes.Contains(type))
+            {
+                _actions.Report("Only photos and videos can be sent.");
+                continue;
+            }
+
+            _files.Add(file);
+            Files.Children.Add(CreateThumbnail(file));
+        }
+
+        UpdateSending();
+    }
+
+    private Grid CreateThumbnail(string file)
+    {
+        var tile = new Grid { Width = 72, Height = 72, CornerRadius = new CornerRadius(8), Background = (Brush)Application.Current.Resources["AccentButtonBackground"] };
+        tile.Children.Add(IsVideo(file)
+            ? new FontIcon { Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), Glyph = "\uE714" }
+            : new Image { Source = new BitmapImage(new Uri(file)) { DecodePixelHeight = 144 }, Stretch = Stretch.UniformToFill });
+        var remove = new Button
+        {
+            Width = 24,
+            Height = 24,
+            Margin = new Thickness(4),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            Content = new FontIcon { FontSize = 10, Glyph = "\uE711" },
+            Style = (Style)Application.Current.Resources["OverlayButtonStyle"],
+        };
+        AutomationProperties.SetName(remove, $"Remove {Path.GetFileName(file)}");
+        remove.Click += (_, _) =>
+        {
+            _files.Remove(file);
+            Files.Children.Remove(tile);
+            UpdateSending();
+        };
+        tile.Children.Add(remove);
+        return tile;
+    }
+
+    private static bool IsVideo(string file) => VideoTypes.Contains(Path.GetExtension(file).ToLowerInvariant());
+
+    private void ClearFiles()
+    {
+        _files.Clear();
+        Files.Children.Clear();
+        UpdateSending();
+    }
+
+    private void UpdateSending()
+    {
+        FileScroller.Visibility = Show.WhenAny(_files.Count);
+        var canSend = _files.Count > 0 || !string.IsNullOrWhiteSpace(Box.Text);
+        SendButton.Visibility = Show.When(canSend);
+        Extras.Visibility = Show.When(!canSend);
+    }
+
+    private void OnChatChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(ChatFeed.Thread):
+                UpdateHeader();
+                break;
+            case nameof(ChatFeed.ReplyingTo) or nameof(ChatFeed.Editing):
+                UpdateContext();
+                break;
+            default:
+                UpdateState();
+                break;
+        }
+    }
+
+    private void UpdateHeader()
+    {
+        var thread = Chat!.Thread;
+        var partner = thread.IsGroup ? null : thread.People.FirstOrDefault();
+        Avatar.Pictures = thread.Avatars;
+        Title.Text = thread.Title;
+        Show.Text(Details, partner?.Username ?? (thread.IsGroup ? $"{thread.People.Count + 1} people" : ""));
+        AutomationProperties.SetName(TitleButton, partner is null ? $"{thread.Title}, details" : $"{thread.Title}, open profile");
+        CallButton.Visibility = VideoButton.Visibility = Show.Unless(Chat.IsRequest);
+        Composer.Visibility = Show.Unless(Chat.IsRequest);
+        RequestBar.Visibility = Show.When(Chat.IsRequest);
+    }
+
+    private void UpdateState()
+    {
+        var isFirst = Chat!.IsLoading && Chat.Rows.Count == 0;
+        Ring.Visibility = Show.When(isFirst);
+        Ring.IsBusy = isFirst;
+        OlderRing.Visibility = Show.When(Chat.IsLoading && !isFirst);
+        OlderRing.IsBusy = Chat.IsLoading && !isFirst;
+        Show.Text(Problem, Chat.Error);
+        NewestButton.Visibility = Show.When(Chat.IsPast);
+
+        // A short first page may leave room for older messages. The list first has to make room for those that just came.
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, ReadMoreIfNear);
+    }
+
+    private void UpdateContext()
+    {
+        var message = Chat!.Editing ?? Chat.ReplyingTo;
+        Context.Visibility = Show.WhenSet(message);
+        ContextTitle.Text = Chat.Editing is not null ? "Editing message" : $"Replying to {(message?.IsOwn == true ? "yourself" : message?.SenderName)}";
+        ContextText.Text = message?.Text.Length > 0 ? message.Text : "Attachment";
+    }
+
+    private void ReadMoreIfNear()
+    {
+        if (_scroller is not { } scroller || Chat is not { IsLoading: false, Rows.Count: > 0 } chat)
+        {
+            return;
+        }
+
+        var isNearTop = chat.HasOlder && scroller.VerticalOffset < 400;
+        var isNearEnd = !isNearTop && chat.IsPast && scroller.ScrollableHeight - scroller.VerticalOffset < 400;
+
+        // A new message at the end moves the list along, but a page of newer ones below old ones must not.
+        (List.ItemsPanelRoot as ItemsStackPanel)?.ItemsUpdatingScrollMode = isNearEnd ? ItemsUpdatingScrollMode.KeepItemsInView : ItemsUpdatingScrollMode.KeepLastItemInView;
+        _ = isNearTop ? chat.ReadOlderAsync() : isNearEnd ? chat.ReadNewerAsync() : null;
+    }
+
+    /// <summary>Brings a message to the middle, with what was said around it.</summary>
+    private void OnFound(ChatRow row)
+    {
+        List.ScrollIntoView(row, ScrollIntoViewAlignment.Leading);
+        List.UpdateLayout();
+        if (_scroller is { } scroller && List.ContainerFromItem(row) is ListViewItem item)
+        {
+            var top = item.TransformToVisual(scroller).TransformPoint(default).Y;
+            scroller.ChangeView(null, scroller.VerticalOffset + top - (scroller.ViewportHeight - item.ActualHeight) / 2, null, disableAnimation: true);
+            (item.ContentTemplateRoot as MessageView)?.PointOut();
+        }
+    }
+
+    private void OnNewestClick(object sender, RoutedEventArgs e)
+    {
+        Chat!.ShowNewest();
+        ScrollToEnd();
+        FocusBox();
+    }
+
+    private void OnSearchClick(object sender, RoutedEventArgs e)
+    {
+        // Ctrl+F also works while no conversation is open.
+        if (Chat is { } chat)
+        {
+            Show.Window.OpenSide("Search in conversation", new ChatSearchBody(chat.Thread));
+        }
+    }
+
+    private void Send()
+    {
+        if (Chat is not { } chat)
+        {
+            return;
+        }
+
+        // The text box marks a new line differently than the website.
+        var text = Box.Text.Trim().ReplaceLineEndings("\n");
+        foreach (var file in _files)
+        {
+            _ = chat.SendFileAsync(file, IsVideo(file));
+        }
+
+        ClearFiles();
+        if (text.Length > 0)
+        {
+            _ = chat.SendAsync(text);
+        }
+
+        Box.Text = chat.Draft = "";
+        ScrollToEnd();
+    }
+
+    private void ScrollToEnd()
+    {
+        if (Chat is { Rows.Count: > 0 } chat)
+        {
+            List.ScrollIntoView(chat.Rows[^1]);
+        }
+    }
+
+    private void OnReplyRequested(ChatMessage message)
+    {
+        Chat!.Editing = null;
+        Chat.ReplyingTo = message;
+        FocusBox();
+    }
+
+    private void OnEditRequested(ChatMessage message)
+    {
+        Chat!.ReplyingTo = null;
+        Chat.Editing = message;
+        Box.Text = message.Text;
+        Box.SelectionStart = Box.Text.Length;
+        FocusBox();
+    }
+
+    private void OnForwardRequested(ChatMessage message) =>
+        Show.Window.OpenSide("Forward", new ShareBody("Send", people => _ = ForwardAsync(message.Text, people)));
+
+    private async Task ForwardAsync(string text, IReadOnlyList<Recipient> people)
+    {
+        List<string> missed = [];
+        foreach (var person in people)
+        {
+            try
+            {
+                await _chats.SendTextAsync(person, text);
+            }
+            catch (InstagramException)
+            {
+                missed.Add(person.Name);
+            }
+        }
+
+        _actions.Report(missed.Count == 0 ? "Sent." : $"This could not be sent to {string.Join(", ", missed)}.");
+        _ = _inbox.RefreshAsync();
+    }
+
+    private void OnContextCloseClick(object sender, RoutedEventArgs e)
+    {
+        if (Chat!.Editing is not null)
+        {
+            Box.Text = "";
+        }
+
+        Chat.Editing = Chat.ReplyingTo = null;
+        FocusBox();
+    }
+
+    private void OnTextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (Chat is { Editing: null } chat)
+        {
+            chat.Draft = Box.Text;
+        }
+
+        UpdateSending();
+    }
+
+    private void OnBoxKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter && !Show.IsShiftDown)
+        {
+            e.Handled = true;
+            Send();
+        }
+        else if (e.Key == VirtualKey.Escape && Context.Visibility == Visibility.Visible)
+        {
+            e.Handled = true;
+            OnContextCloseClick(this, e);
+        }
+    }
+
+    private void OnSendClick(object sender, RoutedEventArgs e)
+    {
+        Send();
+        FocusBox();
+    }
+
+    private void OnHeartClick(object sender, RoutedEventArgs e)
+    {
+        _ = Chat?.SendAsync(MessageView.Heart);
+        ScrollToEnd();
+    }
+
+    private void OnEmojiClick(object sender, RoutedEventArgs e) => EmojiPicker.Open(EmojiButton, emoji =>
+    {
+        var at = Box.SelectionStart;
+        Box.Text = Box.Text.Remove(at, Box.SelectionLength).Insert(at, emoji);
+        Box.SelectionStart = at + emoji.Length;
+        FocusBox();
+    });
+
+    private void OnGifClick(object sender, RoutedEventArgs e) => GifPicker.Open(GifButton, gif =>
+    {
+        _ = Chat?.SendGifAsync(gif);
+        ScrollToEnd();
+    });
+
+    private async void OnFilesClick(object sender, RoutedEventArgs e)
+    {
+        AddFiles(await FilePicker.PickAsync(allowsMany: true, [.. PhotoTypes, .. VideoTypes]));
+        FocusBox();
+    }
+
+    private async void OnPaste(object sender, TextControlPasteEventArgs e)
+    {
+        var content = Clipboard.GetContent();
+        if (content.Contains(StandardDataFormats.StorageItems))
+        {
+            e.Handled = true;
+            AddFiles((await content.GetStorageItemsAsync()).Select(item => item.Path));
+        }
+        else if (content.Contains(StandardDataFormats.Bitmap) && !content.Contains(StandardDataFormats.Text))
+        {
+            e.Handled = true;
+            var file = FilePicker.NewFile(".png");
+            using var picture = await (await content.GetBitmapAsync()).OpenReadAsync();
+            await FilePicker.SaveAsPngAsync(picture, file);
+            AddFiles([file]);
+        }
+    }
+
+    private void OnDragOver(object sender, DragEventArgs e)
+    {
+        if (Chat is { IsRequest: false } && e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            e.DragUIOverride.Caption = "Add to message";
+        }
+    }
+
+    private async void OnDrop(object sender, DragEventArgs e)
+    {
+        if (Chat is { IsRequest: false } && e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            AddFiles((await e.DataView.GetStorageItemsAsync()).OfType<StorageFile>().Select(file => file.Path));
+            FocusBox();
+        }
+    }
+
+    private async void OnVoiceClick(object sender, RoutedEventArgs e)
+    {
+        var recorder = _recorder = new VoiceRecorder();
+        try
+        {
+            await recorder.StartAsync();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or COMException or IOException)
+        {
+            Trace.TraceWarning($"Recording could not start: {ex.GetType().Name}");
+            recorder.Dispose();
+            _recorder = null;
+            _actions.Report("The microphone can't be used. Check it in Windows Settings, under Privacy & security, Microphone.");
+            return;
+        }
+
+        _recorded.Restart();
+        _clock.Start();
+        RecordingTime.Text = "0:00";
+        Recording.Visibility = Visibility.Visible;
+        Writing.Visibility = Visibility.Collapsed;
+    }
+
+    private async Task StopRecordingAsync(bool send)
+    {
+        if (_recorder is not { } recorder)
+        {
+            return;
+        }
+
+        _recorder = null;
+        var chat = Chat;
+        _recorded.Stop();
+        _clock.Stop();
+        Recording.Visibility = Visibility.Collapsed;
+        Writing.Visibility = Visibility.Visible;
+        try
+        {
+            if (send)
+            {
+                var (file, seconds, loudness) = await recorder.StopAsync();
+                _ = chat?.SendVoiceAsync(file, seconds, loudness);
+                ScrollToEnd();
+            }
+            else
+            {
+                await recorder.CancelAsync();
+            }
+        }
+        catch (Exception ex) when (ex is COMException or IOException or InvalidOperationException)
+        {
+            Trace.TraceWarning($"Recording could not end: {ex.GetType().Name}");
+            _actions.Report("The recording did not work.");
+        }
+        finally
+        {
+            recorder.Dispose();
+        }
+    }
+
+    private void OnVoiceSendClick(object sender, RoutedEventArgs e) => _ = StopRecordingAsync(send: true);
+
+    private void OnVoiceCancelClick(object sender, RoutedEventArgs e) => _ = StopRecordingAsync(send: false);
+
+    private void OnBackClick(object sender, RoutedEventArgs e) => Closed?.Invoke();
+
+    private void OnTitleClick(object sender, RoutedEventArgs e)
+    {
+        if (Chat!.Thread is { IsGroup: false, People: [var partner, ..] })
+        {
+            Show.Window.Open(partner.Path);
+        }
+        else
+        {
+            OnInfoClick(sender, e);
+        }
+    }
+
+    private void OnInfoClick(object sender, RoutedEventArgs e) => Show.Window.OpenSide("Details", new ChatInfoBody(Chat!));
+
+    private void OnCallClick(object sender, RoutedEventArgs e) => Show.Window.Call(Chat!.Thread, withVideo: false);
+
+    private void OnVideoCallClick(object sender, RoutedEventArgs e) => Show.Window.Call(Chat!.Thread, withVideo: true);
+
+    private async void OnAcceptClick(object sender, RoutedEventArgs e) => await _inbox.AcceptAsync(Chat!);
+
+    private async void OnDeleteClick(object sender, RoutedEventArgs e)
+    {
+        if (await Show.ConfirmAsync(this, "Delete this request?", "The conversation goes away from your inbox. They won't be told.", "Delete"))
+        {
+            await _inbox.DeleteAsync(Chat!.Thread);
+        }
+    }
+}

@@ -1,0 +1,219 @@
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.WindowsRuntime;
+using InstagramDesktop.Core.Creation;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Graphics.Imaging;
+using Windows.Media.Editing;
+using Windows.Storage;
+using Windows.Storage.FileProperties;
+using Windows.Storage.Streams;
+
+namespace InstagramDesktop.App.Services;
+
+/// <summary>A picture in memory. Its pixels are blue, green, red and alpha.</summary>
+internal sealed record PixelPicture(byte[] Pixels, int Width, int Height);
+
+/// <summary>Reads the photos and videos of a draft, and writes them the way Instagram wants them.</summary>
+internal static class Pictures
+{
+    public static readonly IReadOnlyList<string> PhotoTypes = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".avif", ".bmp", ".tif", ".tiff"];
+    public static readonly IReadOnlyList<string> VideoTypes = [".mp4", ".mov", ".m4v"];
+
+    // Instagram keeps no more than this.
+    private const int LargestWidth = 1440;
+    private const int SmallSide = 1080;
+
+    /// <exception cref="InstagramException">The file is no photo or video that this PC can read.</exception>
+    public static async Task<DraftItem> ReadAsync(string file)
+    {
+        var name = Path.GetFileName(file);
+        var type = Path.GetExtension(file).ToLowerInvariant();
+        try
+        {
+            if (PhotoTypes.Contains(type))
+            {
+                using var stream = File.OpenRead(file).AsRandomAccessStream();
+                var decoder = await BitmapDecoder.CreateAsync(stream);
+                var (width, height) = ((int)decoder.OrientedPixelWidth, (int)decoder.OrientedPixelHeight);
+                var small = await DecodeAsync(decoder, Math.Min(1, (double)SmallSide / Math.Max(width, height)));
+                return new DraftItem(file, isVideo: false, width, height, 0) { Small = small, Picture = ToBitmap(small) };
+            }
+
+            if (VideoTypes.Contains(type))
+            {
+                var source = await StorageFile.GetFileFromPathAsync(file);
+                var video = await source.Properties.GetVideoPropertiesAsync();
+                var isTurned = video.Orientation is VideoOrientation.Rotate90 or VideoOrientation.Rotate270;
+                var (width, height) = ((int)(isTurned ? video.Height : video.Width), (int)(isTurned ? video.Width : video.Height));
+                if (width == 0 || height == 0 || video.Duration < TimeSpan.FromSeconds(1))
+                {
+                    throw new InstagramException($"\u201c{name}\u201d is too short or can't be read.");
+                }
+
+                var item = new DraftItem(file, isVideo: true, width, height, video.Duration.TotalSeconds);
+                await UpdateCoverAsync(item);
+                return item;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or COMException or ArgumentException or InvalidOperationException or NotSupportedException)
+        {
+            throw new InstagramException(type is ".heic" or ".heif" or ".avif"
+                ? $"\u201c{name}\u201d needs Microsoft's free HEIF or AV1 extension from the Microsoft Store."
+                : $"\u201c{name}\u201d can't be read.");
+        }
+
+        throw new InstagramException($"Instagram takes photos and MP4 or MOV videos, not \u201c{name}\u201d.");
+    }
+
+    /// <summary>Shows a photo with its look, seen through the shape of the post.</summary>
+    public static void UpdatePhoto(DraftItem item, double ratio)
+    {
+        var small = item.Small!;
+        var area = item.AreaFor(ratio);
+        var scale = (double)small.Width / item.Width;
+        var changed = small with { Pixels = [.. small.Pixels] };
+        item.Look.Apply(changed.Pixels, small.Width, small.Height, new CropArea(area.X * scale, area.Y * scale, area.Width * scale, area.Height * scale));
+        item.Picture = ToBitmap(changed);
+    }
+
+    /// <summary>The middle of a photo with each of the looks, for choosing one.</summary>
+    public static IReadOnlyList<ImageSource> Samples(DraftItem item, int side)
+    {
+        var small = item.Small!;
+        var cut = Math.Min(small.Width, small.Height);
+        var pixels = new byte[side * side * 4];
+        for (var y = 0; y < side; y++)
+        {
+            for (var x = 0; x < side; x++)
+            {
+                var from = (((((small.Height - cut) / 2) + (y * cut / side)) * small.Width) + ((small.Width - cut) / 2) + (x * cut / side)) * 4;
+                small.Pixels.AsSpan(from, 4).CopyTo(pixels.AsSpan(((y * side) + x) * 4));
+            }
+        }
+
+        return [.. PictureLook.Presets.Select(preset =>
+        {
+            byte[] changed = [.. pixels];
+            preset.Look.Apply(changed, side, side);
+            return ToBitmap(new PixelPicture(changed, side, side));
+        })];
+    }
+
+    /// <summary>The photo with its look, as large as a story can show it.</summary>
+    public static async Task<ImageSource> LargeAsync(DraftItem item)
+    {
+        using var stream = File.OpenRead(item.File).AsRandomAccessStream();
+        var decoder = await BitmapDecoder.CreateAsync(stream);
+        var large = await DecodeAsync(decoder, Math.Min(1, 1920.0 / Math.Max(item.Width, item.Height)));
+        await Task.Run(() => item.Look.Apply(large.Pixels, large.Width, large.Height));
+        return ToBitmap(large);
+    }
+
+    /// <summary>Shows the frame of a video that the user picked as its cover.</summary>
+    public static async Task UpdateCoverAsync(DraftItem item)
+    {
+        using var frame = await FrameAsync(item, SmallSide);
+        var picture = new BitmapImage();
+        await picture.SetSourceAsync(frame);
+        item.Picture = picture;
+    }
+
+    /// <summary>Writes the part of a photo that is shared, with its look, and returns the file and its size.</summary>
+    public static async Task<(string File, int Width, int Height)> SavePhotoAsync(DraftItem item, double ratio)
+    {
+        using var stream = File.OpenRead(item.File).AsRandomAccessStream();
+        return await SaveAsync(stream, item.AreaFor(ratio), item.Look, item.Width);
+    }
+
+    /// <summary>The same for the cover of a video.</summary>
+    public static async Task<(string File, int Width, int Height)> SaveCoverAsync(DraftItem item, double ratio)
+    {
+        using var frame = await FrameAsync(item, item.Height);
+        return await SaveAsync(frame, item.AreaFor(ratio), PictureLook.None, item.Width);
+    }
+
+    /// <summary>Writes a picture that the app has drawn itself.</summary>
+    public static async Task<string> SaveAsync(PixelPicture picture)
+    {
+        var file = FilePicker.NewFile(".jpg");
+        await File.WriteAllBytesAsync(file, []);
+        using var target = await (await StorageFile.GetFileFromPathAsync(file)).OpenAsync(FileAccessMode.ReadWrite);
+        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId, target, [new("ImageQuality", new BitmapTypedValue(0.95f, Windows.Foundation.PropertyType.Single))]);
+        encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, (uint)picture.Width, (uint)picture.Height, 96, 96, picture.Pixels);
+        await encoder.FlushAsync();
+        return file;
+    }
+
+    private static async Task<(string File, int Width, int Height)> SaveAsync(IRandomAccessStream source, CropArea area, PictureLook look, int originalWidth)
+    {
+        var decoder = await BitmapDecoder.CreateAsync(source);
+
+        // A video frame can come in another size than the video.
+        var unit = (double)decoder.OrientedPixelWidth / originalWidth;
+        var scale = Math.Min(1, LargestWidth / (area.Width * unit));
+        var whole = await DecodeAsync(decoder, scale);
+        var factor = unit * scale;
+        var width = Math.Clamp((int)Math.Round(area.Width * factor), 1, whole.Width);
+        var height = Math.Clamp((int)Math.Round(area.Height * factor), 1, whole.Height);
+        var left = Math.Clamp((int)Math.Round(area.X * factor), 0, whole.Width - width);
+        var top = Math.Clamp((int)Math.Round(area.Y * factor), 0, whole.Height - height);
+        var pixels = new byte[width * height * 4];
+        for (var y = 0; y < height; y++)
+        {
+            System.Buffer.BlockCopy(whole.Pixels, (((top + y) * whole.Width) + left) * 4, pixels, y * width * 4, width * 4);
+        }
+
+        await Task.Run(() => look.Apply(pixels, width, height));
+        return (await SaveAsync(new PixelPicture(pixels, width, height)), width, height);
+    }
+
+    private static async Task<PixelPicture> DecodeAsync(BitmapDecoder decoder, double scale)
+    {
+        // The size is given as the camera stored it, which can lie on its side.
+        var transform = new BitmapTransform
+        {
+            ScaledWidth = (uint)Math.Max(1, Math.Round(decoder.PixelWidth * scale)),
+            ScaledHeight = (uint)Math.Max(1, Math.Round(decoder.PixelHeight * scale)),
+            InterpolationMode = BitmapInterpolationMode.Fant,
+        };
+        var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform, ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb);
+        var pixels = data.DetachPixelData();
+        var isTurned = decoder.OrientedPixelWidth != decoder.PixelWidth;
+
+        // A JPEG has no transparency, so what is see-through turns white.
+        await Task.Run(() =>
+        {
+            for (var i = 0; i < pixels.Length; i += 4)
+            {
+                if (pixels[i + 3] is < 255 and var alpha)
+                {
+                    pixels[i] += (byte)(255 - alpha);
+                    pixels[i + 1] += (byte)(255 - alpha);
+                    pixels[i + 2] += (byte)(255 - alpha);
+                    pixels[i + 3] = 255;
+                }
+            }
+        });
+        return new PixelPicture(pixels, (int)(isTurned ? transform.ScaledHeight : transform.ScaledWidth), (int)(isTurned ? transform.ScaledWidth : transform.ScaledHeight));
+    }
+
+    private static async Task<IRandomAccessStream> FrameAsync(DraftItem item, int height)
+    {
+        var composition = new MediaComposition();
+        composition.Clips.Add(await MediaClip.CreateFromFileAsync(await StorageFile.GetFileFromPathAsync(item.File)));
+        var size = Math.Min(1, (double)height / item.Height);
+
+        // The last frame has no picture after it.
+        var at = TimeSpan.FromSeconds(Math.Clamp(item.Cover, 0, item.Seconds - 0.1));
+        return await composition.GetThumbnailAsync(at, (int)Math.Round(item.Width * size), (int)Math.Round(item.Height * size), VideoFramePrecision.NearestFrame);
+    }
+
+    private static WriteableBitmap ToBitmap(PixelPicture picture)
+    {
+        var bitmap = new WriteableBitmap(picture.Width, picture.Height);
+        using var target = bitmap.PixelBuffer.AsStream();
+        target.Write(picture.Pixels);
+        return bitmap;
+    }
+}

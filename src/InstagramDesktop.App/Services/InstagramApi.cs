@@ -1,0 +1,139 @@
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using InstagramDesktop.Core.Integration;
+
+namespace InstagramDesktop.App.Services;
+
+/// <summary>Instagram refused something, or could not be asked. The message is for the user.</summary>
+public sealed class InstagramException(string message) : Exception(message);
+
+/// <summary>
+/// Asks Instagram for data, and sends what the user does. The website's own code does this inside its own page,
+/// so the app never handles the login itself. Use this class on the UI thread only.
+/// </summary>
+public sealed class InstagramApi(WebSession session)
+{
+    /// <summary>Stands for the website's own number for this device.</summary>
+    public const string Device = "$device";
+
+    /// <summary>Stands for a new number, so a message that is sent twice only appears once.</summary>
+    public const string NewMessage = "$message";
+
+    private const int MostAttempts = 3;
+
+    // An address leaves out what is not set. A named query says null instead.
+    private static readonly JsonSerializerOptions WithoutNull = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+    /// <summary>Runs one of the website's named queries.</summary>
+    /// <param name="partOf">What makes the website load this query, if it does not know it from the start. See <see cref="InstagramPage.LoadPart"/>.</param>
+    /// <exception cref="InstagramException" />
+    public Task<string> QueryAsync(string name, object variables, string? partOf = null) =>
+        AskAsync(name, InstagramPage.Call(name, JsonSerializer.Serialize(variables)), partOf, MostAttempts);
+
+    /// <exception cref="InstagramException" />
+    public Task<string> GetAsync(string address, object? path = null, object? query = null) =>
+        AskAsync(address, InstagramPage.Fetch(isChange: false, address, JsonSerializer.Serialize(new { path = path ?? new { }, query = query ?? new { } }, WithoutNull)), null, MostAttempts);
+
+    /// <summary>How many notifications the user has not seen. The badge on the page follows it.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task<int> CountNotificationsAsync() =>
+        int.TryParse(await AskAsync("the notification count", InstagramPage.CountNotifications, null, attempts: 1), out var count) ? count : 0;
+
+    /// <summary>For the newer addresses, which the website asks in another way.</summary>
+    /// <exception cref="InstagramException" />
+    public Task<string> GetNewAsync(string address) =>
+        AskAsync(address, InstagramPage.Run("cometAsyncFetch", "call", JsonSerializer.Serialize(new object?[] { null, address, new { data = new { }, method = "GET" } })), null, MostAttempts);
+
+    /// <summary>Reads something whose question is too long for an address. It changes nothing.</summary>
+    /// <exception cref="InstagramException" />
+    public Task<string> ReadByPostAsync(string address, object body) =>
+        AskAsync(address, InstagramPage.Fetch(isChange: true, address, JsonSerializer.Serialize(new { path = new { }, body })), null, MostAttempts);
+
+    /// <summary>Changes something with one of the website's own functions. It is sent once and never repeated.</summary>
+    /// <exception cref="InstagramException">Instagram did not accept it.</exception>
+    public async Task<string> RunAsync(string module, string function, object?[] arguments, string? partOf = null)
+    {
+        return await AskAsync(module, InstagramPage.Run(module, function, JsonSerializer.Serialize(arguments, WithoutNull)), partOf, attempts: 1);
+    }
+
+    /// <summary>Runs one of the website's named changes. It is sent once and never repeated.</summary>
+    /// <exception cref="InstagramException">Instagram did not accept it.</exception>
+    public async Task<string> SendAsync(string name, object variables, string? partOf = null)
+    {
+        var answer = await AskAsync(name, InstagramPage.Call(name, JsonSerializer.Serialize(variables)), partOf, attempts: 1);
+        return CommentParser.WasAccepted(answer) ? answer : throw Refused(name, "errors in the answer");
+    }
+
+    /// <exception cref="InstagramException">Instagram did not accept it.</exception>
+    public async Task<string> PostAsync(string address, object? path = null, object? body = null)
+    {
+        return await AskAsync(address, InstagramPage.Fetch(isChange: true, address, JsonSerializer.Serialize(new { path = path ?? new { }, body = body ?? new { } }, WithoutNull)), null, attempts: 1);
+    }
+
+    /// <summary>Uploads a file with one of the functions in <see cref="InstagramPage"/>. Nobody can see it until it is sent or shared.</summary>
+    /// <returns>What Instagram calls the file.</returns>
+    /// <exception cref="InstagramException" />
+    internal async Task<string> UploadAsync(string function, params IReadOnlyList<string> files)
+    {
+        using var answer = JsonDocument.Parse(await session.EvaluateWithFilesAsync(files, function));
+        var text = answer.RootElement.GetProperty("text").GetString()!;
+        return answer.RootElement.GetProperty("state").GetString() == "ok" ? text : throw Refused("the upload", text);
+    }
+
+    /// <summary>Shares what was uploaded, with one of the functions in <see cref="InstagramPage"/>. It is sent once and never repeated.</summary>
+    /// <returns>The post's short code, if it has one yet.</returns>
+    /// <exception cref="InstagramException">Has Instagram's own reason, if it gave one.</exception>
+    internal async Task<string> ShareAsync(string script)
+    {
+        // Instagram works on a video for a while before it takes the post.
+        using var answer = JsonDocument.Parse(await session.EvaluateAsync(script, TimeSpan.FromMinutes(15)));
+        var text = answer.RootElement.GetProperty("text").GetString()!;
+        return answer.RootElement.GetProperty("state").GetString() == "ok" ? text
+            : throw (text.Length > 0 ? new InstagramException(text) : Refused("the post", "no reason given"));
+    }
+
+    /// <summary>Makes sure that the website has a part of its code. See <see cref="InstagramPage.LoadPart"/>.</summary>
+    public Task<bool> LoadPartAsync(string source, string name) => session.LoadPartAsync(source, name);
+
+    private async Task<string> AskAsync(string name, string script, string? partOf, int attempts)
+    {
+        while (true)
+        {
+            string state;
+            string text;
+            try
+            {
+                using var answer = JsonDocument.Parse(await session.EvaluateAsync(script));
+                state = answer.RootElement.GetProperty("state").GetString()!;
+                text = answer.RootElement.GetProperty("text").GetString()!;
+            }
+            catch (InstagramException) when (--attempts > 0)
+            {
+                // The page was loading. Reading again does no harm.
+                await Task.Delay(500);
+                continue;
+            }
+
+            if (state == "ok")
+            {
+                return text;
+            }
+
+            // Nothing was sent, so this may be tried again even for changes.
+            if (state == "missing" && partOf is not null && await session.LoadPartAsync(partOf, name))
+            {
+                partOf = null;
+                continue;
+            }
+
+            throw Refused(name, state == "missing" ? "the website has no such part, InstagramApi's callers may need an update" : text);
+        }
+    }
+
+    private static InstagramException Refused(string name, string reason)
+    {
+        Trace.TraceWarning($"Instagram refused {name}: {reason}");
+        return new InstagramException("Instagram did not answer as expected. Try again in a moment.");
+    }
+}

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.MessageHitView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+    <Button
+        x:Name="Root"
+        Padding="0,8"
+        HorizontalAlignment="Stretch"
+        HorizontalContentAlignment="Stretch"
+        Click="OnClick"
+        Style="{StaticResource PlainButtonStyle}">
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid Width="40" Height="40" VerticalAlignment="Top" Background="{ThemeResource IgHoverBrush}" CornerRadius="20">
+                <Image x:Name="Avatar" Stretch="UniformToFill" />
+            </Grid>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="Title" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="Time" Grid.Column="1" VerticalAlignment="Center" FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
+                </Grid>
+                <TextBlock x:Name="Words" MaxLines="2" Style="{StaticResource SecondaryTextStyle}" TextAlignment="DetectFromContent" TextTrimming="CharacterEllipsis">
+                    <Run x:Name="Before" /><Run x:Name="Match" FontWeight="SemiBold" Foreground="{ThemeResource IgTextBrush}" /><Run x:Name="After" />
+                </TextBlock>
+            </StackPanel>
+        </Grid>
+    </Button>
+</UserControl>

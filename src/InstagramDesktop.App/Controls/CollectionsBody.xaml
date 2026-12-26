@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.CollectionsBody"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
+    xmlns:local="using:InstagramDesktop.App.Views"
+    xmlns:m="using:InstagramDesktop.Core.Models">
+    <ScrollViewer>
+        <StackPanel Padding="20,12">
+            <Button
+                Margin="0,0,0,8"
+                HorizontalAlignment="Stretch"
+                Click="OnNewClick"
+                Content="New collection"
+                Style="{StaticResource SecondaryButtonStyle}" />
+            <ItemsRepeater x:Name="List">
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="m:PostCollection">
+                        <Button
+                            Padding="0,6"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            AutomationProperties.Name="{x:Bind Name}"
+                            Click="OnCollectionClick"
+                            Style="{StaticResource PlainButtonStyle}"
+                            Tag="{x:Bind}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Width="56" Height="56" Background="{ThemeResource IgHoverBrush}" CornerRadius="8">
+                                    <Image Source="{x:Bind local:Show.Picture(Cover, 56)}" Stretch="UniformToFill" />
+                                </Grid>
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind Name}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+            <controls:ListState
+                x:Name="State"
+                Title="No collections yet"
+                Icon="&#xE8B7;"
+                Text="A collection keeps saved posts together. Only you can see it." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

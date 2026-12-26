@@ -1,0 +1,152 @@
+using InstagramDesktop.Core.Integration;
+using InstagramDesktop.Core.Models;
+
+namespace InstagramDesktop.Tests;
+
+public sealed class ChatTests
+{
+    // The user is 100 in conversations and 1 elsewhere, their friend is 200 and 2.
+    private static string Thread(string extra = "", string messages = "") => """
+        {"data":{"thread":{"as_ig_direct_thread":{"thread_fbid":"555","thread_id":"340","id":"call5","viewer_id":"1","viewer":{"interop_messaging_user_fbid":"100"},
+        "users":[{"id":"1","username":"me"},{"id":"2","username":"friend","full_name":"A Friend"}]EXTRA,
+        "slide_messages":{"edges":[MESSAGES],"page_info":{"has_next_page":true,"end_cursor":"older"}}}}}}
+        """.Replace("EXTRA", extra).Replace("MESSAGES", messages).ReplaceLineEndings("");
+
+    private static string Message(string id, string sender, string content, long at = 1000, string extra = "") =>
+        $$$"""{"node":{"message_id":"{{{id}}}","sender_fbid":"{{{sender}}}","timestamp_ms":"{{{at}}}","content":{{{content}}}{{{extra}}}}}""";
+
+    private static string Words(string text) => $$"""{"__typename":"SlideMessageText","text_body":"{{text}}"}""";
+
+    private static ChatThread Only(string text) => ChatParser.ParseInbox(text).Threads.Single();
+
+    [Fact]
+    public void NamesAConversationAfterTheOthers()
+    {
+        var thread = Only(Thread(messages: Message("m1", "200", Words("Hi"))));
+
+        Assert.Equal(("555", "340", "100", "A Friend", "call5"), (thread.Id, thread.ReadId, thread.OwnId, thread.Title, thread.CallId));
+        Assert.Equal(["friend"], thread.People.Select(person => person.Username));
+    }
+
+    [Theory]
+    [InlineData("200", 500, true)]
+    [InlineData("200", 1000, false)]
+    [InlineData("100", 0, false)]
+    public void KnowsWhatIsUnread(string sender, long readUntil, bool isUnread)
+    {
+        var receipts = $$$""","slide_read_receipts":[{"participant_fbid":"100","watermark_timestamp_ms":"{{{readUntil}}}"}]""";
+
+        Assert.Equal(isUnread, Only(Thread(receipts, Message("m1", sender, Words("Hi")))).IsUnread);
+    }
+
+    [Fact]
+    public void DoesNotOfferCallsInEncryptedConversations() => Assert.Empty(Only(Thread(""","instamadillo_cutover":"CUTOVER" """)).CallId);
+
+    [Fact]
+    public void ReadsMessagesWithTheNewestLast()
+    {
+        var batch = ChatParser.ParseThread(Thread(messages: string.Join(
+            ',',
+            Message("m3", "200", """{"__typename":"SlideMessageRavenImage"}""", 3000),
+            Message("m2", "200", """{"__typename":"SlideMessageAdminText","text_fragments":[{"plaintext":"A "},{"plaintext":"notice"}]}""", 2000),
+            Message("m1", "100", Words("Hi"), 1000, ""","reactions":[{"sender_fbid":"200","reaction":"❤"},{"sender_fbid":"100","reaction":"❤"}],"replied_to_message":{"text_body":"Before"}"""))));
+
+        Assert.Equal(["m1", "m2", "m3"], batch.Messages.Select(message => message.Id));
+        Assert.Equal("older", batch.Next);
+        var first = batch.Messages[0];
+        Assert.Equal((true, "Hi", "Before", "❤"), (first.IsOwn, first.Text, first.RepliedTo, first.OwnReaction));
+        Assert.Equal(["❤"], first.Reactions);
+        Assert.Equal((true, "A notice"), (batch.Messages[1].IsNotice, batch.Messages[1].Text));
+        Assert.Contains("disappears", batch.Messages[2].Text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("https://www.instagram.com/p/Abc/", "/p/Abc/", null)]
+    [InlineData("https://www.facebook.com/p/Abc/", "", "https://www.facebook.com/p/Abc/")]
+    [InlineData("https://example.com/x", "", "https://example.com/x")]
+    [InlineData("file:///c:/x", "", null)]
+    public void OpensSharedLinksInTheRightPlace(string address, string path, string? link)
+    {
+        var content = $$$"""{"__typename":"SlideMessageXMAContent","xma":{"target_url":"{{{address}}}","title_text":"T"}}""";
+        var share = ChatParser.ParseThread(Thread(messages: Message("m1", "200", content))).Messages.Single().Attachments.Single();
+
+        Assert.Equal((AttachmentKind.Share, path, link), (share.Kind, share.Path, share.Link?.AbsoluteUri));
+    }
+
+    [Fact]
+    public void ReadsTheNumberOfANewConversation()
+    {
+        Assert.Equal("9007199254740993", ChatParser.ParseThreadId("""{"thread_v2_id":"9007199254740993"}"""));
+        Assert.Empty(ChatParser.ParseThreadId("""{"status":"fail"}"""));
+    }
+
+    [Fact]
+    public void LeavesOutNotesThatBelongToPosts()
+    {
+        static string Note(string id, string note) => $$$"""{"inbox_tray_item_id":"{{{id}}}","note_dict":{{{note}}},"pog_info":{"pog_users":[{"id":"2","username":"friend"}]}}""";
+        var notes = ChatParser.ParseNotes($$"""{"data":[{{Note("a", """{"text":"Hello","note_style":0,"created_at":5}""")}},{{Note("b", """{"text":"On a post","note_style":9}""")}},{{Note("c", "null")}},{{Note("d", """{"text":"","note_style":0}""")}}]}""");
+
+        Assert.Equal([("a", "friend", "Hello")], notes.Select(note => (note.Id, note.Username, note.Text)));
+    }
+
+    [Theory]
+    [InlineData("slide_messages_after", "end")]
+    [InlineData("slide_messages_before", "start")]
+    public void ReadsWhatSurroundsAnOldMessage(string list, string next)
+    {
+        var text = Thread(messages: Message("m1", "100", Words("Hi")))
+            .Replace("slide_messages", list, StringComparison.Ordinal)
+            .Replace(""""has_next_page":true,"end_cursor":"older"""", $$""""has_next_page":{{(next == "end" ? "true" : "false")}},"has_previous_page":true,"start_cursor":"start","end_cursor":"end"""", StringComparison.Ordinal);
+        var batch = ChatParser.ParseThread(text, "100");
+
+        Assert.Equal((next, "m1", true), (batch.Next, batch.Messages.Single().Id, batch.Messages[0].IsOwn));
+        Assert.Null(ChatParser.ParseThread(text.Replace("_page\":true", "_page\":false", StringComparison.Ordinal), "100").Next);
+    }
+
+    [Fact]
+    public void ReadsWhereASearchFoundMessages()
+    {
+        static string Chat(string info, string thread, string users = """{"id":"2","username":"friend","interop_messaging_user_fbid":"17000000000000001"}""") =>
+            $$$"""{"matched_message_info":{{{info}}},"thread":{"users":[{{{users}}}],{{{thread}}} }}""";
+        const string One = """{"context_line":"See you","item_info":{"mid":"m1","sender_id":"2","message_text":"See you","timestamp":"1000","matched_message_range_data":[{"offset":4,"length":3}]}}""";
+        const string Several = """{"context_line":"16 matched messages"}""";
+        var batch = ChatParser.ParseFoundChats($$"""
+            {"message_search_results":{"message_search_result_items":[
+            {{Chat(One, """ "thread_id":"340","thread_title":"A Friend","is_group":false """)}},
+            {{Chat(Several, """ "thread_id":"341","thread_title":"","is_group":true """)}},
+            {{Chat(Several, """ "thread_id":"342","thread_title":"A stranger","pending":true """)}}],"has_more":true,"next_offset":5} }
+            """.ReplaceLineEndings(""));
+
+        Assert.Equal("5", batch.Next);
+        Assert.Equal([("340", "17000000000000001", "m1", "A Friend"), ("341", "", "", "friend")], batch.Items.Select(hit => (hit.ReadId, hit.ThreadId, hit.MessageId, hit.Title)));
+        Assert.Equal(("See ", "you", ""), (batch.Items[0].Before, batch.Items[0].Match, batch.Items[0].After));
+        Assert.Equal(("16 matched messages", ""), (batch.Items[1].Before, batch.Items[1].Match));
+    }
+
+    [Fact]
+    public void ReadsTheMessagesASearchFound()
+    {
+        static string Found(string id, string sender, string text, int offset, int length) =>
+            $$$"""{"mid":"{{{id}}}","sender_id":"{{{sender}}}","message_text":"{{{text}}}","timestamp":1000,"matched_message_range_data":[{"offset":{{{offset}}},"length":{{{length}}}}]}""";
+        var longStart = new string('a', 60);
+        var batch = ChatParser.ParseFoundMessages(
+            $$"""{"in_thread_content_results":[{{Found("m1", "1", $"{longStart}word\\nend", 60, 4)}},{{Found("m2", "2", "word", 0, 99)}},{{Found("m3", "3", "word", 9, 9)}}],"has_more":false,"next_offset":10}""", Only(Thread()));
+
+        Assert.Null(batch.Next);
+        Assert.Equal(["You", "friend", "Someone"], batch.Items.Select(hit => hit.Title));
+        Assert.Equal(($"…{longStart[..40]}", "word", " end"), (batch.Items[0].Before, batch.Items[0].Match, batch.Items[0].After));
+        Assert.Equal(("", "word", ""), (batch.Items[1].Before, batch.Items[1].Match, batch.Items[1].After));
+        Assert.Equal(("word", ""), (batch.Items[2].Before, batch.Items[2].Match));
+    }
+
+    [Theory]
+    [InlineData("false", AttachmentKind.Video, "https://a.fbcdn.net/b.mp4")]
+    [InlineData("true", AttachmentKind.Sticker, null)]
+    public void ReadsMovingPictures(string isSticker, AttachmentKind kind, string? video)
+    {
+        var content = $$"""{"__typename":"SlideMessageAnimatedMediaContent","animated_media":[{"is_sticker":{{isSticker}},"attachment_webp_url":"https://a.fbcdn.net/b","attachment_mp4_url":"https://a.fbcdn.net/b.mp4","preview_width":200,"preview_height":100}]}""";
+        var moving = ChatParser.ParseThread(Thread(messages: Message("m1", "200", content))).Messages.Single().Attachments.Single();
+
+        Assert.Equal((kind, "https://a.fbcdn.net/b", video, 0.5), (moving.Kind, moving.Preview?.AbsoluteUri, moving.Address?.AbsoluteUri, moving.Ratio));
+    }
+}

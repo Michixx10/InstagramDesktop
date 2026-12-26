@@ -1,0 +1,115 @@
+# Architecture
+
+```
+InstagramDesktop.App  ──>  Infrastructure  ──>  Core
+        (WinUI 3)               │
+                                │  HTTP on 127.0.0.1, bearer token
+                                v
+                     instagram_service (FastAPI)
+```
+
+The app reaches Instagram through adapters (`IInstagramAdapter` in Core), never through an Instagram library directly. There are two: the Python service, and the web session.
+
+## The Instagram session
+
+`WebSession` owns one WebView2, and that browser profile is the only place the session exists.
+
+- The user logs in on Instagram's own page. The app never handles the password, and the profile's password saving and autofill are off.
+- The profile is in `%LOCALAPPDATA%\InstagramDesktop\web-profile`. Chromium encrypts its cookies with a key that Windows protects for this user.
+- The app checks whether the `sessionid` cookie exists. It never uses, copies or logs the value, and never sends it to the Python service.
+- Pages on instagram.com and facebook.com open in the app, because Instagram offers a Facebook login. Other websites open in the default browser, and other kinds of address are blocked. The rules are in `InstagramSite`.
+- Challenges and two-factor steps stay on Instagram's page until the user finishes them. The app does not automate or skip them.
+- Logging out clears the whole profile and deletes the last visit.
+
+Where a page is not native, the app shows Instagram's own and hides the website's sidebar. It opens pages by pressing the website's links, which avoids a reload, and falls back to the address. Everything the app assumes about the website's structure is in `InstagramPage`.
+
+## Native pages
+
+The web page stays loaded behind the native ones, hidden and muted. Everything native asks Instagram through the website's own code in that page, so the login never leaves it.
+
+| Class | Job |
+| --- | --- |
+| `InstagramPage` | Every script the app runs in the page. It is the first file to fix when the website changes |
+| `InstagramApi` | Asks for something by name or address, and repeats reading when the page was still loading. A change is sent once and never repeated |
+| `HomeFeed`, `InstagramLists`, `Profiles`, `Stories`, `InboxFeed`, `ActivityFeed` | What the pages show. `PagedList` loads more while scrolling |
+| `PostActions`, `Chats`, `Publisher`, `OwnContent` | What changes something on Instagram. They show the change at once and take it back if Instagram refuses it |
+| Parsers in Core | Turn the answers into models. They skip anything incomplete, and accept media only over https from Instagram's own servers |
+
+The website brings some of its code only when it is needed. `LoadPart` makes it load a part by name.
+
+`MainWindow` keeps the list of pages for Back. `Open(path)` shows a path natively if it can, and otherwise puts the website on top of the current page. Posts and stories open on top of the page, and comments and lists of people open beside it if there is room.
+
+On Home, `AmbientLight` colours the background with the post in the middle of the window. `SoftLight` makes that picture from 36 averaged colours, because WinUI has no blur without another package.
+
+## Without a window
+
+`Background` puts an icon by the clock (`Tray`) and starts the app with Windows (`--background`). Closing the window then only hides it. The web page needs a window that is shown to load, so an unseen start shows it cloaked, and hides it once the page is there.
+
+`Notifier` turns new messages and calls into Windows notifications. Their buttons reach the running app, or start it. `InboxFeed.AnswerAsync` sends what was typed into one.
+
+Every 5 minutes it also asks `ActivityFeed.LookForNewAsync` for likes, comments and followers. That asks for their number first, and reads the list only if the number has changed. It never marks them as seen. `ActivityParser` sorts them into kinds by Instagram's own name for each, and `AppSettings.Shows` says which kinds the user wants.
+
+`TaskbarCount` puts the number of unread chats on the icon in the taskbar. It sets it again whenever Windows makes a new button, because the new one knows nothing.
+
+The setup and the removal can't close a hidden window. They end the app with the named event `InstagramDesktop.Quit.<process id>`.
+
+## Old messages
+
+`Chats.FindMessages` asks for one word in all chats or in one. Both give a `PagedList<MessageHit>`. `ChatFeed.GoToAsync` then replaces the shown messages with those around the found one, and reads on in both directions. While it is in the past (`IsPast`), new messages wait and nothing counts as read. `ShowNewest`, or sending something, goes back.
+
+## Translations
+
+`has_translation` in a caption or comment says whether Instagram can translate it into the language of the account. `TranslateButton` then asks `PolarisPostCommentTranslationPromptQuery` through `PostActions`, which remembers the answers and which texts the user wants translated. Nothing is translated before the user presses the button.
+
+## Videos
+
+`VideoLoader` loads the video on screen and the next reel into memory, and `LoadingVideo` lets Windows' player read what is there while the rest still comes. The player by itself loads only the first moment of a video that waits, so a reel started, froze and started again.
+
+- A video starts once 1 MB of it is here. The player reads blocks of 256 KB and asks for four of them as soon as it plays. With fewer it plays about 50 ms and then stops
+- The video on screen comes first. Once it is about two seconds ahead of the player, it waits until the next one has its first 1.3 MB
+- The last four stay in memory, so going back is immediate. What was scrolled past stops loading and goes on from there later
+- Videos over 80 MB, and those that can't be loaded, are left to Windows' player
+- Giving the player parts of a block did not work: some videos never started
+- The still picture stays until the video has its first picture, then a copy of it fades away above the video. Fading the video in would show black, because Windows mixes a see-through video with black instead of with what is behind it
+
+## The last visit
+
+`Visits` keeps up to 10 posts, 30 stories and 20 chats when the window is hidden or closed, and gives them to `HomeFeed` and `InboxFeed` before the window is made. `VisitStore` encrypts the file with the Windows data protection of this user (DPAPI), because it holds messages. It counts for a day, since the addresses of the pictures stop working.
+
+Instagram's posts are added below the kept ones, never above, so nothing moves while someone looks at it. `PagedList.New` holds what is new. `HomePage` shows the faces of its authors next to the names of the feeds, or a dot on Home while those are out of sight, and swaps to it when the user asks. A page that holds only kept posts does not end the feed. Requests made before the page is ready wait for it in `WebSession`.
+
+## Starting the Python service
+
+1. The app starts `python -m app.main` and writes a random 256-bit token to its stdin. A command line would be readable by other programs.
+2. The service binds a free port on 127.0.0.1 and prints `{"port": N}` to stdout.
+3. Every request carries the token. Requests without it get a 401.
+4. The app checks `/api/health` every 10 seconds. It restarts a service that does not answer, up to three times in a row, and then offers a button in Settings.
+5. The service exits when its stdin closes. Windows closes it when the app ends for any reason, so a crash leaves nothing running.
+
+Errors always have the shape `{"error": {"code": "...", "message": "..."}}`. They name invalid fields but never repeat their values.
+
+## Feature support
+
+Each adapter reports a status per feature: `native`, `partial`, `web_view` or `unsupported`. The app keeps the best one for each. The service reports through `GET /api/capabilities`. A feature leaves `unsupported` only after it was checked against a real account.
+
+## Decisions
+
+| Decision | Reason |
+| --- | --- |
+| Unpackaged app with a setup file from IExpress | MSIX needs a certificate that only an administrator can trust. IExpress is part of Windows, so nothing had to be downloaded |
+| Everything bundled in the setup file | The app then needs no .NET, Windows App Runtime or Python on the PC |
+| Installed for one user in `%LOCALAPPDATA%\Programs` | Needs no administrator rights |
+| SDK and NuGet packages inside the project folder | Leaves the rest of the PC as it is, and needs no administrator rights |
+| `NavigationView` for the sidebar | It already handles the three widths, keyboard use and screen readers |
+| Logo inside a sidebar separator | `NavigationView` hides its header in the icon-only layout but keeps separators |
+| One WebView2 for everything | Each one costs a few hundred MB, and the session belongs in one place |
+| The app talks to WebView2, not Python | The session cookie would otherwise have to leave the encrypted profile |
+| Posts are read in C#, not in Python | They arrive inside the app, and private data would otherwise travel to a second process for nothing |
+| Motion on the compositor (`Controls/Motion.cs`) | Stays smooth while the UI thread is busy, and gives every page the same curves |
+| CommunityToolkit.Mvvm | Removes the property and command boilerplate from every view model |
+| No Entity Framework, SQLite or credential store | The session stays in the browser profile. The only private thing in the app's own files is the last visit, one encrypted file that is always read and written whole |
+| The mini player is a second window with the same `MediaPlayer` | The video goes on without loading again, and WinUI's own picture-in-picture would shrink the whole app window |
+| Saved photos go to Downloads, not Pictures | Windows' controlled folder access refuses Pictures to apps it does not know. `MediaSaver` asks Instagram's media servers directly, without the login |
+| An overlay icon for the number in the taskbar | The Windows App SDK's own badges refuse apps without a package. The ten icons are small files in `Assets` |
+| Photos in comments are only mentioned | Instagram gives websites no address for them. Asking as if this were the phone app could cost the account |
+| No empty folders or endpoints | An endpoint that exists should work |

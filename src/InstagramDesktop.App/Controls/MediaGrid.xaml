@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.MediaGrid"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
+    xmlns:local="using:InstagramDesktop.App.Views"
+    xmlns:m="using:InstagramDesktop.Core.Models">
+    <StackPanel>
+        <ItemsRepeater x:Name="Tiles" AutomationProperties.Name="Posts" TabFocusNavigation="Local" XYFocusKeyboardNavigation="Enabled">
+            <ItemsRepeater.Layout>
+                <!-- Three columns at any width, each tile 3:4 like on Instagram. -->
+                <UniformGridLayout
+                    ItemsStretch="Uniform"
+                    MaximumRowsOrColumns="3"
+                    MinColumnSpacing="4"
+                    MinItemHeight="120"
+                    MinItemWidth="90"
+                    MinRowSpacing="4" />
+            </ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+                <DataTemplate x:DataType="m:FeedPost">
+                    <Button
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch"
+                        AutomationProperties.Name="{x:Bind controls:MediaGrid.TileName((m:FeedPost))}"
+                        Background="{ThemeResource IgHoverBrush}"
+                        Click="OnTileClick"
+                        CornerRadius="2"
+                        PointerEntered="OnTileEntered"
+                        PointerExited="OnTileExited"
+                        Style="{StaticResource PlainButtonStyle}"
+                        Tag="{x:Bind}">
+                        <Grid>
+                            <!-- Centred, or a wide picture would only lose its right side. -->
+                            <Image
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                ImageOpened="OnTileOpened"
+                                Source="{x:Bind controls:MediaGrid.TilePicture((m:FeedPost))}"
+                                Stretch="UniformToFill" />
+                            <Border
+                                Margin="8"
+                                Padding="6"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Background="{ThemeResource IgOverlayBrush}"
+                                CornerRadius="14"
+                                Visibility="{x:Bind controls:MediaGrid.WhenMarked((m:FeedPost))}">
+                                <FontIcon FontSize="14" Foreground="{ThemeResource IgOverlayTextBrush}" Glyph="{x:Bind controls:MediaGrid.TileMark((m:FeedPost))}" />
+                            </Border>
+                            <Grid Background="{ThemeResource IgShadeBrush}" IsHitTestVisible="False" Opacity="0">
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Foreground="White"
+                                    Text="{x:Bind controls:MediaGrid.TileNumbers((m:FeedPost))}" />
+                            </Grid>
+                        </Grid>
+                    </Button>
+                </DataTemplate>
+            </ItemsRepeater.ItemTemplate>
+        </ItemsRepeater>
+        <controls:ListState x:Name="State" Icon="&#xE722;" Title="No posts yet" />
+    </StackPanel>
+</UserControl>

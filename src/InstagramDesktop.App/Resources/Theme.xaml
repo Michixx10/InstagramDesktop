@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="IgCardBrush" Color="#E6FFFFFF" />
+            <x:Double x:Key="IgLightOpacity">0.22</x:Double>
+            <LinearGradientBrush x:Key="IgStoryBrush" StartPoint="0,1" EndPoint="1,0">
+                <GradientStop Offset="0" Color="#FEDA75" />
+                <GradientStop Offset="0.25" Color="#FA7E1E" />
+                <GradientStop Offset="0.5" Color="#D62976" />
+                <GradientStop Offset="0.75" Color="#962FBF" />
+                <GradientStop Offset="1" Color="#4F5BD5" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="IgBackgroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="IgTextBrush" Color="#0C1014" />
+            <SolidColorBrush x:Key="IgSecondaryTextBrush" Color="#6A717A" />
+            <SolidColorBrush x:Key="IgBorderBrush" Color="#DBDFE4" />
+            <SolidColorBrush x:Key="IgHoverBrush" Color="#F3F5F7" />
+            <SolidColorBrush x:Key="IgPressedBrush" Color="#E9ECEF" />
+            <SolidColorBrush x:Key="IgOverlayBrush" Color="#B30C1014" />
+            <SolidColorBrush x:Key="IgSolidOverlayBrush" Color="#F20C1014" />
+            <SolidColorBrush x:Key="IgOverlayTextBrush" Color="White" />
+            <SolidColorBrush x:Key="IgLikedBrush" Color="#FF3040" />
+            <SolidColorBrush x:Key="IgShadeBrush" Color="#66000000" />
+            <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="#4A5DF9" />
+            <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="White" />
+            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="IgBackgroundBrush" />
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="#4A5DF9" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#4150F7" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#3A48DE" />
+            <SolidColorBrush x:Key="AccentButtonForeground" Color="White" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="White" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#D6DBFE" />
+            <SolidColorBrush x:Key="AccentButtonBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="AccentButtonBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="InfoBadgeBackground" Color="#FF3040" />
+            <SolidColorBrush x:Key="InfoBadgeForeground" Color="White" />
+            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
+            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="IgBackgroundBrush" />
+            <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="IgBorderBrush" />
+            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="Transparent" />
+            <StaticResource x:Key="NavigationViewItemBackgroundPointerOver" ResourceKey="IgHoverBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="IgHoverBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundPressed" ResourceKey="IgPressedBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="IgPressedBrush" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="IgCardBrush" Color="#D9151A20" />
+            <x:Double x:Key="IgLightOpacity">0.35</x:Double>
+            <LinearGradientBrush x:Key="IgStoryBrush" StartPoint="0,1" EndPoint="1,0">
+                <GradientStop Offset="0" Color="#FEDA75" />
+                <GradientStop Offset="0.25" Color="#FA7E1E" />
+                <GradientStop Offset="0.5" Color="#D62976" />
+                <GradientStop Offset="0.75" Color="#962FBF" />
+                <GradientStop Offset="1" Color="#4F5BD5" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="IgBackgroundBrush" Color="#0C1014" />
+            <SolidColorBrush x:Key="IgTextBrush" Color="#F8F9F9" />
+            <SolidColorBrush x:Key="IgSecondaryTextBrush" Color="#A8A8A8" />
+            <SolidColorBrush x:Key="IgBorderBrush" Color="#25292E" />
+            <SolidColorBrush x:Key="IgHoverBrush" Color="#1A1E23" />
+            <SolidColorBrush x:Key="IgPressedBrush" Color="#25292E" />
+            <SolidColorBrush x:Key="IgOverlayBrush" Color="#B30C1014" />
+            <SolidColorBrush x:Key="IgSolidOverlayBrush" Color="#F20C1014" />
+            <SolidColorBrush x:Key="IgOverlayTextBrush" Color="White" />
+            <SolidColorBrush x:Key="IgLikedBrush" Color="#FF3040" />
+            <SolidColorBrush x:Key="IgShadeBrush" Color="#66000000" />
+            <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="#4A5DF9" />
+            <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="White" />
+            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="IgBackgroundBrush" />
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="#4A5DF9" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#4150F7" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#3A48DE" />
+            <SolidColorBrush x:Key="AccentButtonForeground" Color="White" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="White" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#D6DBFE" />
+            <SolidColorBrush x:Key="AccentButtonBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="AccentButtonBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="InfoBadgeBackground" Color="#FF3040" />
+            <SolidColorBrush x:Key="InfoBadgeForeground" Color="White" />
+            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
+            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="IgBackgroundBrush" />
+            <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="IgBorderBrush" />
+            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="Transparent" />
+            <StaticResource x:Key="NavigationViewItemBackgroundPointerOver" ResourceKey="IgHoverBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="IgHoverBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundPressed" ResourceKey="IgPressedBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="IgPressedBrush" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <SolidColorBrush x:Key="IgCardBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <x:Double x:Key="IgLightOpacity">0</x:Double>
+            <SolidColorBrush x:Key="IgStoryBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="IgBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="IgTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="IgSecondaryTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="IgBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="IgHoverBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="IgPressedBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="IgOverlayBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="IgSolidOverlayBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="IgOverlayTextBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+            <SolidColorBrush x:Key="IgLikedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="IgShadeBrush" Color="#66000000" />
+            <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- WinUI derives its button, radio and focus colours from the accent. -->
+    <Color x:Key="SystemAccentColor">#4A5DF9</Color>
+    <Color x:Key="SystemAccentColorLight1">#6475FA</Color>
+    <Color x:Key="SystemAccentColorLight2">#85A1FF</Color>
+    <Color x:Key="SystemAccentColorLight3">#A9BCFF</Color>
+    <Color x:Key="SystemAccentColorDark1">#4150F7</Color>
+    <Color x:Key="SystemAccentColorDark2">#3A48DE</Color>
+    <Color x:Key="SystemAccentColorDark3">#2D38AD</Color>
+
+    <Style x:Key="PrimaryButtonStyle" BasedOn="{StaticResource AccentButtonStyle}" TargetType="Button">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="20,6" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- A button that looks like its content and dims a little while pressed. -->
+    <Style x:Key="PlainButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource IgTextBrush}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="FocusVisualMargin" Value="-3" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Root" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <Grid.OpacityTransition>
+                            <ScalarTransition Duration="0:0:0.12" />
+                        </Grid.OpacityTransition>
+                        <ContentPresenter
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Content="{TemplateBinding Content}"
+                            ContentTransitions="{TemplateBinding ContentTransitions}"
+                            FontSize="{TemplateBinding FontSize}"
+                            FontWeight="{TemplateBinding FontWeight}"
+                            Foreground="{TemplateBinding Foreground}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <!-- Without its own value, a button that starts disabled stays dim after it is enabled. -->
+                                <VisualState x:Name="Normal">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.8" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.5" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SecondaryButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="{ThemeResource IgPressedBrush}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="16,6" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FocusVisualMargin" Value="0" />
+    </Style>
+
+    <!-- A round button on top of a photo or video. -->
+    <Style x:Key="OverlayButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Background" Value="{ThemeResource IgOverlayBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource IgOverlayTextBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualMargin" Value="0" />
+    </Style>
+
+    <!-- A small round button with only an icon. -->
+    <Style x:Key="IconButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualMargin" Value="0" />
+    </Style>
+
+    <Style x:Key="OwnBubbleStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource IgOwnBubbleBrush}" />
+    </Style>
+
+    <Style x:Key="OtherBubbleStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource IgPressedBrush}" />
+    </Style>
+
+    <!-- List rows without WinUI's own padding and height. -->
+    <Style x:Key="BareRowStyle" BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+
+    <!-- A part of a page that stands out from what is behind it. -->
+    <Style x:Key="CardStyle" TargetType="StackPanel">
+        <Setter Property="Background" Value="{ThemeResource IgCardBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource IgBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+    </Style>
+
+    <Style x:Key="PageTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource IgTextBrush}" />
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level1" />
+    </Style>
+
+    <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource IgTextBrush}" />
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
+    <Style x:Key="SecondaryTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{ThemeResource IgSecondaryTextBrush}" />
+    </Style>
+</ResourceDictionary>

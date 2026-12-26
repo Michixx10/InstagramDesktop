@@ -1,0 +1,153 @@
+using InstagramDesktop.App.Services;
+using InstagramDesktop.App.Views;
+using InstagramDesktop.Core.Integration;
+using InstagramDesktop.Core.Models;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+
+namespace InstagramDesktop.App.Controls;
+
+/// <summary>Who a profile belongs to: picture, numbers, biography and links.</summary>
+public sealed partial class ProfileHeader : UserControl
+{
+    public static readonly DependencyProperty ProfileProperty = DependencyProperty.Register(
+        nameof(Profile), typeof(UserProfile), typeof(ProfileHeader), new PropertyMetadata(null, (header, _) => ((ProfileHeader)header).OnProfileChanged()));
+
+    private readonly PostActions _actions = App.Services.GetRequiredService<PostActions>();
+    private readonly Stories _stories = App.Services.GetRequiredService<Stories>();
+    private readonly InstagramLists _lists = App.Services.GetRequiredService<InstagramLists>();
+
+    public ProfileHeader()
+    {
+        InitializeComponent();
+        SizeChanged += (_, e) => VisualStateManager.GoToState(this, e.NewSize.Width >= 600 ? "Large" : "Small", useTransitions: false);
+    }
+
+    public UserProfile? Profile
+    {
+        get => (UserProfile?)GetValue(ProfileProperty);
+        set => SetValue(ProfileProperty, value);
+    }
+
+    private void OnProfileChanged()
+    {
+        if (Profile is not { } profile)
+        {
+            return;
+        }
+
+        Avatar.Source = Show.Picture(profile.Avatar, 148);
+        AvatarButton.IsHitTestVisible = profile.HasStory;
+        AvatarButton.IsTabStop = profile.HasStory;
+        AutomationProperties.SetName(AvatarButton, profile.HasStory ? "Open story" : "Profile picture");
+        NewStory.Visibility = profile.HasUnseenStory ? Visibility.Visible : Visibility.Collapsed;
+        SeenStory.Visibility = profile.HasStory && !profile.HasUnseenStory ? Visibility.Visible : Visibility.Collapsed;
+        Username.Text = profile.Username;
+        Verified.Visibility = Show.When(profile.IsVerified);
+        Posts.Text = FeedText.Count(profile.Posts);
+        Followers.Text = FeedText.Count(profile.Followers);
+        Following.Text = FeedText.Count(profile.Following);
+        Show.Text(FullName, profile.FullName);
+        Show.Text(About, string.Join(" • ", new[] { profile.Pronouns, profile.Category }.Where(text => text.Length > 0)));
+        Show.TextWithLinks(Biography, profile.Biography);
+        Links.Children.Clear();
+        foreach (var link in profile.Links)
+        {
+            // The address, not a title, so the user sees where it leads.
+            var text = new TextBlock { Text = (link.Host + link.AbsolutePath).TrimEnd('/'), TextTrimming = TextTrimming.CharacterEllipsis };
+            var button = new HyperlinkButton { Content = text, Padding = new Thickness(0, 2, 0, 2) };
+            if (link.Host is "www.instagram.com" or "instagram.com")
+            {
+                button.Click += (_, _) => Show.Window.Open(link.AbsolutePath.TrimEnd('/') + "/");
+            }
+            else
+            {
+                // Opens in the default browser.
+                button.NavigateUri = link;
+            }
+
+            ToolTipService.SetToolTip(button, link.AbsoluteUri);
+            Links.Children.Add(button);
+        }
+
+        Show.Text(RelationText, profile.FollowsYou ? "Follows you" : "");
+        Follow.Set(profile.Id, profile.Username, profile.IsOwn ? null : profile.IsFollowing, profile.HasRequested, profile.ReadAt);
+        MessageButton.Visibility = Show.Unless(profile.IsOwn);
+        EditButton.Visibility = ArchiveButton.Visibility = Show.When(profile.IsOwn);
+        FollowersButton.IsHitTestVisible = FollowersButton.IsTabStop = !profile.IsLocked;
+        FollowingButton.IsHitTestVisible = FollowingButton.IsTabStop = !profile.IsLocked;
+        AutomationProperties.SetName(FollowersButton, $"{Followers.Text} followers");
+        AutomationProperties.SetName(FollowingButton, $"{Following.Text} following");
+    }
+
+    private void OnAvatarClick(object sender, RoutedEventArgs e)
+    {
+        var author = new StoryAuthor(Profile!.Username, Profile.Avatar, Profile.HasUnseenStory) { Id = Profile.Id };
+        Show.Window.OpenStories(author, [author]);
+    }
+
+    private void OnFollowersClick(object sender, RoutedEventArgs e) => OpenPeople("Followers", _lists.FollowersOf, canRemove: Profile!.IsOwn);
+
+    private void OnFollowingClick(object sender, RoutedEventArgs e) => OpenPeople("Following", _lists.FollowedBy);
+
+    private void OpenPeople(string title, Func<string, string, PagedList<Person>> people, bool canRemove = false)
+    {
+        var id = Profile!.Id;
+        Show.Window.OpenSide(title, new PeopleBody(people(id, ""), search => people(id, search), canRemove));
+    }
+
+    private void OnMessageClick(object sender, RoutedEventArgs e) => Show.Window.OpenChatWith(Profile!);
+
+    private void OnEditClick(object sender, RoutedEventArgs e) => Show.Window.OpenSide("Edit profile", new EditProfileBody(Profile!));
+
+    private void OnArchiveClick(object sender, RoutedEventArgs e) => Show.Window.Push(typeof(ArchivePage), _stories.Archive());
+
+    private void OnMenuOpening(object? sender, object e)
+    {
+        var (menu, profile) = ((MenuFlyout)sender!, Profile!);
+        menu.Items.Clear();
+        Add("Copy link", "\uE71B", () => Show.Copy($"{InstagramSite.Origin}/{profile.Username}/"));
+        if (!profile.IsOwn)
+        {
+            if (_actions.IsFollowing(profile.Id, profile.IsFollowing, profile.ReadAt))
+            {
+                AddSwitch("Close friend", Relation.CloseFriend, profile.IsCloseFriend);
+                AddSwitch("Favorite", Relation.Favorite, profile.IsFavorite);
+                AddSwitch("Mute posts", Relation.MutedPosts, profile.HasMutedPosts);
+                AddSwitch("Mute stories", Relation.MutedStories, profile.HasMutedStories);
+                menu.Items.Add(new MenuFlyoutSeparator());
+            }
+
+            AddSwitch("Restrict", Relation.Restricted, profile.IsRestricted);
+            AddSwitch("Block", Relation.Blocked, profile.IsBlocked);
+            menu.Items.Add(new MenuFlyoutSeparator());
+        }
+
+        Add(profile.IsOwn ? "Open on the website" : "Report on the website", "\uE774", () => Show.Window.OpenWebPage($"/{profile.Username}/"));
+
+        void Add(string text, string glyph, Action action) => PostMenu.Add(menu, text, glyph, action);
+
+        void AddSwitch(string text, Relation relation, bool isOn)
+        {
+            var item = new ToggleMenuFlyoutItem { Text = text, IsChecked = isOn };
+            item.Click += (_, _) => _ = SetAsync(profile, relation, !isOn);
+            menu.Items.Add(item);
+        }
+    }
+
+    private async Task SetAsync(UserProfile profile, Relation relation, bool isOn)
+    {
+        if (relation == Relation.Blocked && isOn
+            && !await Show.ConfirmAsync(this, $"Block {profile.Username}?", "They can't find your profile or posts any more, and you stop following each other. Instagram doesn't tell them.", "Block"))
+        {
+            return;
+        }
+
+        if (await _actions.SetAsync(profile, relation, isOn))
+        {
+            await App.Services.GetRequiredService<Profiles>().Open(profile.Username).RefreshAsync();
+        }
+    }
+}

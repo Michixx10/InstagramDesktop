@@ -1,0 +1,102 @@
+namespace InstagramDesktop.Core.Models;
+
+/// <summary>A conversation in the inbox.</summary>
+/// <param name="Id">What Instagram calls it when messages are read or sent.</param>
+/// <param name="ReadId">What Instagram calls it when it is marked as read.</param>
+/// <param name="OwnId">The user's own number as the sender of messages.</param>
+/// <param name="OwnNumber">The user's own number on Instagram.</param>
+/// <param name="ReadUntil">When the others read it last, or null.</param>
+/// <param name="Admins">The numbers of the people who may change a group.</param>
+public sealed record ChatThread(
+    string Id,
+    string ReadId,
+    string OwnId,
+    string OwnNumber,
+    string Title,
+    IReadOnlyList<Uri> Avatars,
+    IReadOnlyList<Person> People,
+    bool IsGroup,
+    bool IsMuted,
+    bool IsUnread,
+    string Preview,
+    DateTimeOffset LastAt,
+    DateTimeOffset? ReadUntil,
+    IReadOnlyList<string> Admins)
+{
+    /// <summary>What Instagram calls it in a call. Empty if only Instagram's own page can call here.</summary>
+    public string CallId { get; init; } = "";
+
+    public bool IsAdmin => Admins.Contains(OwnId) || Admins.Contains(OwnNumber);
+}
+
+/// <param name="MailboxId">What Instagram needs to continue the list.</param>
+public sealed record InboxBatch(IReadOnlyList<ChatThread> Threads, string? Next, string MailboxId);
+
+/// <summary>Music that the user can put on a note.</summary>
+/// <param name="Sound">Half a minute of it.</param>
+/// <param name="Start">Where the best part starts, in milliseconds.</param>
+/// <param name="Search">What Instagram calls the search that found it.</param>
+public sealed record Song(string Id, string GroupId, string Title, string Artist, Uri? Cover, Uri? Sound, long Start, string Search);
+
+/// <summary>A moving picture that the user can send.</summary>
+public sealed record Gif(string Id, string Description, Uri Video, double Ratio);
+
+public enum AttachmentKind
+{
+    Photo,
+    Video,
+    Voice,
+    Sticker,
+
+    /// <summary>A post, reel, story or link that was sent.</summary>
+    Share,
+}
+
+/// <param name="Address">The full version: what plays or opens. Null if there is only a preview.</param>
+/// <param name="Path">Where a shared post leads on instagram.com, or empty.</param>
+/// <param name="Link">Where a link to another website leads, or null.</param>
+public sealed record Attachment(
+    AttachmentKind Kind, Uri? Preview, Uri? Address, double Ratio, string Title = "", string Text = "", string Path = "", Uri? Link = null, double Seconds = 0);
+
+/// <param name="IsNotice">Written by Instagram, such as "liked a message".</param>
+/// <param name="Reactions">The emojis others and the user left, without repeats.</param>
+/// <param name="OwnReaction">The emoji the user left, or empty.</param>
+public sealed record ChatMessage(
+    string Id,
+    string SenderId,
+    string SenderName,
+    Uri? SenderAvatar,
+    bool IsOwn,
+    bool IsNotice,
+    string Text,
+    DateTimeOffset SentAt,
+    IReadOnlyList<Attachment> Attachments,
+    string RepliedTo,
+    IReadOnlyList<string> Reactions,
+    string OwnReaction,
+    bool IsEdited = false);
+
+/// <summary>A short note that someone shows for a day.</summary>
+/// <param name="Song">The title and artist of its music, or empty.</param>
+/// <param name="Sound">A preview of that music, or null.</param>
+public sealed record ChatNote(string Id, string AuthorId, string Username, Uri? Avatar, string Text, string Song, Uri? Sound, DateTimeOffset At);
+
+/// <param name="Next">Where the list goes on, or null at its end. For messages newer than a known one, that is towards today.</param>
+public sealed record ChatBatch(IReadOnlyList<ChatMessage> Messages, ChatThread? Thread, string? Next);
+
+/// <summary>Someone who can get a message: one person, or a conversation that exists already.</summary>
+/// <param name="UserId">Set for a person, otherwise empty.</param>
+/// <param name="ThreadId">Set for a conversation, otherwise empty.</param>
+public sealed record Recipient(string UserId, string ThreadId, string Name, string Details, Uri? Avatar)
+{
+    public string Key => UserId + "/" + ThreadId;
+}
+
+/// <summary>What a search in messages found: one message, or a conversation with several of them.</summary>
+/// <param name="ReadId">The conversation, as in <see cref="ChatThread.ReadId"/>.</param>
+/// <param name="ThreadId">What opens the conversation if the inbox does not have it yet. Empty for a group.</param>
+/// <param name="MessageId">Empty if there are several.</param>
+/// <param name="Title">The conversation, or who wrote the message.</param>
+/// <param name="Before">The words in front of the match. Without a match, all there is to say.</param>
+public sealed record MessageHit(
+    string ReadId, string ThreadId, string MessageId, string Title, Uri? Avatar, DateTimeOffset? SentAt, string Before, string Match = "", string After = "");

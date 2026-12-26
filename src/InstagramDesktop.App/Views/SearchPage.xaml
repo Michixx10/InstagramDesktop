@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="InstagramDesktop.App.Views.SearchPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
+    xmlns:m="using:InstagramDesktop.Core.Models">
+    <Grid Margin="0,32,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid MaxWidth="640" Margin="20,12,20,12" RowSpacing="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Style="{StaticResource PageTitleStyle}" Text="Search" />
+            <TextBox
+                x:Name="Box"
+                Grid.Row="1"
+                Height="44"
+                Padding="44,11,8,0"
+                AutomationProperties.Name="Search"
+                CornerRadius="12"
+                KeyDown="OnBoxKeyDown"
+                PlaceholderText="People, hashtags, places or words"
+                TextChanged="OnTextChanged" />
+            <FontIcon
+                Grid.Row="1"
+                Margin="16,0,0,0"
+                HorizontalAlignment="Left"
+                FontSize="16"
+                Foreground="{ThemeResource IgSecondaryTextBrush}"
+                Glyph="&#xE721;"
+                IsHitTestVisible="False" />
+        </Grid>
+        <ScrollViewer x:Name="Scroller" Grid.Row="1">
+            <Grid>
+                <Grid MaxWidth="680" Padding="20,0,20,24">
+                    <StackPanel x:Name="Before">
+                        <Grid x:Name="RecentHeader" Margin="0,8,0,4" Visibility="Collapsed">
+                            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Recent" />
+                            <Button
+                                HorizontalAlignment="Right"
+                                Click="OnClearClick"
+                                Content="Clear all"
+                                FontWeight="SemiBold"
+                                Style="{StaticResource PlainButtonStyle}" />
+                        </Grid>
+                        <ItemsRepeater x:Name="RecentList">
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="m:SearchHit">
+                                    <controls:SearchHitView CanRemove="True" Hit="{x:Bind}" Picked="OnPicked" Removed="OnRemoved" />
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                        <TextBlock Margin="0,20,0,4" Style="{StaticResource SectionTitleStyle}" Text="Suggested for you" />
+                        <ItemsRepeater x:Name="SuggestedList">
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="m:Person">
+                                    <controls:PersonView Person="{x:Bind}" />
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                        <controls:ListState x:Name="SuggestedState" Title="No suggestions right now" />
+                    </StackPanel>
+                    <StackPanel x:Name="After" Visibility="Collapsed">
+                        <ItemsRepeater x:Name="FoundList">
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="m:SearchHit">
+                                    <controls:SearchHitView Hit="{x:Bind}" Picked="OnPicked" />
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                        <controls:StoryRing x:Name="Ring" Width="40" Height="40" Margin="0,48" Visibility="Collapsed" />
+                        <TextBlock
+                            x:Name="Problem"
+                            Margin="0,48"
+                            HorizontalTextAlignment="Center"
+                            AutomationProperties.LiveSetting="Polite"
+                            Style="{StaticResource SecondaryTextStyle}"
+                            Visibility="Collapsed" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Page>

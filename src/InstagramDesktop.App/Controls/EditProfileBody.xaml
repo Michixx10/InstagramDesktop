@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.EditProfileBody"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Padding="20,16,20,24" Spacing="20">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid Width="72" Height="72" Background="{ThemeResource IgHoverBrush}" CornerRadius="36">
+                    <Image x:Name="Avatar" Stretch="UniformToFill" />
+                </Grid>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                    <Button x:Name="PictureButton" Click="OnPictureClick" Content="Change picture" Style="{StaticResource SecondaryButtonStyle}" />
+                    <Button Click="OnRemovePictureClick" Content="Remove picture" Foreground="{ThemeResource IgLikedBrush}" Style="{StaticResource PlainButtonStyle}" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Spacing="4">
+                <TextBox
+                    x:Name="Biography"
+                    MinHeight="120"
+                    AcceptsReturn="True"
+                    CornerRadius="8"
+                    Header="Bio"
+                    MaxLength="150"
+                    TextAlignment="DetectFromContent"
+                    TextChanged="OnBiographyChanged"
+                    TextWrapping="Wrap" />
+                <TextBlock x:Name="Left" HorizontalAlignment="Right" FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
+            </StackPanel>
+            <ToggleSwitch
+                x:Name="Suggested"
+                Header="Suggest me to people who look at similar profiles"
+                IsEnabled="False" />
+            <Button
+                x:Name="SaveButton"
+                HorizontalAlignment="Stretch"
+                Click="OnSaveClick"
+                Content="Save"
+                IsEnabled="False"
+                Style="{StaticResource PrimaryButtonStyle}" />
+            <StackPanel Padding="0,16,0,0" BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="0,1,0,0" Spacing="8">
+                <TextBlock
+                    Style="{StaticResource SecondaryTextStyle}"
+                    Text="Your gender and other settings are on Instagram's website. Your name and username are in Meta's Accounts Center, and links can only be changed in the phone app."
+                    TextWrapping="Wrap" />
+                <Button Click="OnWebsiteClick" Content="Open the website's settings" Style="{StaticResource PlainButtonStyle}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

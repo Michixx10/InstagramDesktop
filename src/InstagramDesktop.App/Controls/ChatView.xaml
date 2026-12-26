@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.ChatView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
+    xmlns:services="using:InstagramDesktop.App.Services"
+    AllowDrop="True"
+    DragOver="OnDragOver"
+    Drop="OnDrop"
+    IsTabStop="False">
+    <Grid Background="{ThemeResource IgBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <!-- The space at the top belongs to the window's own buttons, and in a narrow window to the menu button too. -->
+        <Grid Padding="16,44,16,10" BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="0,0,0,1" ColumnSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button
+                x:Name="BackToList"
+                Margin="-8,0,0,0"
+                AutomationProperties.Name="Back to all messages"
+                Click="OnBackClick"
+                Style="{StaticResource IconButtonStyle}">
+                <FontIcon FontSize="16" Glyph="&#xE72B;" />
+            </Button>
+            <Button
+                x:Name="TitleButton"
+                Grid.Column="1"
+                Click="OnTitleClick"
+                Style="{StaticResource PlainButtonStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <controls:ChatAvatar x:Name="Avatar" Width="44" Height="44" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="Title" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <TextBlock x:Name="Details" FontSize="12" Style="{StaticResource SecondaryTextStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    </StackPanel>
+                </Grid>
+            </Button>
+            <Button
+                x:Name="CallButton"
+                Grid.Column="2"
+                AutomationProperties.Name="Voice call"
+                Click="OnCallClick"
+                Style="{StaticResource IconButtonStyle}"
+                ToolTipService.ToolTip="Voice call">
+                <FontIcon FontSize="18" Glyph="&#xE717;" />
+            </Button>
+            <Button
+                x:Name="VideoButton"
+                Grid.Column="3"
+                AutomationProperties.Name="Video call"
+                Click="OnVideoCallClick"
+                Style="{StaticResource IconButtonStyle}"
+                ToolTipService.ToolTip="Video call">
+                <FontIcon FontSize="18" Glyph="&#xE714;" />
+            </Button>
+            <Button
+                Grid.Column="4"
+                AutomationProperties.Name="Search in conversation"
+                Click="OnSearchClick"
+                Style="{StaticResource IconButtonStyle}"
+                ToolTipService.ToolTip="Search in conversation (Ctrl+F)">
+                <Button.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="F" Modifiers="Control" />
+                </Button.KeyboardAccelerators>
+                <FontIcon FontSize="18" Glyph="&#xE721;" />
+            </Button>
+            <Button
+                Grid.Column="5"
+                AutomationProperties.Name="Conversation details"
+                Click="OnInfoClick"
+                Style="{StaticResource IconButtonStyle}"
+                ToolTipService.ToolTip="Conversation details">
+                <FontIcon FontSize="18" Glyph="&#xE946;" />
+            </Button>
+        </Grid>
+
+        <ListView
+            x:Name="List"
+            Grid.Row="1"
+            Padding="16,8"
+            AutomationProperties.Name="Messages"
+            ItemContainerStyle="{StaticResource BareRowStyle}"
+            SelectionMode="None">
+            <ListView.ItemContainerTransitions>
+                <TransitionCollection />
+            </ListView.ItemContainerTransitions>
+            <ListView.Header>
+                <controls:StoryRing x:Name="OlderRing" Width="32" Height="32" Margin="0,8" Visibility="Collapsed" />
+            </ListView.Header>
+            <ListView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ItemsStackPanel ItemsUpdatingScrollMode="KeepLastItemInView" VerticalAlignment="Bottom" />
+                </ItemsPanelTemplate>
+            </ListView.ItemsPanel>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="services:ChatRow">
+                    <controls:MessageView
+                        EditRequested="OnEditRequested"
+                        ForwardRequested="OnForwardRequested"
+                        ReplyRequested="OnReplyRequested"
+                        Row="{x:Bind}" />
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+        <Button
+            x:Name="NewestButton"
+            Grid.Row="1"
+            Margin="0,0,0,12"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            Click="OnNewestClick"
+            Content="Newest messages"
+            Style="{StaticResource PrimaryButtonStyle}"
+            Visibility="Collapsed" />
+        <controls:StoryRing x:Name="Ring" Grid.Row="1" Width="56" Height="56" Visibility="Collapsed" />
+        <TextBlock
+            x:Name="Problem"
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            AutomationProperties.LiveSetting="Polite"
+            Style="{StaticResource SecondaryTextStyle}" />
+
+        <StackPanel x:Name="RequestBar" Grid.Row="2" Padding="16,12" BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="0,1,0,0" Spacing="12" Visibility="Collapsed">
+            <TextBlock
+                HorizontalAlignment="Center"
+                HorizontalTextAlignment="Center"
+                Style="{StaticResource SecondaryTextStyle}"
+                Text="They won't know you've seen this until you accept." />
+            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                <Button Click="OnAcceptClick" Content="Accept" Style="{StaticResource PrimaryButtonStyle}" />
+                <Button Click="OnDeleteClick" Content="Delete" Style="{StaticResource SecondaryButtonStyle}" />
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel x:Name="Composer" Grid.Row="2" Padding="16,8,16,16" Spacing="8">
+            <Grid x:Name="Context" Visibility="Collapsed">
+                <StackPanel Margin="0,0,40,0">
+                    <TextBlock x:Name="ContextTitle" FontSize="13" FontWeight="SemiBold" />
+                    <TextBlock x:Name="ContextText" FontSize="13" MaxLines="1" Style="{StaticResource SecondaryTextStyle}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button
+                    HorizontalAlignment="Right"
+                    AutomationProperties.Name="Cancel"
+                    Click="OnContextCloseClick"
+                    Style="{StaticResource IconButtonStyle}">
+                    <FontIcon FontSize="12" Glyph="&#xE711;" />
+                </Button>
+            </Grid>
+            <ScrollViewer x:Name="FileScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" Visibility="Collapsed">
+                <StackPanel x:Name="Files" Orientation="Horizontal" Spacing="8" />
+            </ScrollViewer>
+            <Border BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="1" CornerRadius="22">
+                <Grid>
+                    <Grid x:Name="Writing" Padding="4" ColumnSpacing="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            x:Name="EmojiButton"
+                            VerticalAlignment="Bottom"
+                            AutomationProperties.Name="Emojis"
+                            Click="OnEmojiClick"
+                            Style="{StaticResource IconButtonStyle}"
+                            ToolTipService.ToolTip="Emojis">
+                            <FontIcon FontSize="18" Glyph="&#xE76E;" />
+                        </Button>
+                        <TextBox
+                            x:Name="Box"
+                            Grid.Column="1"
+                            MaxHeight="160"
+                            VerticalAlignment="Center"
+                            AcceptsReturn="True"
+                            AutomationProperties.Name="Message"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            MaxLength="20000"
+                            Paste="OnPaste"
+                            PlaceholderText="Message…"
+                            PreviewKeyDown="OnBoxKeyDown"
+                            TextAlignment="DetectFromContent"
+                            TextChanged="OnTextChanged"
+                            TextWrapping="Wrap">
+                            <TextBox.Resources>
+                                <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+                                <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                            </TextBox.Resources>
+                        </TextBox>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Orientation="Horizontal">
+                            <StackPanel x:Name="Extras" Orientation="Horizontal">
+                                <Button
+                                    AutomationProperties.Name="Record a voice message"
+                                    Click="OnVoiceClick"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    ToolTipService.ToolTip="Voice message">
+                                    <FontIcon FontSize="18" Glyph="&#xE720;" />
+                                </Button>
+                                <Button
+                                    AutomationProperties.Name="Add photos or videos"
+                                    Click="OnFilesClick"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    ToolTipService.ToolTip="Photos and videos">
+                                    <FontIcon FontSize="18" Glyph="&#xE91B;" />
+                                </Button>
+                                <Button
+                                    x:Name="GifButton"
+                                    AutomationProperties.Name="GIFs"
+                                    Click="OnGifClick"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    ToolTipService.ToolTip="GIFs">
+                                    <FontIcon FontSize="20" Glyph="&#xF4A9;" />
+                                </Button>
+                                <Button
+                                    AutomationProperties.Name="Send a heart"
+                                    Click="OnHeartClick"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    ToolTipService.ToolTip="Send a heart">
+                                    <FontIcon FontSize="18" Glyph="&#xEB51;" />
+                                </Button>
+                            </StackPanel>
+                            <Button
+                                x:Name="SendButton"
+                                Margin="8,0,12,0"
+                                Click="OnSendClick"
+                                Content="Send"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource AccentButtonBackground}"
+                                Style="{StaticResource PlainButtonStyle}"
+                                Visibility="Collapsed" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid x:Name="Recording" Padding="4" ColumnSpacing="8" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button AutomationProperties.Name="Delete the recording" Click="OnVoiceCancelClick" Style="{StaticResource IconButtonStyle}">
+                            <FontIcon FontSize="16" Glyph="&#xE74D;" />
+                        </Button>
+                        <Ellipse Grid.Column="1" Width="10" Height="10" Fill="{ThemeResource IgLikedBrush}" />
+                        <TextBlock x:Name="RecordingTime" Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="Recording" />
+                        <Button
+                            Grid.Column="3"
+                            Margin="0,0,12,0"
+                            Click="OnVoiceSendClick"
+                            Content="Send"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource AccentButtonBackground}"
+                            Style="{StaticResource PlainButtonStyle}" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Grid>
+</UserControl>

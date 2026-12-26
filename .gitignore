@@ -1,0 +1,11 @@
+.dotnet/
+.nuget/
+.venv/
+.vs/
+bin/
+obj/
+__pycache__/
+.pytest_cache/
+*.user
+*.log
+dist/

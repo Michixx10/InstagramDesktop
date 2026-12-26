@@ -1,0 +1,188 @@
+# Development status
+
+Last updated: 2026-12-26
+
+## Current milestone
+
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.4.3 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+
+## Native or web view
+
+| Part | Now |
+| --- | --- |
+| Window, sidebar, badges, Settings, themes | Native |
+| Home feed (For you, Following, Favorites), likes, comments, saves, follows | Native |
+| Column beside the feed on Home: account, latest chats, suggestions | Native |
+| Stories, highlights, story archive, Reels | Native |
+| Who the user follows that liked or reposted a post, with their comment | Native, in Reels, on Home and on opened posts |
+| The user's own repost with a comment of up to 80 letters, written and changed on the post itself, and who reacted to it | Native, wherever a post or reel is shown |
+| Liking a friend's repost, or answering it with a message, in the card of their bubble | Native |
+| Messages, Notes, sharing to chats | Native |
+| Searching the words of all chats or of one, and jumping to an old message | Native |
+| Number of unread chats on the app's icon in the taskbar | Native |
+| Looking closely at photos of posts and chats: up to 8 times larger | Native |
+| Translating captions and comments, by Instagram | Native |
+| Playback speed of reels and videos, 0.5 to 2 times, and 2 times while the left or right side is held | Native. The small window keeps the speed, but has no button for it |
+| GIFs in comments | Native. A photo in a comment is only mentioned, see below |
+| Icon by the clock, starting with Windows, answering a message in its Windows notification | Native |
+| Windows notifications for likes, comments, mentions, tags and followers, each with its own switch | Native |
+| Saving photos and videos of posts, reels, stories, highlights and chats in `Downloads\Instagram` | Native |
+| Mini player: one video in a small window that stays on top | Native |
+| The last posts, stories and chats at once when the app starts | Native, from an encrypted file |
+| Explore, Search, hashtags, places, Notifications, follow requests | Native |
+| Profiles with all tabs, editing the picture and bio, collections, close friends, favorites, mute, restrict, block | Native |
+| Creating posts, carousels, reels and stories. Editing captions, deleting own posts and stories | Native |
+| Voice and video calls | Instagram's web page in the app's own call window |
+| Watching live videos | Instagram's web page, opened from the row of stories |
+| Login, security checks, reporting, gender, tags or place of a shared post | Instagram's web page |
+
+## Not possible, or not offered
+
+- Going live and scheduling posts: Instagram's website does not offer them to every account.
+- Answering polls, questions, quizzes and sliders in stories: the website can't do it either.
+- Music on posts, mentions as stickers, and stories for close friends only.
+- Name and username (Accounts Center) and profile links (phone app).
+- Photos in comments: Instagram tells websites that there is one, but answers "Photo unavailable" instead of its address. Only imitating the phone app would get further, which this app does not do.
+- Sending a GIF in a comment: the website's comment box only sends text.
+- Deleting a whole highlight: no way to do it was found on the website.
+
+## Built, but only tested up to the last press
+
+Sending was pretended for these, because they reach people or can't be undone:
+
+- Sharing a post, reel or story. The uploads were real, but nothing was shared
+- Reposts, the comment on an own repost, and liking or answering a friend's repost
+- An answer typed into a Windows notification
+- Comments, messages, notes and calls (ringing, sound, camera)
+- Changing the profile, deleting, highlights, collections, close friends, favorites, mute, restrict, block, removing a follower
+- Editing and deleting posts was tried on an invented post
+- The LIVE badge was tried with an invented entry
+
+## Checked for phases 7 and 8
+
+- Every page except Notifications in light at 1200 wide and in dark at 430 wide. Home also at six other sizes
+- Names for screen readers on Home, Create, Profile and Settings. Ctrl+1 to Ctrl+9 (four of them) and F5
+- Start-up: first posts after about 4 seconds, chats after about 5 (it was 14)
+- The setup file: a first install, an update while the app is open, cancelling the removal, removing the app but keeping the login, and installing again. The login stayed each time
+- Bubbles in Reels: a repost with its comment, and opening the profile from its card
+
+## Checked for version 1.0.1
+
+- Bubbles on Home. Nothing is asked for a post that is only passed by, and nothing is asked twice until a refresh
+- Home, End, Page Up and Page Down on the posts used to close the app, because the list asks for a size without giving a width and `MediaView` answered with an endless one. 220 key presses and 260 other moves went well
+- The account card on Home stayed empty when Instagram left the own story out of the row. It now uses the account that the page names
+
+## Checked for version 1.0.2
+
+- Commenting on an own repost, on Home and in Reels, with sending pretended: writing, changing, clearing, a refusal by Instagram, removing the repost, and words that are not saved yet when the card closes
+- Older reposts are recognised once the post stays on screen for a second, with the number that changing their comment needs
+- Opening the comments on Home flickered and landed two posts further on. The margins were set after the posts had been measured, so for a moment the posts were 85 pixels wide and the list lost its place. `HomePage` now sets them first (`MeasureOverride`). The post stays in place at three window sizes, while the window is resized, and halfway down a post
+- After closing a post that was opened from a profile or Explore, its picture is still on screen
+
+## Checked for version 1.0.3
+
+- Reactions to an own repost: "also reposted this", "also liked this", several at once, and emojis other than a heart
+
+## Checked for version 1.1.0
+
+- Start: a post is on screen after 2.4 to 2.8 seconds, before after 5.6. When Instagram's own posts arrive, the post on screen stays, and "New posts" appears if there are newer ones
+- Without its window: closing, opening from the icon, by a second start and by pressing a notification, the icon's menu with Quit, and starting unseen. While hidden, no video plays and no chat counts as read
+- Windows reports a window as visible late, after it was hidden again. So `MainWindow` asks the window itself
+- Notifications: a sample, pressed the way Windows does it, answered with sending pretended, and refused. The words come back in a second notification
+- A friend's repost has the number that an answer needs. Liking, unliking, a message and a refusal with sending pretended
+- Mini player: the video goes on where it was, only one video plays at a time, and Back opens the post
+- The setup and the removal end the app with its own signal, because closing the window no longer ends it
+
+## Checked for version 1.2.0
+
+- Kinds of activity. Reading the list does not count as seen. Asking for the number of new ones takes about 0.15 seconds, and the red dot follows
+- The whole way from a new number to a Windows notification with invented activity: only what is new, nothing twice, and nothing for Instagram's own messages. Pressing one while the app sits by the clock opens the right page
+- A like on a story that is over led to a post that does not exist. It now opens that story from the archive
+- Saving: a photo (1440 wide), a video with sound, one photo of several, all of them, and a highlight. Windows' ransomware protection can refuse the Pictures folder, so the files go to Downloads
+- Quitting could end in a crash, if it fell into the check of the badges that runs every 5 seconds. Closing the page in the middle caused it every time; now it no longer does
+- The Python service said "running" for a moment after its process was gone
+
+## Checked for version 1.3.0
+
+- Searching all chats and one chat: results load further while scrolling, and a word that nobody wrote says so. It takes 0.5 to 1 second
+- Jumping to old messages: the message is in the middle, 40 others around it are in order, none is there twice, and scrolling goes on in both directions. "Newest messages" goes back
+- Opening Messages without choosing a chat first broke scrolling up in the next one: older messages did not load. This was in 1.2.0 too
+- More than 20 new messages while a chat was not open could leave a gap. The list now starts again in that case
+- Zooming with the + and - keys and the arrows, with the place under the pointer staying where it is, up to 8 times
+- Saving a photo and a GIF from a chat. GIFs in chats now move when they are opened
+- The number in the taskbar: 1, 3, more than nine, none, and still there after closing the window to the clock and opening it again
+- GIFs in comments of public posts, and the note for photos, in light and dark
+- Starting with Windows after a real restart
+
+## Checked for version 1.4.0
+
+- Playback speed: twice as fast really plays twice as fast, also in the next reel and in the small window
+- Translating captions of posts and reels, short and opened out, and comments, all on public accounts, there and back. It takes 0.3 to 1.5 seconds
+- Faces of friends on opened posts, and none where nobody did anything
+- Hiding the chats on Home, and showing them again
+- The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
+- Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
+- "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.4.3
+
+- A video no longer turns black for 50 to 90 ms before it starts. It was shown when its file had opened, before it had a picture. Now the still picture melts into the video's own first picture. Measured in the window: 9 starts on Home, 3 reels and 3 videos in a public highlight, none with a black moment
+- Scrolling quickly up and down past videos, and the small window from Home and Reels
+
+## Checked for version 1.4.2
+
+- The coloured light behind Home changes evenly from post to post. Before, most of the new light appeared at once, brighter than both posts. On the same two posts the largest step between two pictures of the window went from 143 to 6. While scrolling on during a change it was 7 at most
+
+## Checked for version 1.4.1
+
+- Holding the left or right third of a video plays it at 2 times until it is let go, with a real mouse, in Reels and on Home. It does not pause the video or like the post, the middle does nothing, and letting go outside the window counts too
+- The sound between two reels, recorded from the app. A reel used to play for about 50 ms, fall silent for 0.2 to 2 seconds and start again, because Windows' player loads only the first moment of a video that waits. In turns with the old way at 5 and 6 seconds per reel, 9 of 12 reels froze like that before, and none of 12 now. At 3 seconds per reel it was 7 of 9 before and 1 of 9 now, and some reels wait for the connection either way
+- Scrolling back to a reel, the small window while the reels scroll on, and closing the app while a reel loads
+- A test copy of 1.4.0 crashed once while closing, inside Windows' own interface code. It did not happen again in 36 closings, 6 of them in the same state as then, so the cause is not proven. As a precaution, the sidebar no longer changes while the app closes
+
+## Not checked
+
+- Holding the side of a video with a finger or pen
+- Zooming with a real mouse wheel, dragging a photo with a real mouse, and pinching. The function behind the wheel was checked
+- Saving a real video from a chat, and all photos of a message with several
+- Searching and jumping in groups
+- A GIF in a reply to a comment. None was found, but Instagram describes them like the others
+
+- A real like, comment or follower arriving while the app runs
+- A press on a notification after the app has quit
+- Dragging and resizing the mini player with a real mouse
+- That logging out deletes the last visit. The deletion itself has a test
+
+- Notifications in the new look, high contrast, and a full walk through the app with a screen reader
+- A real mouse click on the sound button. What a click hits there, and that the video keeps playing, was checked
+- "Someone commented" bubbles. None came up
+- Removing the app together with the login, and installing it on another PC
+- Choosing files in the file window, dragging files in, video trimming on Instagram's side
+- The notification of a call, security checks, two-factor login, logging out
+
+## Known issues
+
+- Native pages ask Instagram's own code inside the hidden web page. That is unofficial: it can break when the site changes, and it carries some risk for the account. `InstagramPage.cs` and `InstagramApi.cs` are the files to fix.
+- Sponsored posts are left out of the feed.
+- Instagram gives about 100 names of who liked a post, so a friend can be missing for popular ones. The app makes two small requests for each reel, each post on Home and each opened post that stays on screen for a second.
+- Jumping to a post from code many times a second (`ScrollIntoView`) can close the app inside WinUI. Home never does this; a chat does it once per new message.
+- The setup file is not signed, so Windows may warn about it on another PC.
+- The Python service only answers its health check and a list of features. Nothing in the app depends on it.
+- SQLite is not used. Settings are a small file, the last visit is one encrypted file, and the login stays in WebView2's protected profile.
+- Likes, comments and followers can be told up to 5 minutes late, because the website only counts them when it is asked. At most 3 are told at a time.
+- While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
+- After the first message, the app looks for more every 20 seconds for 10 minutes, because Instagram only counts conversations.
+
+205 automated tests pass (193 xUnit, 12 pytest).
+
+## Integration limits
+
+| Route | Finding |
+| --- | --- |
+| Official Meta API | Needs a Business or Creator account, so it cannot serve a personal one |
+| instagrapi (imitates the mobile app) | Covers many features, but account challenges and suspensions are documented. It would also have to hold the login itself |
+| Instagram's own site in WebView2 | **Chosen.** A normal browser sign-in, handled by Instagram. Reading data from it for native pages is possible but unofficial, see below |
+
+## Next
+
+Nothing is planned.

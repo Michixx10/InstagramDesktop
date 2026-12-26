@@ -1,0 +1,208 @@
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using InstagramDesktop.Core.Integration;
+using InstagramDesktop.Core.Models;
+
+namespace InstagramDesktop.App.Services;
+
+/// <summary>Lists of posts and people that Instagram offers. Each call makes a new list, which loads when it is shown.</summary>
+public sealed class InstagramLists(InstagramApi api, FeatureLog features)
+{
+    // Any large account. Its page only serves to make the website load the code for profile tabs.
+    private const string AnyProfile = "/instagram/";
+    internal const string CollectionPicker = "PolarisSavedCollectionPicker.react";
+    private const string KeywordPage = "/explore/search/keyword/?q=instagram";
+
+    // Most profiles are opened from a post or list that has said the number already.
+    private readonly Dictionary<string, string> _ids = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConditionalWeakTable<FeedPost, Task<IReadOnlyList<FriendAction>>> _friendActions = [];
+
+    public void Remember(string username, string id)
+    {
+        if (id.Length > 0)
+        {
+            _ids[username] = id;
+        }
+    }
+
+    /// <summary>The number of an account the app only knows by name, or empty if Instagram does not show it.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task<string> FindIdAsync(string username)
+    {
+        if (!_ids.ContainsKey(username))
+        {
+            await SearchAsync(username);
+        }
+
+        if (!_ids.ContainsKey(username))
+        {
+            // The search leaves some accounts out, but their posts say who made them.
+            var posts = PostsOf(username);
+            await posts.LoadMoreAsync();
+        }
+
+        return _ids.GetValueOrDefault(username, "");
+    }
+
+    /// <exception cref="InstagramException" />
+    public async Task<IReadOnlyList<SearchHit>> SearchAsync(string words)
+    {
+        var text = await api.QueryAsync("PolarisSearchBoxRefetchableQuery", new
+        {
+            data = new { context = "blended", include_reel = "true", query = words, rank_token = "", search_session_id = "", search_surface = "web_top_search" },
+            hasQuery = true,
+        });
+        features.Worked("search");
+        return await ReadHitsAsync(text);
+    }
+
+    /// <summary>What the user searched for lately.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task<IReadOnlyList<SearchHit>> RecentSearchesAsync() => await ReadHitsAsync(await api.QueryAsync("PolarisSearchNullStateQuery", new { }));
+
+    public PagedList<FeedPost> PostsOf(string username) => Posts("profiles", next =>
+    {
+        var data = new { count = 12, include_reel_media_seen_timestamp = true, include_relationship_info = true, latest_besties_reel_media = true, latest_reel_media = true };
+        return api.QueryAsync(
+            next is null ? "PolarisProfilePostsQuery" : "PolarisProfilePostsTabContentQuery_connection",
+            new { data, username, first = 12, after = next, before = (string?)null, last = (int?)null },
+            partOf: AnyProfile);
+    });
+
+    public PagedList<FeedPost> Explore() => Posts("explore", next => api.GetAsync(
+        "/api/v1/discover/topical_explore/",
+        query: new { is_nonpersonalized_explore = false, is_prefetch = false, module = "explore_popular", max_id = next }));
+
+    public PagedList<FeedPost> Reels(string? startId = null) => Posts("reels", next =>
+    {
+        object data = startId is null
+            ? new { container_module = "clips_tab_desktop_page" }
+            : new { container_module = "clips_tab_desktop_page", chaining_media_id = startId, should_refetch_chaining_media = true };
+        return next is null
+            ? api.QueryAsync("PolarisClipsTabDesktopContainerQuery", new { data, first = (int?)null, useChannelsPagination = false })
+            : api.QueryAsync("PolarisClipsTabRootPaginationQuery", new { data, after = next, before = (string?)null, first = 6, last = (int?)null });
+    });
+
+    /// <summary>Posts with a hashtag such as <c>#sunset</c>, or about some words.</summary>
+    public PagedList<FeedPost> About(string words) => Posts("search", next => api.QueryAsync(
+        "PolarisKeywordSearchExplorePageRelayQuery", new { query = words, after = next, first = 24, search_session_id = "", serp_session_id = "" }, partOf: KeywordPage));
+
+    public PagedList<FeedPost> At(string locationId) => Posts("explore", next => next is null
+        ? api.QueryAsync("PolarisLocationPageTabContentQuery", new { location_id = locationId, tab = "ranked", after = next, first = 24, page_size_override = 24 }, partOf: $"/explore/locations/{locationId}/")
+        : api.QueryAsync("PolarisLocationPageTabContentQuery_connection", new { location_id = locationId, tab = "ranked", after = next, first = 24, page_size_override = 24 }, partOf: $"/explore/locations/{locationId}/"));
+
+    public PagedList<FeedPost> Saved() => Posts("interactions", next => api.GetAsync("/api/v1/feed/saved/posts/", query: new { max_id = next }));
+
+    /// <summary>The user's collections of saved posts.</summary>
+    public PagedList<PostCollection> Collections() => new(
+        async next => OwnParser.ParseCollections(await api.QueryAsync(
+            next is null ? "PolarisSavedCollectionPickerQuery" : "PolarisSavedCollectionPickerPaginationQuery", new { first = 12, after = next }, partOf: CollectionPicker)),
+        collection => collection.Id);
+
+    public PagedList<FeedPost> InCollection(PostCollection collection) => Posts("interactions", next => api.GetAsync(
+        "/api/v1/feed/collection/{collection_id}/posts/", path: new { collection_id = collection.Id }, query: new { max_id = next }));
+
+    public PagedList<FeedPost> ReelsOf(string userId) => Posts("profiles", next => api.QueryAsync(
+        "PolarisProfileReelsTabContentQuery",
+        new { data = new { include_feed_video = true, page_size = 12, target_user_id = userId }, user_id = userId, after = next, first = 12 },
+        partOf: AnyProfile));
+
+    public PagedList<FeedPost> TaggedWith(string userId) => Posts("profiles", next => next is null
+        ? api.QueryAsync("PolarisProfileTaggedTabContentQuery", new { count = 12, user_id = userId }, partOf: AnyProfile)
+        : api.QueryAsync("PolarisProfileTaggedTabContentQuery_connection", new { count = 12, first = 12, after = next, user_id = userId, before = (string?)null, last = (int?)null }, partOf: AnyProfile));
+
+    public PagedList<FeedPost> RepostsOf(string userId) => Posts("profiles", next => next is null
+        ? api.QueryAsync("PolarisProfileRepostsTabContentQuery", new { user_id = userId }, partOf: AnyProfile)
+        : api.QueryAsync("PolarisProfileRepostsTabContentRefetchQuery", new { id = userId, max_id = next }, partOf: AnyProfile));
+
+    public PagedList<Person> FollowersOf(string userId, string search = "") => Friends(userId, "followers", search);
+
+    public PagedList<Person> FollowedBy(string userId, string search = "") => Friends(userId, "following", search);
+
+    /// <summary>
+    /// Who liked a post. Instagram gives about 100 names at most, so with more likes someone the user follows could be missing.
+    /// </summary>
+    public PagedList<Person> LikersOf(string mediaId) => People("interactions", _ =>
+        api.QueryAsync("PolarisPostLikedByListDialogQuery", new { media_id = mediaId, show_story_rings = false }));
+
+    /// <summary>What people the user follows did with a post. Asks Instagram once for each copy of it, so a refreshed post is asked again.</summary>
+    public Task<IReadOnlyList<FriendAction>> FriendActionsAsync(FeedPost post) => _friendActions.GetValue(post, FindFriendActionsAsync);
+
+    private async Task<IReadOnlyList<FriendAction>> FindFriendActionsAsync(FeedPost post)
+    {
+        // Reposts are only on the post's own page, and likes only in the list of likes.
+        var likers = LikersOf(post.Id);
+        var page = PostAsync(post.Code);
+        await likers.EnsureLoadedAsync();
+        IReadOnlyList<FriendAction> found = [];
+        try
+        {
+            found = (await page)?.Friends ?? [];
+        }
+        catch (Exception ex) when (ex is InstagramException or JsonException)
+        {
+            Trace.TraceWarning($"Who reposted a post could not be read: {ex.GetType().Name}");
+        }
+
+        return [.. found, .. likers.Items.Where(person => person.IsFollowing == true).Select(person => new FriendAction(person, FriendActionKind.Liked))];
+    }
+
+    public PagedList<Person> Suggested() => People("search", _ =>
+        api.QueryAsync("PolarisSuggestedUserListQuery", new { data = new { max_number_to_display = 30, module = "discover_people" } }));
+
+    /// <summary>One post by the code in its address, or null if it is gone or private.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task<FeedPost?> PostAsync(string code)
+    {
+        var text = await api.QueryAsync("PolarisPostRootQuery", new { shortcode = code, include_longform_landscape_cover = false });
+        return (await Task.Run(() => PostListParser.Parse(text))).Items.FirstOrDefault(post => post.Code == code);
+    }
+
+    private async Task<IReadOnlyList<SearchHit>> ReadHitsAsync(string text)
+    {
+        var hits = await Task.Run(() => PeopleParser.ParseSearch(text));
+        foreach (var person in hits.Select(hit => hit.Person).OfType<Person>())
+        {
+            Remember(person.Username, person.Id);
+        }
+
+        return hits;
+    }
+
+    private PagedList<Person> Friends(string userId, string kind, string search) => People("profiles", next => api.GetAsync(
+        $"/api/v1/friendships/{{user_id}}/{kind}/",
+        path: new { user_id = userId },
+        query: new { count = 12, search_surface = "follow_list_page", max_id = next, query = search.Length > 0 ? search : null }));
+
+    private PagedList<FeedPost> Posts(string feature, Func<string?, Task<string>> ask) => new(
+        async next =>
+        {
+            var text = await ask(next);
+            var page = await Task.Run(() => PostListParser.Parse(text));
+            features.Worked(feature);
+            foreach (var post in page.Items)
+            {
+                Remember(post.Username, post.AuthorId);
+            }
+
+            // Only the author's own profile keeps a post at the top.
+            return feature == "profiles" ? page : page with { Items = [.. page.Items.Select(post => post with { IsPinned = false })] };
+        },
+        post => post.Id);
+
+    private PagedList<Person> People(string feature, Func<string?, Task<string>> ask) => new(
+        async next =>
+        {
+            var text = await ask(next);
+            var page = await Task.Run(() => PeopleParser.Parse(text));
+            features.Worked(feature);
+            foreach (var person in page.Items)
+            {
+                Remember(person.Username, person.Id);
+            }
+
+            return page;
+        },
+        person => person.Id);
+}

@@ -1,0 +1,48 @@
+using System.Text;
+using InstagramDesktop.Core.Models;
+using InstagramDesktop.Infrastructure.Settings;
+
+namespace InstagramDesktop.Tests;
+
+public sealed class VisitStoreTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+
+    private string FilePath => Path.Combine(_folder, "last-visit.bin");
+
+    [Fact]
+    public void KeepsTheLastVisitWithoutPlainText()
+    {
+        var post = new FeedPost("1", "abc", "friend", new Uri("https://example.com/a.jpg"), true, "", "A caption", DateTimeOffset.UnixEpoch, 12, 3,
+            [new PostMedia(new Uri("https://example.com/b.jpg"), new Uri("https://example.com/b.mp4"), 1.25, "")], IsLiked: true) { AuthorId = "9", Sound = "Song", IsFollowingAuthor = false };
+        var thread = new ChatThread("5", "6", "7", "8", "A friend", [], [new Person("9", "friend", "", null, false)], false, false, true, "secret words", DateTimeOffset.UnixEpoch, null, []) { CallId = "4" };
+        var store = new VisitStore(FilePath);
+        store.Save(new LastVisit(DateTimeOffset.UnixEpoch, "me", null, [post], [new StoryAuthor("friend", null, true) { Id = "9" }], [thread]));
+
+        var visit = store.Load()!;
+        Assert.Equal(("abc", "Song", true, false, 12), (visit.Posts[0].Code, visit.Posts[0].Sound, visit.Posts[0].IsLiked, visit.Posts[0].IsFollowingAuthor, visit.Posts[0].Likes));
+        Assert.Equal(post.Media, visit.Posts[0].Media);
+        Assert.Equal(("9", true), (visit.Stories[0].Id, visit.Stories[0].HasUnseen));
+        Assert.Equal(("secret words", "4", true, "friend"), (visit.Threads[0].Preview, visit.Threads[0].CallId, visit.Threads[0].IsUnread, visit.Threads[0].People[0].Username));
+        Assert.DoesNotContain("secret", Encoding.UTF8.GetString(File.ReadAllBytes(FilePath)));
+
+        store.Delete();
+        Assert.Null(store.Load());
+    }
+
+    [Fact]
+    public void IgnoresAFileItCannotRead()
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(FilePath, "not encrypted");
+        Assert.Null(new VisitStore(FilePath).Load());
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder))
+        {
+            Directory.Delete(_folder, recursive: true);
+        }
+    }
+}

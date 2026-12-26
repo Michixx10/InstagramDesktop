@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.ActivityView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls">
+    <StackPanel>
+        <TextBlock x:Name="Heading" Margin="0,20,0,4" Style="{StaticResource SectionTitleStyle}" />
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button
+                x:Name="Open"
+                Padding="0,8"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                Click="OnClick"
+                Style="{StaticResource PlainButtonStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="44" Height="44" Background="{ThemeResource IgHoverBrush}" CornerRadius="22">
+                        <Image x:Name="Avatar" Stretch="UniformToFill" />
+                    </Grid>
+                    <TextBlock x:Name="Body" Grid.Column="1" VerticalAlignment="Center" FontSize="14" LineHeight="20" TextWrapping="Wrap" />
+                    <Grid x:Name="PictureFrame" Grid.Column="2" Width="44" Height="44" Background="{ThemeResource IgHoverBrush}" CornerRadius="6">
+                        <Image x:Name="Picture" Stretch="UniformToFill" />
+                    </Grid>
+                </Grid>
+            </Button>
+            <controls:FollowButton x:Name="Follow" Grid.Column="1" VerticalAlignment="Center" />
+        </Grid>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,177 @@
+using InstagramDesktop.App.Services;
+using InstagramDesktop.Core.Integration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Input;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.UI.Core;
+using VirtualKey = Windows.System.VirtualKey;
+
+namespace InstagramDesktop.App.Views;
+
+/// <summary>What pages and controls share for showing text and pictures.</summary>
+public static class Show
+{
+    public static Visibility WhenText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public static Visibility WhenSet(object? value) => value is null ? Visibility.Collapsed : Visibility.Visible;
+
+    public static Visibility WhenAny(int count) => count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public static void Text(TextBlock block, string text)
+    {
+        block.Text = text;
+        block.Visibility = WhenText(text);
+    }
+
+    /// <summary>Shows text whose mentions and hashtags can be clicked.</summary>
+    public static void TextWithLinks(TextBlock block, string text)
+    {
+        block.Visibility = WhenText(text);
+        block.Inlines.Clear();
+        foreach (var (part, path) in FeedText.Split(text))
+        {
+            var run = new Run { Text = part };
+            if (path is null)
+            {
+                block.Inlines.Add(run);
+                continue;
+            }
+
+            var link = new Hyperlink { UnderlineStyle = UnderlineStyle.None };
+            link.Inlines.Add(run);
+            link.Click += (_, _) => Window.Open(path);
+            block.Inlines.Add(link);
+        }
+    }
+
+    public static Visibility When(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The closest element of a kind that this one is inside of.</summary>
+    public static T? Parent<T>(DependencyObject element)
+        where T : DependencyObject
+    {
+        var parent = VisualTreeHelper.GetParent(element);
+        while (parent is not (null or T))
+        {
+            parent = VisualTreeHelper.GetParent(parent);
+        }
+
+        return parent as T;
+    }
+
+    /// <summary>The first element of a kind inside this one.</summary>
+    public static T? Child<T>(DependencyObject element)
+        where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+        {
+            var child = VisualTreeHelper.GetChild(element, i);
+            if ((child as T ?? Child<T>(child)) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Runs one thing while a control is on a page and another when it leaves. A list can load a view again before it unloads it.</summary>
+    public static void WhileLoaded(FrameworkElement element, Action start, Action stop)
+    {
+        element.Loaded += (_, _) =>
+        {
+            stop();
+            start();
+        };
+        element.Unloaded += (_, _) =>
+        {
+            if (!element.IsLoaded)
+            {
+                stop();
+            }
+        };
+    }
+
+    /// <summary>What pressing a page's own sidebar item does.</summary>
+    public static void TopOrRefresh(ScrollViewer scroller, IPagedList list)
+    {
+        if (scroller.VerticalOffset > 0)
+        {
+            scroller.ChangeView(null, 0, null);
+        }
+        else
+        {
+            _ = list.RefreshAsync();
+        }
+    }
+
+    public static bool IsShiftDown => InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down);
+
+    /// <summary>Asks before something that cannot be undone. "Cancel" is the default.</summary>
+    public static async Task<bool> ConfirmAsync(FrameworkElement owner, string title, string text, string yes)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = owner.XamlRoot,
+            RequestedTheme = owner.ActualTheme,
+            Title = title,
+            Content = text,
+            PrimaryButtonText = yes,
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    /// <summary>Asks for a short text.</summary>
+    /// <returns>The text, or null if the user cancelled.</returns>
+    public static async Task<string?> AskTextAsync(FrameworkElement owner, string title, string label, string text, string yes)
+    {
+        var box = new TextBox { Header = label, MaxLength = 100, Text = text };
+        box.SelectAll();
+        var dialog = new ContentDialog
+        {
+            XamlRoot = owner.XamlRoot,
+            RequestedTheme = owner.ActualTheme,
+            Title = title,
+            Content = box,
+            PrimaryButtonText = yes,
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text.Trim() : null;
+    }
+
+    public static void Copy(string text)
+    {
+        var package = new DataPackage();
+        package.SetText(text);
+        Clipboard.SetContent(package);
+    }
+
+    /// <summary>Instagram's own pages open in the app, all others in the browser.</summary>
+    public static void Open(Uri address)
+    {
+        if (InstagramSite.PathOf(address) is { } path)
+        {
+            Window.Open(path);
+        }
+        else if (address.Scheme is "https" or "http")
+        {
+            _ = Windows.System.Launcher.LaunchUriAsync(address);
+        }
+    }
+
+    public static MainWindow Window => App.Services.GetRequiredService<MainWindow>();
+
+    public static Visibility Unless(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>A picture that is decoded no larger than it is shown.</summary>
+    public static BitmapImage? Picture(Uri? address, int width) =>
+        address is null ? null : new BitmapImage { DecodePixelType = DecodePixelType.Logical, DecodePixelWidth = width, UriSource = address };
+}

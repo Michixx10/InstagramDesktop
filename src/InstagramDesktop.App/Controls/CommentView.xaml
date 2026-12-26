@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.CommentView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls">
+    <Grid x:Name="Layout" Padding="0,10" ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <!-- The name next to it does the same, so the keyboard skips the picture. -->
+        <Button
+            VerticalAlignment="Top"
+            AutomationProperties.AccessibilityView="Raw"
+            Click="OnAuthorClick"
+            IsTabStop="False"
+            Style="{StaticResource PlainButtonStyle}">
+            <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
+                <Image x:Name="Avatar" Stretch="UniformToFill" />
+            </Grid>
+        </Button>
+        <StackPanel Grid.Column="1" Spacing="2">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button x:Name="AuthorButton" Click="OnAuthorClick" FontWeight="SemiBold" Style="{StaticResource PlainButtonStyle}" />
+                <controls:VerifiedMark x:Name="Verified" VerticalAlignment="Center" />
+                <TextBlock x:Name="Age" Style="{StaticResource SecondaryTextStyle}" />
+            </StackPanel>
+            <TextBlock x:Name="Body" LineHeight="20" TextAlignment="DetectFromContent" TextWrapping="Wrap" />
+            <!-- The height is known before the GIF is, so nothing below it moves. -->
+            <Grid
+                x:Name="GifBox"
+                Height="120"
+                MinWidth="120"
+                Margin="0,4"
+                HorizontalAlignment="Left"
+                Background="{ThemeResource IgHoverBrush}"
+                CornerRadius="8">
+                <Image x:Name="Gif" AutomationProperties.Name="GIF" />
+            </Grid>
+            <TextBlock
+                x:Name="Photo"
+                FontSize="12"
+                Style="{StaticResource SecondaryTextStyle}"
+                Text="With a photo, only visible in the phone app" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock x:Name="Likes" FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
+                <Button
+                    x:Name="ReplyButton"
+                    Click="OnReplyClick"
+                    Content="Reply"
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource IgSecondaryTextBrush}"
+                    Style="{StaticResource PlainButtonStyle}" />
+                <controls:TranslateButton
+                    x:Name="Translate"
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource IgSecondaryTextBrush}"
+                    Style="{StaticResource PlainButtonStyle}"
+                    Toggled="OnTranslationToggled" />
+                <Button
+                    x:Name="DeleteButton"
+                    Click="OnDeleteClick"
+                    Content="Delete"
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource IgSecondaryTextBrush}"
+                    Style="{StaticResource PlainButtonStyle}" />
+            </StackPanel>
+            <Button
+                x:Name="Replies"
+                Margin="0,4,0,0"
+                Click="OnRepliesClick"
+                FontSize="12"
+                FontWeight="SemiBold"
+                Foreground="{ThemeResource IgSecondaryTextBrush}"
+                Style="{StaticResource PlainButtonStyle}" />
+        </StackPanel>
+        <Button
+            x:Name="LikeButton"
+            Grid.Column="2"
+            Padding="6"
+            VerticalAlignment="Top"
+            Click="OnLikeClick"
+            Style="{StaticResource PlainButtonStyle}">
+            <Grid>
+                <FontIcon x:Name="LikeIcon" FontSize="13" Foreground="{ThemeResource IgSecondaryTextBrush}" Glyph="&#xEB51;" />
+                <FontIcon x:Name="LikedIcon" FontSize="13" Foreground="{ThemeResource IgLikedBrush}" Glyph="&#xEB52;" />
+            </Grid>
+        </Button>
+    </Grid>
+</UserControl>

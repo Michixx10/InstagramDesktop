@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.PostPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
+    AutomationProperties.IsDialog="True"
+    AutomationProperties.Name="Post"
+    KeyDown="OnKeyDown"
+    TabFocusNavigation="Cycle"
+    Visibility="Collapsed">
+    <Grid Padding="0,32,0,0" Background="{ThemeResource IgOverlayBrush}">
+        <ScrollViewer x:Name="Scroller">
+            <Grid MinHeight="{x:Bind Scroller.ViewportHeight, Mode=OneWay}" Padding="16,24" Background="Transparent" Tapped="OnOutsideTapped">
+                <Border
+                    x:Name="Card"
+                    MaxWidth="510"
+                    VerticalAlignment="Center"
+                    Background="{ThemeResource IgBackgroundBrush}"
+                    CornerRadius="16"
+                    Tapped="OnCardTapped">
+                    <controls:PostView x:Name="View" />
+                </Border>
+                <Border
+                    x:Name="Problem"
+                    Padding="24,20"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="{ThemeResource IgBackgroundBrush}"
+                    CornerRadius="12"
+                    Tapped="OnCardTapped"
+                    Visibility="Collapsed">
+                    <StackPanel Spacing="12">
+                        <TextBlock x:Name="ProblemText" MaxWidth="320" HorizontalTextAlignment="Center" AutomationProperties.LiveSetting="Polite" Style="{StaticResource SecondaryTextStyle}" />
+                        <Button HorizontalAlignment="Center" Click="OnWebsiteClick" Content="Open on the website" Style="{StaticResource PrimaryButtonStyle}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </ScrollViewer>
+        <controls:StoryRing x:Name="Ring" Width="64" Height="64" Visibility="Collapsed" />
+        <Button
+            x:Name="PreviousButton"
+            Margin="16"
+            HorizontalAlignment="Left"
+            AutomationProperties.Name="Previous post"
+            Click="OnPreviousClick"
+            Style="{StaticResource OverlayButtonStyle}">
+            <FontIcon FontSize="12" Glyph="&#xE76B;" />
+        </Button>
+        <Button
+            x:Name="NextButton"
+            Margin="16"
+            HorizontalAlignment="Right"
+            AutomationProperties.Name="Next post"
+            Click="OnNextClick"
+            Style="{StaticResource OverlayButtonStyle}">
+            <FontIcon FontSize="12" Glyph="&#xE76C;" />
+        </Button>
+        <Button
+            x:Name="CloseButton"
+            Margin="16"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            AutomationProperties.Name="Close post"
+            Click="OnCloseClick"
+            Style="{StaticResource OverlayButtonStyle}">
+            <FontIcon FontSize="12" Glyph="&#xE711;" />
+        </Button>
+    </Grid>
+</UserControl>

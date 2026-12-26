@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.NoteBubble"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+    <Button
+        x:Name="Open"
+        Width="84"
+        HorizontalContentAlignment="Center"
+        Click="OnClick"
+        Style="{StaticResource PlainButtonStyle}">
+        <StackPanel Spacing="4">
+            <Grid Height="92">
+                <Grid
+                    Width="64"
+                    Height="64"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom"
+                    Background="{ThemeResource IgHoverBrush}"
+                    CornerRadius="32">
+                    <FontIcon x:Name="Plus" Foreground="{ThemeResource IgSecondaryTextBrush}" Glyph="&#xE710;" />
+                    <Image x:Name="Avatar" Stretch="UniformToFill" />
+                </Grid>
+                <Border
+                    MaxWidth="84"
+                    MinWidth="36"
+                    MaxHeight="46"
+                    Padding="8,5"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Background="{ThemeResource IgPressedBrush}"
+                    BorderBrush="{ThemeResource IgBackgroundBrush}"
+                    BorderThickness="2"
+                    CornerRadius="14">
+                    <TextBlock
+                        x:Name="Words"
+                        FontSize="11"
+                        HorizontalTextAlignment="Center"
+                        MaxLines="2"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="Wrap" />
+                </Border>
+            </Grid>
+            <TextBlock
+                x:Name="Username"
+                HorizontalAlignment="Center"
+                FontSize="12"
+                Style="{StaticResource SecondaryTextStyle}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="NoWrap" />
+        </StackPanel>
+    </Button>
+</UserControl>

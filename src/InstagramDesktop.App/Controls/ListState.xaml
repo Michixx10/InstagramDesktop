@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.ListState"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls">
+    <Grid x:Name="Root" MinHeight="96" Padding="20,16">
+        <controls:StoryRing x:Name="Ring" Visibility="Collapsed" />
+        <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Visibility="Collapsed">
+            <FontIcon x:Name="EmptyIcon" FontSize="40" />
+            <TextBlock x:Name="EmptyTitle" HorizontalTextAlignment="Center" Style="{StaticResource SectionTitleStyle}" TextWrapping="Wrap" />
+            <TextBlock x:Name="EmptyText" MaxWidth="360" HorizontalTextAlignment="Center" Style="{StaticResource SecondaryTextStyle}" />
+        </StackPanel>
+        <StackPanel x:Name="Problem" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Visibility="Collapsed">
+            <TextBlock
+                x:Name="ProblemText"
+                MaxWidth="360"
+                HorizontalTextAlignment="Center"
+                AutomationProperties.LiveSetting="Polite"
+                Style="{StaticResource SecondaryTextStyle}" />
+            <Button HorizontalAlignment="Center" Click="OnRetryClick" Content="Try again" Style="{StaticResource PrimaryButtonStyle}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

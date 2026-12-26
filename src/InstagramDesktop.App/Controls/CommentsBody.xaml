@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.CommentsBody"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
+    xmlns:local="using:InstagramDesktop.App.Views"
+    xmlns:m="using:InstagramDesktop.Core.Models">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer x:Name="Scroller" AutomationProperties.Name="Comments">
+            <StackPanel Padding="20,8">
+                <ItemsRepeater x:Name="List" AutomationProperties.Name="Comments" ItemsSource="{x:Bind Feed.Comments}">
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="m:Comment">
+                            <controls:CommentView Comment="{x:Bind}" />
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+                <controls:ListState x:Name="State" Title="No comments yet" />
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Padding="20,12" BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="0,1,0,0" Spacing="8">
+            <TextBlock
+                AutomationProperties.LiveSetting="Assertive"
+                Style="{StaticResource SecondaryTextStyle}"
+                Text="{x:Bind Feed.SendError, Mode=OneWay}"
+                Visibility="{x:Bind local:Show.WhenText(Feed.SendError), Mode=OneWay}" />
+            <Grid Visibility="{x:Bind local:Show.WhenSet(Feed.ReplyingTo), Mode=OneWay}">
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind controls:CommentsBody.ReplyText(Feed.ReplyingTo), Mode=OneWay}" />
+                <Button
+                    Padding="4"
+                    HorizontalAlignment="Right"
+                    AutomationProperties.Name="Stop replying"
+                    Click="OnStopReplyClick"
+                    Style="{StaticResource PlainButtonStyle}">
+                    <FontIcon FontSize="12" Glyph="&#xE711;" />
+                </Button>
+            </Grid>
+            <Grid x:Name="Writing" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox
+                    x:Name="Box"
+                    MaxHeight="120"
+                    AcceptsReturn="True"
+                    AutomationProperties.Name="Add a comment"
+                    CornerRadius="8"
+                    IsReadOnly="{x:Bind Feed.IsSending, Mode=OneWay}"
+                    MaxLength="2200"
+                    PlaceholderText="Add a comment…"
+                    PreviewKeyDown="OnBoxKeyDown"
+                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                    TextAlignment="DetectFromContent"
+                    TextChanged="OnTextChanged"
+                    TextWrapping="Wrap" />
+                <Button
+                    Grid.Column="1"
+                    MinWidth="72"
+                    VerticalAlignment="Bottom"
+                    Click="OnSendClick"
+                    Content="{x:Bind controls:CommentsBody.SendText(Feed.IsSending), Mode=OneWay}"
+                    IsEnabled="{x:Bind controls:CommentsBody.CanSend(Box.Text, Feed.IsSending), Mode=OneWay}"
+                    Style="{StaticResource PrimaryButtonStyle}" />
+            </Grid>
+            <TextBlock
+                x:Name="Closed"
+                HorizontalAlignment="Center"
+                Style="{StaticResource SecondaryTextStyle}"
+                Text="You can't comment on this post."
+                Visibility="Collapsed" />
+        </StackPanel>
+    </Grid>
+</UserControl>

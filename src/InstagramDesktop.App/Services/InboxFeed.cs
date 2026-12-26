@@ -1,0 +1,367 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Text.Json;
+using CommunityToolkit.Mvvm.ComponentModel;
+using InstagramDesktop.Core.Models;
+using Microsoft.UI.Xaml;
+
+namespace InstagramDesktop.App.Services;
+
+/// <summary>The user's conversations, requests and the notes of others. It keeps itself fresh while someone looks at it. Use this class on the UI thread only.</summary>
+public sealed partial class InboxFeed : ObservableObject, IPagedList
+{
+    private static readonly TimeSpan BetweenReads = TimeSpan.FromSeconds(20);
+
+    private readonly Chats _chats;
+    private readonly PostActions _actions;
+    private readonly FeatureLog _features;
+    private readonly DispatcherTimer _timer = new() { Interval = BetweenReads };
+    private readonly Dictionary<string, ChatFeed> _open = [];
+    private string _mailbox = "";
+    private string? _next;
+    private int _version;
+
+    public InboxFeed(Chats chats, PostActions actions, FeatureLog features, WebSession session)
+    {
+        _chats = chats;
+        _actions = actions;
+        _features = features;
+        _timer.Tick += (_, _) => _ = RefreshAsync();
+        session.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(WebSession.State) && session.State == SessionState.SignedOut)
+            {
+                _version++;
+                Selected = null;
+                _open.Clear();
+                Threads.Clear();
+                Requests.Clear();
+                Notes.Clear();
+                _next = null;
+                _mailbox = "";
+                HasMore = true;
+            }
+        };
+    }
+
+    public ObservableCollection<ChatThread> Threads { get; } = [];
+
+    /// <summary>Conversations that wait for the user's OK.</summary>
+    public ObservableCollection<ChatThread> Requests { get; } = [];
+
+    public ObservableCollection<ChatNote> Notes { get; } = [];
+
+    public int Count => Threads.Count;
+
+    [ObservableProperty]
+    public partial bool IsLoading { get; private set; }
+
+    public bool IsRefreshing => false;
+
+    [ObservableProperty]
+    public partial bool HasMore { get; private set; } = true;
+
+    [ObservableProperty]
+    public partial string Error { get; private set; } = "";
+
+    /// <summary>The conversation that is open, or null.</summary>
+    [ObservableProperty]
+    public partial ChatFeed? Selected { get; private set; }
+
+    /// <summary>Whether someone looks at the inbox, so it should stay fresh.</summary>
+    public bool IsWatched
+    {
+        set
+        {
+            if (value == _timer.IsEnabled)
+            {
+                return;
+            }
+
+            if (value)
+            {
+                _timer.Start();
+                _ = RefreshAsync();
+                _ = ReadExtrasAsync();
+            }
+            else
+            {
+                _timer.Stop();
+            }
+        }
+    }
+
+    /// <summary>Opens a conversation, or none for null. What the user has typed there stays until they send it.</summary>
+    public void Select(ChatThread? thread, bool isRequest = false)
+    {
+        if (thread is null)
+        {
+            Selected = null;
+            return;
+        }
+
+        Selected = ChatOf(thread, isRequest);
+    }
+
+    private ChatFeed ChatOf(ChatThread thread, bool isRequest = false)
+    {
+        if (!_open.TryGetValue(thread.Id, out var chat))
+        {
+            _open[thread.Id] = chat = new ChatFeed(_chats, _actions, thread) { IsRequest = isRequest };
+            chat.Sent += () => _ = RefreshAsync();
+        }
+
+        return chat;
+    }
+
+    /// <summary>Sends a message without opening its conversation. If that fails, the message waits there to be tried again.</summary>
+    /// <returns>What went wrong, or null.</returns>
+    public async Task<string?> AnswerAsync(string threadId, string text)
+    {
+        try
+        {
+            var thread = await FindAsync(threadId);
+            return await ChatOf(thread).AnswerAsync(text) ? null : $"Your message to {thread.Title} was not sent";
+        }
+        catch (Exception ex) when (ex is InstagramException or JsonException)
+        {
+            return "Your message was not sent";
+        }
+    }
+
+    private async Task<ChatThread> FindAsync(string id) => Threads.FirstOrDefault(thread => thread.Id == id)
+        ?? (await _chats.ReadThreadAsync(id)).Thread
+        ?? throw new InstagramException("This conversation could not be opened.");
+
+    /// <summary>Opens the conversation with one person, or with a group. It is empty if they have never written.</summary>
+    public async Task SelectWithAsync(IReadOnlyList<Recipient> people)
+    {
+        try
+        {
+            var id = people is [{ ThreadId.Length: > 0 } known] ? known.ThreadId : await _chats.OpenThreadAsync(people.Select(person => person.UserId).Where(user => user.Length > 0));
+            Select(await FindAsync(id));
+        }
+        catch (Exception ex) when (ex is InstagramException or JsonException)
+        {
+            _actions.Report("This conversation could not be opened.");
+        }
+    }
+
+    /// <summary>Opens the conversation that a search in messages found.</summary>
+    /// <returns>Null if that did not work.</returns>
+    public async Task<ChatFeed?> SelectAsync(MessageHit hit)
+    {
+        ChatThread? Known() => Threads.FirstOrDefault(thread => thread.ReadId == hit.ReadId);
+
+        // The search does not say what opens a group, but the inbox does once it has loaded that far.
+        // shortcut: gives up after ten pages, find out how the website opens an old group if that is too few.
+        for (var pages = 0; Known() is null && hit.ThreadId.Length == 0 && HasMore && pages < 10; pages++)
+        {
+            while (IsLoading)
+            {
+                await Task.Delay(50);
+            }
+
+            await LoadMoreAsync();
+        }
+
+        if (Known() is { } known)
+        {
+            Select(known);
+        }
+        else if (hit.ThreadId.Length > 0)
+        {
+            await SelectWithAsync([new Recipient("", hit.ThreadId, "", "", null)]);
+        }
+        else
+        {
+            _actions.Report("This conversation could not be opened.");
+        }
+
+        return Selected?.Thread.ReadId == hit.ReadId ? Selected : null;
+    }
+
+    public Task AcceptAsync(ChatFeed chat) => TryAsync(async () =>
+    {
+        await _chats.AcceptAsync(chat.Thread);
+        chat.IsRequest = false;
+        Remove(Requests, chat.Thread);
+        await RefreshAsync();
+    }, "This request could not be accepted.");
+
+    /// <summary>Removes a conversation from the user's own inbox.</summary>
+    public Task DeleteAsync(ChatThread thread) => TryAsync(async () =>
+    {
+        await _chats.DeleteAsync(thread);
+        Forget(thread);
+    }, "This conversation could not be deleted.");
+
+    public Task LeaveAsync(ChatThread thread) => TryAsync(async () =>
+    {
+        await _chats.LeaveAsync(thread);
+        Forget(thread);
+    }, "You could not leave this group.");
+
+    /// <summary>Shows a changed conversation at once, and takes the change back if Instagram refuses it.</summary>
+    public async Task ChangeAsync(ChatThread before, ChatThread after, Func<Chats, Task> send, string problem)
+    {
+        Show(after);
+        if (!await TryAsync(() => send(_chats), problem))
+        {
+            Show(before);
+        }
+
+        void Show(ChatThread thread)
+        {
+            if (Threads.ToList().FindIndex(other => other.Id == thread.Id) is >= 0 and var index)
+            {
+                Threads[index] = thread;
+            }
+
+            _open.GetValueOrDefault(thread.Id)?.Change(thread);
+        }
+    }
+
+    public Task ShareNoteAsync(string text, bool isForCloseFriends, Song? song) => TryAsync(async () =>
+    {
+        await _chats.ShareNoteAsync(text, isForCloseFriends, song);
+        await ReadExtrasAsync();
+    }, "Your note could not be shared.");
+
+    public Task DeleteNoteAsync(ChatNote note) => TryAsync(async () =>
+    {
+        await _chats.DeleteNoteAsync(note);
+        Notes.Remove(note);
+    }, "Your note could not be deleted.");
+
+    public Task ReplyToNoteAsync(ChatNote note, string text) => TryAsync(async () =>
+    {
+        await _chats.ReplyToNoteAsync(note, text);
+        _actions.Report("Sent.");
+        await RefreshAsync();
+    }, "Your reply could not be sent.");
+
+    public Task<bool> ReplyToRepostAsync(FriendAction repost, string text) => TryAsync(async () =>
+    {
+        await _chats.ReplyToRepostAsync(repost, text);
+        _actions.Report("Sent.");
+        await RefreshAsync();
+    }, "Your message could not be sent.");
+
+    /// <summary>Shows what the last visit left until Instagram has answered.</summary>
+    public void Preload(IReadOnlyList<ChatThread> threads) => Show(threads);
+
+    public Task LoadMoreAsync() => Threads.Count == 0 ? RefreshAsync() : ReadOlderAsync();
+
+    public Task RefreshAsync() => ReadAsync(async () =>
+    {
+        var batch = await _chats.ReadInboxAsync();
+        return () =>
+        {
+            // Older ones that were loaded before stay below the new first page.
+            var ids = batch.Threads.Select(thread => thread.Id).ToHashSet();
+            var isFirst = _mailbox.Length == 0;
+            var oldest = batch.Threads.Count > 0 ? batch.Threads.Min(thread => thread.LastAt) : DateTimeOffset.MinValue;
+            Show([.. batch.Threads, .. Threads.Where(thread => !ids.Contains(thread.Id) && thread.LastAt < oldest)]);
+            if (isFirst)
+            {
+                (_mailbox, _next) = (batch.MailboxId, batch.Next);
+                HasMore = _next is not null;
+            }
+        };
+    });
+
+    public async Task ReadExtrasAsync()
+    {
+        try
+        {
+            var notes = await _chats.ReadNotesAsync();
+            notes.OrderBy(note => note.Username != _actions.OwnUsername).ToArray().MergeInto(Notes, note => note.AuthorId, note => note.Id + note.Text);
+            _features.Worked("notes");
+            (await _chats.ReadRequestsAsync()).MergeInto(Requests, thread => thread.Id, thread => thread.Preview);
+        }
+        catch (Exception ex) when (ex is InstagramException or JsonException)
+        {
+            Trace.TraceWarning($"Notes or requests could not be loaded: {ex.GetType().Name}");
+        }
+    }
+
+    private void Forget(ChatThread thread)
+    {
+        Remove(Threads, thread);
+        Remove(Requests, thread);
+        _open.Remove(thread.Id);
+        if (Selected?.Thread.Id == thread.Id)
+        {
+            Selected = null;
+        }
+    }
+
+    private static void Remove(ObservableCollection<ChatThread> list, ChatThread thread)
+    {
+        if (list.FirstOrDefault(other => other.Id == thread.Id) is { } known)
+        {
+            list.Remove(known);
+        }
+    }
+
+    private async Task<bool> TryAsync(Func<Task> change, string problem)
+    {
+        try
+        {
+            await change();
+            return true;
+        }
+        catch (InstagramException)
+        {
+            _actions.Report(problem);
+            return false;
+        }
+    }
+
+    private Task ReadOlderAsync() => _next is not { } next ? Task.CompletedTask : ReadAsync(async () =>
+    {
+        var batch = await _chats.ReadOlderThreadsAsync(_mailbox, next);
+        return () =>
+        {
+            var before = Threads.Count;
+            Show([.. Threads, .. batch.Threads]);
+            _next = batch.Next;
+            HasMore = _next is not null && _next != next && Threads.Count > before;
+        };
+    });
+
+    private async Task ReadAsync(Func<Task<Action>> read)
+    {
+        if (IsLoading)
+        {
+            return;
+        }
+
+        var version = _version;
+        IsLoading = true;
+        Error = "";
+        try
+        {
+            var show = await read();
+            if (version == _version)
+            {
+                show();
+                _features.Worked("messages");
+            }
+        }
+        catch (Exception ex) when (ex is InstagramException or JsonException)
+        {
+            // An inbox that is there already does not need a message about one missed update.
+            Trace.TraceWarning($"The inbox could not be loaded: {ex.GetType().Name}");
+            Error = Threads.Count == 0 ? "Your messages could not be loaded." : "";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private void Show(IReadOnlyList<ChatThread> threads) => threads.DistinctBy(thread => thread.Id).ToArray().MergeInto(
+        Threads, thread => thread.Id, thread => $"{thread.Title}|{thread.Preview}|{thread.LastAt}|{thread.IsUnread}|{thread.IsMuted}");
+}

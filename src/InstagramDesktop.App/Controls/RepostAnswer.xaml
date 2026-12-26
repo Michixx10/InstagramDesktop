@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.RepostAnswer"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBox
+            x:Name="Box"
+            VerticalAlignment="Center"
+            CornerRadius="16"
+            KeyDown="OnBoxKeyDown"
+            MaxLength="1000"
+            PlaceholderText="Message…"
+            TextChanged="OnBoxChanged" />
+        <Button
+            x:Name="LikeButton"
+            Grid.Column="1"
+            Padding="6"
+            Click="OnLikeClick"
+            Style="{StaticResource PlainButtonStyle}">
+            <Grid>
+                <FontIcon x:Name="LikeIcon" FontSize="24" Glyph="&#xEB51;" />
+                <FontIcon x:Name="LikedIcon" FontSize="24" Foreground="{ThemeResource IgLikedBrush}" Glyph="&#xEB52;" />
+            </Grid>
+        </Button>
+        <Button
+            x:Name="SendButton"
+            Grid.Column="1"
+            Click="OnSendClick"
+            Content="Send"
+            Style="{StaticResource PrimaryButtonStyle}"
+            Visibility="Collapsed" />
+    </Grid>
+</UserControl>

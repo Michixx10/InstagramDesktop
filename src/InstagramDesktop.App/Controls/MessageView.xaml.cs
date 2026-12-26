@@ -1,0 +1,393 @@
+using System.Text.RegularExpressions;
+using InstagramDesktop.App.Services;
+using InstagramDesktop.App.Views;
+using InstagramDesktop.Core.Integration;
+using InstagramDesktop.Core.Models;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+
+namespace InstagramDesktop.App.Controls;
+
+/// <summary>One message of a conversation.</summary>
+public sealed partial class MessageView : UserControl
+{
+    public const string Heart = "❤";
+
+    public static readonly DependencyProperty RowProperty = DependencyProperty.Register(
+        nameof(Row), typeof(ChatRow), typeof(MessageView), new PropertyMetadata(null, (view, _) => ((MessageView)view).Update()));
+
+    private const double Round = 18;
+    private const double Joined = 4;
+    private const double MediaWidth = 240;
+
+    private static readonly Brush Clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+
+    // Instagram only lets the user change a message for this long.
+    private static readonly TimeSpan EditTime = TimeSpan.FromMinutes(15);
+
+    public MessageView()
+    {
+        InitializeComponent();
+        SizeChanged += (_, e) => Body.MaxWidth = Quote.MaxWidth = Math.Clamp(e.NewSize.Width * 0.62, MediaWidth, 520);
+        GotFocus += (_, _) => Actions.Opacity = 1;
+        LostFocus += (_, _) => Actions.Opacity = 0;
+        Root.ContextRequested += (_, e) =>
+        {
+            if (CanAct)
+            {
+                e.Handled = true;
+                CreateMenu().ShowAt(MoreButton);
+            }
+        };
+    }
+
+    /// <summary>What the page does with the message: answer it, change it or send it on.</summary>
+    public event Action<ChatMessage>? ReplyRequested;
+
+    public event Action<ChatMessage>? EditRequested;
+
+    public event Action<ChatMessage>? ForwardRequested;
+
+    public ChatRow? Row
+    {
+        get => (ChatRow?)GetValue(RowProperty);
+        set => SetValue(RowProperty, value);
+    }
+
+    /// <summary>Shows that this is the message the user was looking for.</summary>
+    public void PointOut() => Motion.PointOut(Marked);
+
+    /// <summary>The conversation it belongs to.</summary>
+    private ChatFeed? Chat => (Show.Parent<ListView>(this)?.DataContext) as ChatFeed;
+
+    private ChatMessage Message => Row!.Message;
+
+    private bool CanAct => Row is { IsWaiting: false, Message.IsNotice: false };
+
+    private void Update()
+    {
+        if (Row is not { } row)
+        {
+            return;
+        }
+
+        var message = row.Message;
+        var isOwn = message.IsOwn;
+        Show.Text(Time, row.Time);
+        Show.Text(Notice, message.IsNotice ? message.Text : "");
+        Line.Visibility = Show.Unless(message.IsNotice);
+        if (message.IsNotice)
+        {
+            return;
+        }
+
+        var side = isOwn ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        Line.Margin = new Thickness(0, row.IsFirst ? 8 : 2, 0, 0);
+        Avatar.Visibility = Show.Unless(isOwn);
+        Avatar.Opacity = row.IsLast ? 1 : 0;
+        Avatar.IsHitTestVisible = Avatar.IsTabStop = row.IsLast;
+        AvatarPicture.Source = row.IsLast && !isOwn ? Show.Picture(message.SenderAvatar, 28) : null;
+        AutomationProperties.SetName(Avatar, message.SenderName);
+        Show.Text(Sender, row.ShowsName ? message.SenderName : "");
+        Quote.Visibility = Show.WhenText(message.RepliedTo);
+        Quote.HorizontalAlignment = QuoteTitle.HorizontalAlignment = side;
+        QuoteTitle.Text = isOwn ? "You replied" : "Replied";
+        QuoteText.Text = message.RepliedTo;
+
+        // The buttons stand on the inner side of the message.
+        Beside.HorizontalAlignment = side;
+        Beside.Children.Clear();
+        foreach (var part in isOwn ? new UIElement[] { Actions, Body } : [Body, Actions])
+        {
+            Beside.Children.Add(part);
+        }
+
+        Actions.Visibility = Show.When(CanAct);
+        ShowMedia(message, side);
+        ShowText(message);
+        Bubble.HorizontalAlignment = side;
+        Bubble.CornerRadius = isOwn
+            ? new CornerRadius(Round, row.IsFirst && Quote.Visibility == Visibility.Collapsed && Media.Children.Count == 0 ? Round : Joined, row.IsLast ? Round : Joined, Round)
+            : new CornerRadius(row.IsFirst && Quote.Visibility == Visibility.Collapsed && Media.Children.Count == 0 ? Round : Joined, Round, Round, row.IsLast ? Round : Joined);
+
+        Reactions.Visibility = Show.WhenAny(message.Reactions.Count);
+        Reactions.HorizontalAlignment = side;
+        Reactions.IsEnabled = message.OwnReaction.Length > 0;
+        ReactionText.Text = string.Concat(message.Reactions);
+        AutomationProperties.SetName(Reactions, message.OwnReaction.Length > 0 ? $"Reactions: {ReactionText.Text}. Press to take yours away" : $"Reactions: {ReactionText.Text}");
+
+        Body.Opacity = row.IsWaiting ? 0.6 : 1;
+        Failed.Visibility = Show.When(row.HasFailed);
+        Failed.HorizontalAlignment = Status.HorizontalAlignment = side;
+        Show.Text(Status, row.HasFailed ? "" : row.Status);
+        AutomationProperties.SetName(this, $"{(isOwn ? "You" : message.SenderName)}: {(message.Text.Length > 0 ? message.Text : "attachment")}, {message.SentAt.ToLocalTime():t}");
+    }
+
+    private void ShowText(ChatMessage message)
+    {
+        Bubble.Visibility = Show.WhenText(message.Text);
+        var isBig = FeedText.IsFewEmojis(message.Text);
+        Bubble.Padding = isBig ? new Thickness(0) : new Thickness(12, 8, 12, 8);
+        OwnFill.Visibility = Show.When(message.IsOwn && !isBig);
+        OtherFill.Visibility = Show.When(!message.IsOwn && !isBig);
+        var (used, unused) = message.IsOwn ? (OwnText, OtherText) : (OtherText, OwnText);
+        unused.Visibility = Visibility.Collapsed;
+        used.Visibility = Visibility.Visible;
+        used.FontSize = isBig ? 40 : 14;
+        used.Inlines.Clear();
+        var at = 0;
+        foreach (Match match in WebAddress().Matches(message.Text))
+        {
+            used.Inlines.Add(new Run { Text = message.Text[at..match.Index] });
+            at = match.Index + match.Length;
+            if (Uri.TryCreate(match.Value, UriKind.Absolute, out var address))
+            {
+                var link = new Hyperlink { Foreground = used.Foreground };
+                link.Inlines.Add(new Run { Text = match.Value });
+                link.Click += (_, _) => Show.Open(address);
+                used.Inlines.Add(link);
+            }
+            else
+            {
+                used.Inlines.Add(new Run { Text = match.Value });
+            }
+        }
+
+        used.Inlines.Add(new Run { Text = message.Text[at..] });
+    }
+
+    private void ShowMedia(ChatMessage message, HorizontalAlignment side)
+    {
+        Media.Children.Clear();
+        foreach (var attachment in message.Attachments)
+        {
+            FrameworkElement view = attachment.Kind switch
+            {
+                AttachmentKind.Voice => CreateVoice(attachment, message.IsOwn),
+                AttachmentKind.Share => CreateShare(attachment),
+                AttachmentKind.Sticker => CreatePicture(attachment, 160, isClickable: false),
+                _ => CreatePicture(attachment, MediaWidth, isClickable: true, FileName(message, attachment)),
+            };
+            view.HorizontalAlignment = side;
+            Media.Children.Add(view);
+        }
+    }
+
+    private static Border CreateVoice(Attachment attachment, bool isOwn)
+    {
+        var voice = new VoiceView();
+        voice.Set(attachment.Address, attachment.Seconds);
+        var border = new Border { Padding = new Thickness(8, 4, 12, 4), CornerRadius = new CornerRadius(Round), Child = voice };
+        border.Style = (Style)Application.Current.Resources[isOwn ? "OwnBubbleStyle" : "OtherBubbleStyle"];
+        if (isOwn)
+        {
+            voice.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
+        }
+
+        return border;
+    }
+
+    private static PostMedia? ToMedia(Attachment attachment) => (attachment.Preview ?? attachment.Address) is not { } still ? null
+        : attachment.Kind == AttachmentKind.Video ? new PostMedia(still, attachment.Address, attachment.Ratio, "")
+        : new PostMedia(still, null, attachment.Ratio, "") { Largest = attachment.Address ?? still };
+
+    /// <summary>What a photo or video is called on this PC. Several can arrive in one second.</summary>
+    private static string FileName(ChatMessage message, Attachment attachment)
+    {
+        var number = message.Attachments.Count > 1 ? $" {message.Attachments.ToList().IndexOf(attachment) + 1}" : "";
+        return $"{message.SenderName} {message.SentAt.ToLocalTime():yyyy-MM-dd HH.mm.ss.fff}{number}";
+    }
+
+    private static Button CreatePicture(Attachment attachment, double width, bool isClickable, string fileName = "")
+    {
+        var isVideo = attachment.Kind == AttachmentKind.Video;
+        var picture = new Grid
+        {
+            Width = width,
+            Height = Math.Min(width * Math.Max(attachment.Ratio, 0.4), 360),
+            CornerRadius = new CornerRadius(Round),
+            Background = Clear,
+        };
+        if ((attachment.Preview ?? (isVideo ? null : attachment.Address)) is { } still)
+        {
+            var image = new Image { Source = Show.Picture(still, (int)width), Stretch = attachment.Kind == AttachmentKind.Sticker ? Stretch.Uniform : Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            image.ImageOpened += (_, _) => Motion.FadeIn(image);
+            picture.Children.Add(image);
+        }
+        else
+        {
+            picture.Children.Add(new Border { Style = (Style)Application.Current.Resources["OtherBubbleStyle"] });
+        }
+
+        if (isVideo)
+        {
+            picture.Children.Add(new Border
+            {
+                Width = 44,
+                Height = 44,
+                CornerRadius = new CornerRadius(22),
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0xB3, 12, 16, 20)),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new FontIcon { FontSize = 18, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), Glyph = "\uF5B0" },
+            });
+        }
+
+        var button = new Button { Content = picture, IsHitTestVisible = isClickable, IsTabStop = isClickable, Style = (Style)Application.Current.Resources["PlainButtonStyle"] };
+        AutomationProperties.SetName(button, isVideo ? "Video" : attachment.Kind == AttachmentKind.Sticker ? $"Sticker {attachment.Title}" : "Photo");
+        button.Click += (_, _) =>
+        {
+            if (ToMedia(attachment) is { } media)
+            {
+                MediaFlyout.Open(button, media, fileName);
+            }
+        };
+        return button;
+    }
+
+    private static Button CreateShare(Attachment attachment)
+    {
+        var card = new StackPanel { Width = MediaWidth };
+        if (attachment.Preview is { } preview)
+        {
+            card.Children.Add(new Image { Source = Show.Picture(preview, (int)MediaWidth), Height = Math.Min(MediaWidth * Math.Max(attachment.Ratio, 0.4), 320), Stretch = Stretch.UniformToFill });
+        }
+
+        var words = new StackPanel { Padding = new Thickness(12, 8, 12, 10), Spacing = 2 };
+        if (attachment.Title.Length > 0)
+        {
+            words.Children.Add(new TextBlock { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = attachment.Title, TextTrimming = TextTrimming.CharacterEllipsis });
+        }
+
+        if (attachment.Text.Length > 0)
+        {
+            words.Children.Add(new TextBlock { MaxLines = 3, Style = (Style)Application.Current.Resources["SecondaryTextStyle"], Text = attachment.Text, TextTrimming = TextTrimming.CharacterEllipsis });
+        }
+
+        if (words.Children.Count > 0 || card.Children.Count == 0)
+        {
+            card.Children.Add(words);
+        }
+
+        var canOpen = attachment.Path.Length > 0 || attachment.Link is not null;
+        var button = new Button
+        {
+            Content = new Border { Child = card, CornerRadius = new CornerRadius(Round), Style = (Style)Application.Current.Resources["OtherBubbleStyle"] },
+            IsHitTestVisible = canOpen,
+            IsTabStop = canOpen,
+            Style = (Style)Application.Current.Resources["PlainButtonStyle"],
+        };
+        AutomationProperties.SetName(button, $"Shared: {attachment.Title} {attachment.Text}");
+        button.Click += (_, _) =>
+        {
+            if (attachment.Path.Length > 0)
+            {
+                Show.Window.Open(attachment.Path);
+            }
+            else
+            {
+                Show.Open(attachment.Link!);
+            }
+        };
+        return button;
+    }
+
+    private MenuFlyout CreateMenu()
+    {
+        var message = Message;
+        var menu = new MenuFlyout();
+        void Add(string text, string glyph, Action action)
+        {
+            var item = new MenuFlyoutItem { Icon = new FontIcon { Glyph = glyph }, Text = text };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+
+        Add("Reply", "\uE97A", () => ReplyRequested?.Invoke(message));
+        Add("React", "\uE76E", () => React(MoreButton));
+        if (message.Text.Length > 0)
+        {
+            Add("Copy", "\uE8C8", () => Show.Copy(message.Text));
+            Add("Forward", "\uE72D", () => ForwardRequested?.Invoke(message));
+        }
+
+        var files = message.Attachments
+            .Where(attachment => attachment.Kind is AttachmentKind.Photo or AttachmentKind.Video)
+            .Select(attachment => (Name: FileName(message, attachment), Media: ToMedia(attachment)!))
+            .Where(file => file.Media is not null)
+            .ToArray();
+        if (files.Length > 0)
+        {
+            Add(files.Length > 1 ? $"Save all {files.Length} to PC" : "Save to PC", "\uE896", () => _ = App.Services.GetRequiredService<MediaSaver>().SaveAsync(files));
+        }
+
+        if (message.IsOwn && message.Text.Length > 0 && message.Attachments.Count == 0 && DateTimeOffset.Now - message.SentAt < EditTime)
+        {
+            Add("Edit", "\uE70F", () => EditRequested?.Invoke(message));
+        }
+
+        if (message.IsOwn)
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+            Add("Unsend", "\uE74D", () => _ = UnsendAsync(message));
+        }
+
+        return menu;
+    }
+
+    private async Task UnsendAsync(ChatMessage message)
+    {
+        // The row may show another message once the question is answered.
+        var chat = Chat;
+        if (await Show.ConfirmAsync(this, "Unsend this message?", "It goes away for everyone in the conversation. They may have seen it already.", "Unsend"))
+        {
+            await (chat?.UnsendAsync(message) ?? Task.CompletedTask);
+        }
+    }
+
+    private void React(FrameworkElement anchor)
+    {
+        var (chat, message) = (Chat, Message);
+        EmojiPicker.Open(anchor, emoji => _ = chat?.ReactAsync(message, emoji));
+    }
+
+    private void OnReactClick(object sender, RoutedEventArgs e) => React(ReactButton);
+
+    private void OnReplyClick(object sender, RoutedEventArgs e) => ReplyRequested?.Invoke(Message);
+
+    private void OnMoreClick(object sender, RoutedEventArgs e) => CreateMenu().ShowAt(MoreButton);
+
+    private void OnReactionsClick(object sender, RoutedEventArgs e) => _ = Chat?.ReactAsync(Message, Message.OwnReaction);
+
+    private void OnRetryClick(object sender, RoutedEventArgs e) => _ = Chat?.RetryAsync(Message);
+
+    private void OnForgetClick(object sender, RoutedEventArgs e) => Chat?.Forget(Message);
+
+    private void OnAvatarClick(object sender, RoutedEventArgs e)
+    {
+        if (Message.SenderName.Length > 0)
+        {
+            Show.Window.Open($"/{Message.SenderName}/");
+        }
+    }
+
+    private void OnDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (CanAct)
+        {
+            _ = Chat?.ReactAsync(Message, Heart);
+        }
+    }
+
+    private void OnPointerEntered(object sender, PointerRoutedEventArgs e) => Actions.Opacity = 1;
+
+    private void OnPointerExited(object sender, PointerRoutedEventArgs e) => Actions.Opacity = 0;
+
+    [GeneratedRegex(@"https?://[^\s<>""]+[^\s<>"".,;:!?)\]]")]
+    private static partial Regex WebAddress();
+}

@@ -1,0 +1,449 @@
+using System.Text.Json;
+using InstagramDesktop.Core.Models;
+using static InstagramDesktop.Core.Integration.InstagramJson;
+
+namespace InstagramDesktop.Core.Integration;
+
+/// <summary>Reads conversations, messages and notes.</summary>
+public static class ChatParser
+{
+    private static readonly string[] MediaLists = ["attachments", "videos", "ordered_photo_video_attachments"];
+
+    // How much of a long message stands in front of the words that were searched.
+    private const int LongestStart = 40;
+
+    // The website leaves these out: they belong to posts, not to the inbox.
+    private static readonly long[] NotesOfPosts = [9, 10, 11, 14];
+
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static InboxBatch ParseInbox(string text)
+    {
+        var threads = new List<ChatThread>();
+        var mailbox = "";
+        string? next = null;
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            if (Get(element, "as_ig_direct_thread") is { } thread)
+            {
+                if (ToThread(thread) is { } known && threads.All(other => other.Id != known.Id))
+                {
+                    threads.Add(known);
+                }
+
+                return true;
+            }
+
+            if (mailbox.Length == 0 && Get(element, "threads_by_folder") is not null)
+            {
+                mailbox = Text(element, "id");
+            }
+
+            next ??= PostListParser.NextPage(element);
+            return false;
+        }));
+        return new InboxBatch(threads, next, mailbox);
+    }
+
+    /// <summary>Reads one conversation, or older messages of it. The newest message comes last.</summary>
+    /// <param name="ownId">The user's number in this conversation, if the data does not say.</param>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static ChatBatch ParseThread(string text, string ownId = "")
+    {
+        var messages = new List<ChatMessage>();
+        ChatThread? thread = null;
+        string? next = null;
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            if (Get(element, "as_ig_direct_thread") is { } details)
+            {
+                thread ??= ToThread(details);
+                ownId = thread?.OwnId is { Length: > 0 } own ? own : ownId;
+            }
+
+            // The last two are what surrounds an old message: the older ones, and the newer ones, which go on in the other direction.
+            var newer = Get(element, "slide_messages_before");
+            if ((newer ?? Get(element, "slide_messages") ?? Get(element, "slide_messages_after")) is not { } list)
+            {
+                return false;
+            }
+
+            next ??= newer is null ? PostListParser.NextPage(list) : IsTrue(list, "page_info", "has_previous_page") ? Text(list, "page_info", "start_cursor") : null;
+            messages.AddRange(Items(list, "edges").Select(edge => ToMessage(Get(edge, "node"), ownId)).OfType<ChatMessage>());
+            return true;
+        }));
+        return new ChatBatch([.. messages.DistinctBy(message => message.Id).OrderBy(message => message.SentAt)], thread, next);
+    }
+
+    /// <summary>The id of a conversation that was just opened, or empty.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static string ParseThreadId(string text)
+    {
+        var id = "";
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            id = id.Length > 0 ? id : LongNumber(element, "thread_v2_id") is > 0 and var number ? $"{number}" : "";
+            return id.Length > 0;
+        }));
+        return id;
+    }
+
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static IReadOnlyList<ChatNote> ParseNotes(string text)
+    {
+        var notes = new List<ChatNote>();
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            if (Get(element, "inbox_tray_item_id") is null)
+            {
+                return false;
+            }
+
+            var note = Get(element, "note_dict");
+            var author = Items(Get(element, "pog_info"), "pog_users").Cast<JsonElement?>().FirstOrDefault();
+            var song = Get(note, "note_response_info", "music_note_response_info", "music_info", "music_asset_info");
+            var written = Text(note, "text");
+            var username = Text(author, "username");
+            if (note is not null && !NotesOfPosts.Contains(LongNumber(note, "note_style")) && Username().IsMatch(username) && (written.Length > 0 || song is not null))
+            {
+                notes.Add(new ChatNote(
+                    Text(element, "inbox_tray_item_id"),
+                    Id(author),
+                    username,
+                    Address(author, "profile_pic_url"),
+                    written,
+                    string.Join(" • ", new[] { Text(song, "title"), Text(song, "display_artist") }.Where(part => part.Length > 0)),
+                    Address(song, "progressive_download_url"),
+                    DateTimeOffset.FromUnixTimeSeconds(Number(note, "created_at") ?? 0)));
+            }
+
+            return true;
+        }));
+        return notes;
+    }
+
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static IReadOnlyList<Song> ParseSongs(string text)
+    {
+        var songs = new List<Song>();
+        var search = "";
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            search = Text(element, "alacorn_session_id") is { Length: > 0 } id ? id : search;
+            if (Get(element, "track") is not { } track || Text(track, "audio_asset_id").Length == 0)
+            {
+                return false;
+            }
+
+            if (IsTrue(element, "metadata", "allow_media_creation_with_music"))
+            {
+                var starts = Items(track, "highlight_start_times_in_ms").ToArray();
+                songs.Add(new Song(
+                    Text(track, "audio_asset_id"),
+                    Text(track, "audio_cluster_id"),
+                    Text(track, "title"),
+                    Text(track, "display_artist"),
+                    Address(track, "cover_artwork_uri"),
+                    Address(track, "web_30s_preview_download_url"),
+                    starts.Length > 0 && starts[0].TryGetInt64(out var start) ? start : 0,
+                    search));
+            }
+
+            return true;
+        }));
+        return songs;
+    }
+
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static IReadOnlyList<Gif> ParseGifs(string text)
+    {
+        var gifs = new List<Gif>();
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            if (Get(element, "animated_info", "mp4") is not { } video)
+            {
+                return false;
+            }
+
+            if (Address(video, "url") is { } address)
+            {
+                gifs.Add(new Gif(Text(element, "id"), Text(element, "alt_text"), address, Ratio(video, "width", "height")));
+            }
+
+            return true;
+        }));
+        return gifs;
+    }
+
+    /// <summary>Reads whom the user can send something to.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static IReadOnlyList<Recipient> ParseRecipients(string text)
+    {
+        var recipients = new List<Recipient>();
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            var threadId = Text(element, "thread_fbid") is { Length: > 0 } number ? number : Text(element, "thread_id");
+            if (threadId.Length > 0)
+            {
+                Person[] people = [.. Items(element, "users").Select(user => PeopleParser.ToPerson(user)).OfType<Person>()];
+                var title = Text(element, "thread_title") is { Length: > 0 } name ? name : string.Join(", ", people.Select(person => person.Username));
+                recipients.Add(new Recipient(
+                    "", threadId, title, people.Length > 1 ? $"{people.Length + 1} people" : "", Address(element, "thread_image_url") ?? people.FirstOrDefault()?.Avatar));
+                return true;
+            }
+
+            if (PeopleParser.ToPerson(element) is { } user)
+            {
+                recipients.Add(new Recipient(user.Id, "", user.FullName.Length > 0 ? user.FullName : user.Username, user.Username, user.Avatar));
+                return true;
+            }
+
+            return false;
+        }));
+        return [.. recipients.Where(recipient => recipient.Name.Length > 0).DistinctBy(recipient => recipient.Key)];
+    }
+
+    /// <summary>Reads in which conversations a search found messages. Requests are left out, because opening one here would answer it.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static Batch<MessageHit> ParseFoundChats(string text)
+    {
+        var hits = new List<MessageHit>();
+        string? next = null;
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            next ??= NextOffset(element);
+            if (Get(element, "matched_message_info") is not { } info)
+            {
+                return false;
+            }
+
+            var thread = Get(element, "thread");
+            var readId = Text(thread, "thread_id");
+            var isGroup = IsTrue(thread, "is_group");
+            var users = Items(thread, "users").ToArray();
+            Person[] people = [.. users.Select(user => PeopleParser.ToPerson(user)).OfType<Person>()];
+            var title = Text(thread, "thread_title") is { Length: > 0 } name ? name : string.Join(", ", people.Select(person => person.Username));
+            if (readId.Length > 0 && !IsTrue(thread, "pending"))
+            {
+                var threadId = !isGroup && users.Length == 1 && LongNumber(users[0], "interop_messaging_user_fbid") is > 0 and var number ? $"{number}" : "";
+                hits.Add(ToHit(Get(info, "item_info"), readId, threadId, title, people.FirstOrDefault()?.Avatar) ?? new MessageHit(readId, threadId, "", title, people.FirstOrDefault()?.Avatar, null, Text(info, "context_line")));
+            }
+
+            return true;
+        }));
+        return new Batch<MessageHit>(hits, next);
+    }
+
+    /// <summary>Reads which messages a search found inside one conversation. The newest comes first.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static Batch<MessageHit> ParseFoundMessages(string text, ChatThread thread, Uri? ownPicture = null)
+    {
+        var hits = new List<MessageHit>();
+        string? next = null;
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            next ??= NextOffset(element);
+            if (Text(element, "mid").Length == 0)
+            {
+                return false;
+            }
+
+            var senderId = Text(element, "sender_id") is { Length: > 0 } sender ? sender : $"{LongNumber(element, "sender_id")}";
+            var isOwn = senderId == thread.OwnNumber;
+            var person = thread.People.FirstOrDefault(person => person.Id == senderId);
+            if (ToHit(element, thread.ReadId, thread.Id, isOwn ? "You" : person?.Username ?? "Someone", isOwn ? ownPicture : person?.Avatar) is { } hit)
+            {
+                hits.Add(hit);
+            }
+
+            return true;
+        }));
+        return new Batch<MessageHit>(hits, next);
+    }
+
+    private static string? NextOffset(JsonElement element) =>
+        IsTrue(element, "has_more") && LongNumber(element, "next_offset") is > 0 and var offset ? $"{offset}" : null;
+
+    private static MessageHit? ToHit(JsonElement? message, string readId, string threadId, string title, Uri? avatar)
+    {
+        var id = Text(message, "mid");
+        if (id.Length == 0)
+        {
+            return null;
+        }
+
+        var text = Text(message, "message_text");
+        var range = Items(message, "matched_message_range_data").Cast<JsonElement?>().FirstOrDefault();
+        var start = (int)Math.Clamp(LongNumber(range, "offset"), 0, text.Length);
+        var end = (int)Math.Clamp(start + LongNumber(range, "length"), start, text.Length);
+        var before = text[..start];
+        if (before.Length > LongestStart)
+        {
+            var from = start - LongestStart;
+            before = "…" + text[(char.IsLowSurrogate(text[from]) ? from + 1 : from)..start];
+        }
+
+        return new MessageHit(
+            readId, threadId, id, title, avatar, DateTimeOffset.FromUnixTimeMilliseconds(LongNumber(message, "timestamp")),
+            OneLine(before), OneLine(text[start..end]), OneLine(text[end..]));
+
+        static string OneLine(string part) => part.ReplaceLineEndings(" ");
+    }
+
+    private static ChatThread? ToThread(JsonElement? thread)
+    {
+        var id = Text(thread, "thread_fbid") is { Length: > 0 } number ? number : Text(thread, "thread_key");
+        if (id.Length == 0)
+        {
+            return null;
+        }
+
+        var ownId = Text(thread, "viewer", "interop_messaging_user_fbid");
+        var ownNumber = Text(thread, "viewer_id") is { Length: > 0 } viewer ? viewer : Text(thread, "viewer", "id");
+        Person[] people = [.. Items(thread, "users").Select(user => PeopleParser.ToPerson(user)).OfType<Person>().Where(person => person.Id != ownNumber)];
+        var last = Get(Items(Get(thread, "slide_messages"), "edges").Cast<JsonElement?>().FirstOrDefault(), "node");
+        var lastAt = Math.Max(LongNumber(thread, "last_activity_timestamp_ms"), LongNumber(last, "timestamp_ms"));
+        long ownRead = 0;
+        long othersRead = 0;
+        foreach (var receipt in Items(thread, "slide_read_receipts"))
+        {
+            var until = LongNumber(receipt, "watermark_timestamp_ms");
+            if (Text(receipt, "participant_fbid") == ownId)
+            {
+                ownRead = until;
+            }
+            else
+            {
+                othersRead = Math.Max(othersRead, until);
+            }
+        }
+
+        var isOwnLast = Text(last, "sender_fbid") == ownId;
+        var preview = Text(last, "igd_snippet") is { Length: > 0 } snippet ? snippet : Text(last, "text_body");
+        return new ChatThread(
+            id,
+            Text(thread, "thread_id"),
+            ownId,
+            ownNumber,
+            Text(thread, "thread_title") is { Length: > 0 } title ? title : string.Join(", ", people.Select(person => person.FullName.Length > 0 ? person.FullName : person.Username)),
+            [.. people.Select(person => person.Avatar).OfType<Uri>()],
+            people,
+            IsTrue(thread, "is_group"),
+            IsTrue(thread, "is_muted"),
+            IsTrue(thread, "marked_as_unread") || (last is not null && !isOwnLast && ownRead < LongNumber(last, "timestamp_ms")),
+            preview,
+            DateTimeOffset.FromUnixTimeMilliseconds(lastAt),
+            othersRead > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(othersRead) : null,
+            [.. Items(thread, "adminUserIds").Concat(Items(thread, "admin_user_ids")).Select(id => id.ToString())])
+        {
+            // Calls in encrypted conversations need more than the number.
+            CallId = Text(thread, "instamadillo_cutover") is "CUTOVER" or "DEFAULT_E2EE" ? "" : Text(thread, "id"),
+        };
+    }
+
+    private static ChatMessage? ToMessage(JsonElement? node, string ownId)
+    {
+        var id = Text(node, "message_id") is { Length: > 0 } number ? number : Text(node, "id");
+        if (id.Length == 0)
+        {
+            return null;
+        }
+
+        var content = Get(node, "content");
+        var isNotice = Text(content, "__typename") == "SlideMessageAdminText";
+        var text = isNotice
+            ? string.Concat(Items(content, "text_fragments").Select(part => Text(part, "plaintext")))
+            : Text(content, "text_body") is { Length: > 0 } body ? body : Text(node, "text_body");
+        Attachment[] attachments = [.. ToAttachments(content)];
+        if (text.Length == 0 && attachments.Length == 0)
+        {
+            if (isNotice)
+            {
+                return null;
+            }
+
+            text = Text(content, "__typename").Contains("Raven", StringComparison.Ordinal)
+                ? "A photo or video that disappears. You can open it in the Instagram app on your phone."
+                : "This message can only be seen in the Instagram app.";
+        }
+
+        var sender = Text(node, "sender_fbid");
+        var reactions = Items(node, "reactions").Select(reaction => (By: Text(reaction, "sender_fbid"), Emoji: Text(reaction, "reaction"))).Where(reaction => reaction.Emoji.Length > 0).ToArray();
+        var replied = Get(node, "replied_to_message");
+        return new ChatMessage(
+            id,
+            sender,
+            Text(node, "sender", "user_dict", "username") is { Length: > 0 } username ? username : Text(node, "sender", "name"),
+            Address(node, "sender", "user_dict", "profile_pic_url"),
+            ownId.Length > 0 && sender == ownId,
+            isNotice,
+            text,
+            DateTimeOffset.FromUnixTimeMilliseconds(LongNumber(node, "timestamp_ms")),
+            attachments,
+            replied is null ? "" : Text(replied, "text_body") is { Length: > 0 } quote ? quote : "Attachment",
+            [.. reactions.Select(reaction => reaction.Emoji).Distinct()],
+            reactions.FirstOrDefault(reaction => reaction.By == ownId).Emoji ?? "",
+            Items(node, "slide_edit_history").Any());
+    }
+
+    private static IEnumerable<Attachment> ToAttachments(JsonElement? content)
+    {
+        var type = Text(content, "__typename");
+        foreach (var item in MediaLists.SelectMany(name => Items(content, name)))
+        {
+            yield return ToMedia(item, type.Contains("Video", StringComparison.Ordinal) || Text(item, "attachment_type").Contains("VIDEO", StringComparison.OrdinalIgnoreCase));
+        }
+
+        foreach (var voice in Items(content, "audio_attachments"))
+        {
+            yield return new Attachment(AttachmentKind.Voice, null, Address(voice, "attachment_cdn_url"), 0, Seconds: LongNumber(voice, "playable_duration_ms") / 1000d);
+        }
+
+        // Media that disappears after it was seen is left out: opening it here would not tell its sender.
+        foreach (var moving in Items(content, "animated_media"))
+        {
+            // A GIF moves when it is opened. A sticker only stands there.
+            var video = IsTrue(moving, "is_sticker") ? null : Address(moving, "attachment_mp4_url");
+            yield return new Attachment(
+                video is null ? AttachmentKind.Sticker : AttachmentKind.Video,
+                Address(moving, "attachment_webp_url") ?? Address(moving, "preview_cdn_url"),
+                video,
+                Ratio(moving, "preview_width", "preview_height"),
+                Text(moving, "alt_text"));
+        }
+
+        if (type.Contains("Sticker", StringComparison.Ordinal) && Address(content, "preview_url") is { } sticker)
+        {
+            yield return new Attachment(AttachmentKind.Sticker, sticker, null, Ratio(content, "preview_width", "preview_height"), Text(content, "alt_text"));
+        }
+
+        foreach (var file in Items(content, "file_attachments"))
+        {
+            yield return new Attachment(AttachmentKind.Share, null, null, 0, Text(file, "filename"), "File", Link: Address(file, "attachment_cdn_url"));
+        }
+
+        if (Get(content, "xma") is { } share)
+        {
+            var target = Uri.TryCreate(Text(share, "target_url"), UriKind.Absolute, out var address) ? address : null;
+            var path = target is null ? null : InstagramSite.PathOf(target);
+            var preview = Get(share, "preview_image");
+            yield return new Attachment(
+                AttachmentKind.Share,
+                Address(preview, "url") ?? Address(preview, "fallback_url"),
+                null,
+                Ratio(preview, "width", "height"),
+                Text(share, "header_title_text"),
+                Text(share, "title_text") is { Length: > 0 } title ? title : Text(share, "caption_body_text"),
+                path ?? "",
+                path is null && target?.Scheme is "https" or "http" ? target : null);
+        }
+    }
+
+    private static Attachment ToMedia(JsonElement item, bool isVideo) => new(
+        isVideo ? AttachmentKind.Video : AttachmentKind.Photo,
+        Address(item, "preview_cdn_url") ?? Address(item, "preview_cdn_fallback_url"),
+        Address(item, "attachment_cdn_url") ?? Address(item, "attachment_cdn_fallback_url"),
+        Ratio(item, "preview_width", "preview_height"));
+
+    private static double Ratio(JsonElement? item, string width, string height) =>
+        LongNumber(item, width) is > 0 and var wide && LongNumber(item, height) is > 0 and var high ? (double)high / wide : 1;
+}

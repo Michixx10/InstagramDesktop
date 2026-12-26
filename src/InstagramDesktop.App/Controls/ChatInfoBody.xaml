@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.ChatInfoBody"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls">
+    <ScrollViewer>
+        <StackPanel Padding="20,16" Spacing="16">
+            <controls:ChatAvatar x:Name="Avatar" Width="88" Height="88" HorizontalAlignment="Center" />
+            <TextBlock
+                x:Name="Title"
+                HorizontalAlignment="Center"
+                HorizontalTextAlignment="Center"
+                Style="{StaticResource SectionTitleStyle}"
+                TextWrapping="Wrap" />
+            <ToggleSwitch
+                x:Name="Mute"
+                Header="Mute messages"
+                Toggled="OnMuteToggled" />
+            <StackPanel x:Name="GroupActions" Spacing="8">
+                <Button
+                    HorizontalAlignment="Stretch"
+                    Click="OnRenameClick"
+                    Content="Change group name"
+                    Style="{StaticResource SecondaryButtonStyle}" />
+                <Button
+                    HorizontalAlignment="Stretch"
+                    Click="OnAddClick"
+                    Content="Add people"
+                    Style="{StaticResource SecondaryButtonStyle}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Style="{StaticResource SectionTitleStyle}" Text="People" />
+                <StackPanel x:Name="People" />
+            </StackPanel>
+            <StackPanel Spacing="8">
+                <Button
+                    x:Name="LeaveButton"
+                    HorizontalAlignment="Stretch"
+                    Click="OnLeaveClick"
+                    Content="Leave group"
+                    Foreground="{ThemeResource IgLikedBrush}"
+                    Style="{StaticResource SecondaryButtonStyle}" />
+                <Button
+                    HorizontalAlignment="Stretch"
+                    Click="OnDeleteClick"
+                    Content="Delete conversation"
+                    Foreground="{ThemeResource IgLikedBrush}"
+                    Style="{StaticResource SecondaryButtonStyle}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

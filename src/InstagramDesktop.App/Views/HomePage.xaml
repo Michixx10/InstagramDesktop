@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="InstagramDesktop.App.Views.HomePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
+    xmlns:local="using:InstagramDesktop.App.Views"
+    xmlns:m="using:InstagramDesktop.Core.Models"
+    Loaded="OnLoaded"
+    NavigationCacheMode="Required"
+    Unloaded="OnUnloaded">
+    <Grid>
+        <controls:AmbientLight x:Name="Light" Opacity="{ThemeResource IgLightOpacity}" />
+        <!-- Below the title bar, so its buttons stay readable and it does not take clicks meant for a post. -->
+        <Grid Margin="0,32,0,0">
+            <ListView
+                x:Name="List"
+                AutomationProperties.Name="Posts"
+                ContainerContentChanging="OnContainerContentChanging"
+                SelectionMode="None">
+                <ListView.Resources>
+                    <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent" />
+                    <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="Transparent" />
+                </ListView.Resources>
+                <ListView.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="MinHeight" Value="0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemContainerTransitions>
+                    <TransitionCollection />
+                </ListView.ItemContainerTransitions>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="m:FeedPost">
+                        <controls:PostView Margin="0,0,0,20" Post="{x:Bind}" />
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+                <ListView.Header>
+                    <StackPanel>
+                        <StackPanel Margin="0,16,0,8" Padding="12,14,12,4" Style="{StaticResource CardStyle}">
+                            <controls:StoryRow AutomationProperties.Name="Stories" ItemsSource="{x:Bind Feed.Stories}" />
+                        </StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <SelectorBar x:Name="Kinds" AutomationProperties.Name="Feeds" SelectionChanged="OnKindChanged" />
+                            <!-- The faces of those who have posted. Pressing them brings their posts. -->
+                            <Button
+                                x:Name="NewPosts"
+                                Height="34"
+                                Padding="3,0"
+                                HorizontalAlignment="Right"
+                                AutomationProperties.Name="Show new posts"
+                                Background="{ThemeResource IgCardBrush}"
+                                Click="OnNewPostsClick"
+                                CornerRadius="17"
+                                Style="{StaticResource PlainButtonStyle}"
+                                ToolTipService.ToolTip="Show new posts"
+                                Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal">
+                                    <ItemsControl x:Name="Posters" IsTabStop="False">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="-10" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="m:FeedPost">
+                                                <Grid Width="28" Height="28" Background="{ThemeResource IgBackgroundBrush}" CornerRadius="14">
+                                                    <Grid Width="24" Height="24" Background="{ThemeResource IgHoverBrush}" CornerRadius="12">
+                                                        <Image Source="{x:Bind local:Show.Picture(Avatar, 24)}" Stretch="UniformToFill" />
+                                                    </Grid>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock
+                                        x:Name="NewWord"
+                                        Margin="6,0,10,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Text="New" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </ListView.Header>
+                <ListView.Footer>
+                    <controls:ListState x:Name="State" Title="You're all caught up" />
+                </ListView.Footer>
+            </ListView>
+
+            <controls:HomeRail
+                x:Name="Rail"
+                Width="{x:Bind controls:HomeRail.Wide}"
+                HorizontalAlignment="Left" />
+
+            <Grid x:Name="Above" VerticalAlignment="Top">
+                <Border
+                    Width="48"
+                    Height="48"
+                    Margin="0,12,0,0"
+                    VerticalAlignment="Top"
+                    Background="{ThemeResource IgBackgroundBrush}"
+                    BorderBrush="{ThemeResource IgBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="24"
+                    Visibility="{x:Bind Posts.IsRefreshing, Mode=OneWay}">
+                    <controls:StoryRing Width="24" Height="24" IsBusy="{x:Bind Posts.IsRefreshing, Mode=OneWay}" />
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>

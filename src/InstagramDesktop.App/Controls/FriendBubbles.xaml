@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.FriendBubbles"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Visibility="Collapsed">
+    <StackPanel Spacing="4">
+        <!-- The user's own repost has its own row, so it does not hide what friends say. -->
+        <Button
+            x:Name="Own"
+            HorizontalAlignment="Left"
+            Style="{StaticResource PlainButtonStyle}"
+            Visibility="Collapsed">
+            <Button.Flyout>
+                <Flyout x:Name="OwnCard" Placement="TopEdgeAlignedLeft">
+                    <StackPanel Width="260" Spacing="10">
+                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Your repost" />
+                        <ScrollViewer x:Name="ReactorsArea" MaxHeight="168" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="Reactors" Spacing="8" />
+                        </ScrollViewer>
+                        <TextBox
+                            x:Name="Box"
+                            AutomationProperties.Name="Comment on your repost"
+                            CornerRadius="8"
+                            PlaceholderText="Add a thought…"
+                            PreviewKeyDown="OnBoxKeyDown"
+                            TextAlignment="DetectFromContent"
+                            TextChanged="OnTextChanged"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            x:Name="Letters"
+                            HorizontalAlignment="Right"
+                            FontSize="12"
+                            Style="{StaticResource SecondaryTextStyle}" />
+                        <Button
+                            x:Name="SaveButton"
+                            HorizontalAlignment="Stretch"
+                            Click="OnSaveClick"
+                            Content="Save comment"
+                            Style="{StaticResource PrimaryButtonStyle}" />
+                        <Button
+                            HorizontalAlignment="Stretch"
+                            Click="OnRemoveClick"
+                            Content="Remove repost"
+                            Foreground="{ThemeResource IgLikedBrush}"
+                            Style="{StaticResource SecondaryButtonStyle}" />
+                    </StackPanel>
+                </Flyout>
+            </Button.Flyout>
+            <Grid ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="OwnFace" />
+                <StackPanel
+                    x:Name="Reactions"
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="2" />
+                <Border
+                    Grid.Column="1"
+                    Padding="12,7"
+                    VerticalAlignment="Center"
+                    Background="{ThemeResource IgSolidOverlayBrush}"
+                    CornerRadius="16,16,16,4">
+                    <TextBlock
+                        x:Name="OwnWords"
+                        MaxWidth="220"
+                        FontSize="13"
+                        Foreground="{ThemeResource IgOverlayTextBrush}"
+                        MaxLines="2"
+                        TextAlignment="DetectFromContent"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="Wrap" />
+                </Border>
+            </Grid>
+        </Button>
+        <!-- Belongs to the first picture below it. The lower left corner points there. -->
+        <Border
+            x:Name="Words"
+            Padding="12,7"
+            HorizontalAlignment="Left"
+            Background="{ThemeResource IgSolidOverlayBrush}"
+            CornerRadius="16,16,16,4"
+            Tapped="OnWordsTapped">
+            <TextBlock
+                x:Name="WordsText"
+                MaxWidth="260"
+                AutomationProperties.AccessibilityView="Raw"
+                FontSize="13"
+                Foreground="{ThemeResource IgOverlayTextBrush}"
+                MaxLines="2"
+                TextAlignment="DetectFromContent"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="Wrap" />
+        </Border>
+        <StackPanel x:Name="Faces" Orientation="Horizontal" Spacing="6" />
+    </StackPanel>
+</UserControl>

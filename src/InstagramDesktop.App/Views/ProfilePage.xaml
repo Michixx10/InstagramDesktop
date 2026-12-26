@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="InstagramDesktop.App.Views.ProfilePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
+    xmlns:local="using:InstagramDesktop.App.Views"
+    Loaded="OnLoaded">
+    <!-- Below the title bar, so its buttons stay readable and it does not take clicks meant for a post. -->
+    <Grid Margin="0,32,0,0">
+        <ScrollViewer x:Name="Scroller">
+            <!-- Directly inside the ScrollViewer, content with a MaxWidth ends up off centre. -->
+            <Grid>
+                <StackPanel MaxWidth="935" Margin="20,16,20,0" Visibility="{x:Bind local:Show.WhenSet(Feed.Profile), Mode=OneWay}">
+                    <controls:ProfileHeader Margin="8,0" Profile="{x:Bind Feed.Profile, Mode=OneWay}" />
+                    <controls:StoryRow
+                        Margin="0,28,0,0"
+                        AutomationProperties.Name="Highlights"
+                        ItemsSource="{x:Bind Feed.Highlights}"
+                        Visibility="{x:Bind local:Show.WhenAny(Feed.Highlights.Count), Mode=OneWay}" />
+                    <Border Height="1" Margin="0,20,0,0" Background="{ThemeResource IgBorderBrush}" />
+                    <SelectorBar x:Name="Tabs" AutomationProperties.Name="Parts of the profile" Margin="0,4,0,8" HorizontalAlignment="Center" SelectionChanged="OnTabChanged" />
+                    <Button
+                        x:Name="CollectionsButton"
+                        Margin="0,0,0,12"
+                        HorizontalAlignment="Center"
+                        Click="OnCollectionsClick"
+                        Content="Collections"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Visibility="Collapsed" />
+                    <controls:MediaGrid x:Name="Posts" />
+                    <StackPanel x:Name="Locked" Margin="0,48" HorizontalAlignment="Center" Spacing="8" Visibility="Collapsed">
+                        <FontIcon FontSize="40" Glyph="&#xE72E;" />
+                        <TextBlock HorizontalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="This account is private" />
+                        <TextBlock HorizontalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" Text="Follow it to see its photos and videos." />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- The first load, and refreshing. -->
+        <controls:StoryRing
+            Width="64"
+            Height="64"
+            IsBusy="{x:Bind Feed.IsLoading, Mode=OneWay}"
+            Visibility="{x:Bind local:ProfilePage.WhenFirstLoad(Feed.IsLoading, Feed.Profile), Mode=OneWay}" />
+        <StackPanel
+            Margin="24"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Spacing="12"
+            Visibility="{x:Bind local:Show.WhenText(Feed.Error), Mode=OneWay}">
+            <TextBlock
+                MaxWidth="360"
+                HorizontalTextAlignment="Center"
+                AutomationProperties.LiveSetting="Polite"
+                Style="{StaticResource SecondaryTextStyle}"
+                Text="{x:Bind Feed.Error, Mode=OneWay}" />
+            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                <Button Click="OnRetryClick" Content="Try again" Style="{StaticResource PrimaryButtonStyle}" />
+                <Button Click="OnWebsiteClick" Content="Open on the website" Style="{StaticResource SecondaryButtonStyle}" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Page>

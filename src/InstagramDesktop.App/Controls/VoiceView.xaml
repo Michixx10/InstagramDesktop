@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.VoiceView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="Root" Width="220" ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Button
+            x:Name="PlayButton"
+            AutomationProperties.Name="Play"
+            Click="OnPlayClick"
+            Foreground="{x:Bind Foreground, Mode=OneWay}"
+            Style="{StaticResource IconButtonStyle}">
+            <FontIcon x:Name="PlayIcon" FontSize="16" Glyph="&#xF5B0;" />
+        </Button>
+        <ProgressBar
+            x:Name="Progress"
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            AutomationProperties.Name="Position"
+            Foreground="{x:Bind Foreground, Mode=OneWay}"
+            Maximum="1" />
+        <TextBlock x:Name="Time" Grid.Column="2" VerticalAlignment="Center" FontSize="12" />
+    </Grid>
+</UserControl>

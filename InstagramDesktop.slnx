@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/InstagramDesktop.App/InstagramDesktop.App.csproj" />
+    <Project Path="src/InstagramDesktop.Core/InstagramDesktop.Core.csproj" />
+    <Project Path="src/InstagramDesktop.Infrastructure/InstagramDesktop.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/InstagramDesktop.Tests/InstagramDesktop.Tests.csproj" />
+  </Folder>
+</Solution>

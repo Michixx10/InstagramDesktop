@@ -1,0 +1,143 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using InstagramDesktop.App.Services;
+using InstagramDesktop.Core.Configuration;
+using InstagramDesktop.Infrastructure.Settings;
+
+namespace InstagramDesktop.App.ViewModels;
+
+public sealed class SettingsViewModel(ThemeService themes, IntegrationStatusViewModel integration, SettingsStore store, Background background) : ObservableObject
+{
+    public IntegrationStatusViewModel Integration { get; } = integration;
+
+    public string Version { get; } = $"Version {typeof(App).Assembly.GetName().Version!.ToString(3)}";
+
+    /// <summary>Whether Windows says when someone has written.</summary>
+    public bool ShowsMessages
+    {
+        get => store.Current.ShowsMessages;
+        set
+        {
+            if (value != ShowsMessages)
+            {
+                store.Current = store.Current with { ShowsMessages = value };
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(CanShowWords));
+            }
+        }
+    }
+
+    /// <summary>Whether Windows says when someone has commented, or mentioned or tagged the user.</summary>
+    public bool ShowsComments
+    {
+        get => store.Current.ShowsComments;
+        set
+        {
+            if (value != ShowsComments)
+            {
+                store.Current = store.Current with { ShowsComments = value };
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(CanShowWords));
+            }
+        }
+    }
+
+    /// <summary>Whether Windows says when someone likes something of the user.</summary>
+    public bool ShowsLikes
+    {
+        get => store.Current.ShowsLikes;
+        set
+        {
+            if (value != ShowsLikes)
+            {
+                store.Current = store.Current with { ShowsLikes = value };
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>Whether Windows says when someone follows the user, or asks to.</summary>
+    public bool ShowsFollowers
+    {
+        get => store.Current.ShowsFollowers;
+        set
+        {
+            if (value != ShowsFollowers)
+            {
+                store.Current = store.Current with { ShowsFollowers = value };
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>Whether the latest conversations stand beside the feed on Home.</summary>
+    public bool ShowsChatsOnHome
+    {
+        get => store.Current.ShowsChatsOnHome;
+        set
+        {
+            if (value != ShowsChatsOnHome)
+            {
+                store.Current = store.Current with { ShowsChatsOnHome = value };
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool CanShowWords => ShowsMessages || ShowsComments;
+
+    /// <summary>Whether it also says what they wrote.</summary>
+    public bool ShowsWords
+    {
+        get => store.Current.ShowsWords;
+        set
+        {
+            if (value != ShowsWords)
+            {
+                store.Current = store.Current with { ShowsWords = value };
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>Whether closing the window leaves the app running by the clock.</summary>
+    public bool KeepsRunning
+    {
+        get => store.Current.KeepsRunning;
+        set
+        {
+            if (value != KeepsRunning)
+            {
+                background.Change(store.Current with { KeepsRunning = value });
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool StartsWithWindows
+    {
+        get => store.Current.StartsWithWindows;
+        set
+        {
+            if (value != StartsWithWindows)
+            {
+                background.Change(store.Current with { StartsWithWindows = value });
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>Index into the theme list, in <see cref="AppTheme"/> order.</summary>
+    public int ThemeIndex
+    {
+        get => (int)themes.Theme;
+        set
+        {
+            // The radio group reports -1 while it loads.
+            if (value >= 0 && value != ThemeIndex)
+            {
+                themes.Theme = (AppTheme)value;
+                OnPropertyChanged();
+            }
+        }
+    }
+}

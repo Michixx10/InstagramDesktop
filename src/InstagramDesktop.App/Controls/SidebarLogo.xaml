@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.SidebarLogo"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Height="108"
+    AutomationProperties.AccessibilityView="Raw"
+    SizeChanged="OnSizeChanged">
+    <Grid>
+        <TextBlock
+            x:Name="Wordmark"
+            Margin="20,0,0,20"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            FontFamily="Segoe Script"
+            FontSize="24"
+            FontWeight="SemiBold"
+            Foreground="{ThemeResource IgTextBrush}"
+            Text="Instagram" />
+        <Border
+            x:Name="Tile"
+            Width="32"
+            Height="32"
+            Margin="20,0,0,20"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Background="{ThemeResource IgStoryBrush}"
+            CornerRadius="9"
+            Opacity="0">
+            <TextBlock
+                Margin="0,0,1,3"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                FontFamily="Segoe Script"
+                FontSize="15"
+                FontWeight="Bold"
+                Foreground="White"
+                Text="ig" />
+        </Border>
+    </Grid>
+</UserControl>
