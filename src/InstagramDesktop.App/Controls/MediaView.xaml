@@ -74,6 +74,23 @@
             Opacity="0">
             <TextBlock x:Name="CounterText" FontSize="12" Foreground="{ThemeResource IgOverlayTextBrush}" />
         </Border>
+        <Border
+            x:Name="SongMark"
+            Margin="12,12,72,12"
+            Padding="10,4"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            Background="{ThemeResource IgOverlayBrush}"
+            CornerRadius="13"
+            IsHitTestVisible="False"
+            Visibility="Collapsed">
+            <TextBlock
+                x:Name="SongName"
+                FontSize="12"
+                Foreground="{ThemeResource IgOverlayTextBrush}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="NoWrap" />
+        </Border>
         <StackPanel
             x:Name="Dots"
             Margin="0,0,0,14"

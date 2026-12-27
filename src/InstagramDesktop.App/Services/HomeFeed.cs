@@ -10,8 +10,10 @@ namespace InstagramDesktop.App.Services;
 /// <summary>The three feeds that Instagram makes for the user, and the stories above them. Use this class on the UI thread only.</summary>
 public sealed partial class HomeFeed : ObservableObject
 {
+    public const string Favorites = "favorites";
+
     // What Instagram calls them, and what the app calls them.
-    public static readonly IReadOnlyList<(string Key, string Title)> Kinds = [("home", "For you"), ("following", "Following"), ("favorites", "Favorites")];
+    public static readonly IReadOnlyList<(string Key, string Title)> Kinds = [("home", "For you"), ("following", "Following"), (Favorites, "Favorites")];
 
     private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(15);
 
@@ -129,9 +131,23 @@ public sealed partial class HomeFeed : ObservableObject
             return new Batch<FeedPost>(first.Posts, first.Next);
         }
 
+        var data = new Dictionary<string, string>
+        {
+            ["device_id"] = InstagramApi.Device,
+            ["is_async_ads_double_request"] = "0",
+            ["is_async_ads_in_headload_enabled"] = "0",
+            ["is_async_ads_rti"] = "0",
+            ["rti_delivery_backend"] = "0",
+        };
+        if (kind != Kinds[0].Key)
+        {
+            // The variant alone changes nothing: Instagram then answers with the posts of the first feed.
+            data["pagination_source"] = kind;
+        }
+
         var text = await _api.QueryAsync("PolarisFeedRootPaginationCachedQuery_subscribe", new
         {
-            data = new { device_id = InstagramApi.Device, is_async_ads_double_request = "0", is_async_ads_in_headload_enabled = "0", is_async_ads_rti = "0", rti_delivery_backend = "0" },
+            data,
             variant = kind,
             after = next,
             before = (string?)null,

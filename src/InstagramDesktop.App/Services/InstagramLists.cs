@@ -21,6 +21,7 @@ public sealed class InstagramLists(InstagramApi api, FeatureLog features)
     // Most profiles are opened from a post or list that has said the number already.
     private readonly Dictionary<string, string> _ids = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConditionalWeakTable<FeedPost, Task<IReadOnlyList<FriendAction>>> _friendActions = [];
+    private readonly ConditionalWeakTable<FeedPost, Task<PostSong?>> _songs = [];
 
     public void Remember(string username, string id)
     {
@@ -150,6 +151,23 @@ public sealed class InstagramLists(InstagramApi api, FeatureLog features)
         }
 
         return [.. found, .. likers.Items.Where(person => person.IsFollowing == true).Select(person => new FriendAction(person, FriendActionKind.Liked))];
+    }
+
+    /// <summary>The song of a post with photos, or null. Home and profiles leave it out, so this asks Instagram once for each copy of such a post.</summary>
+    public Task<PostSong?> SongAsync(FeedPost post) => post.Song is null ? _songs.GetValue(post, FindSongAsync) : Task.FromResult<PostSong?>(post.Song);
+
+    private async Task<PostSong?> FindSongAsync(FeedPost post)
+    {
+        try
+        {
+            var text = await api.GetAsync("/api/v1/media/{media_id}/info/", path: new { media_id = post.Id });
+            return (await Task.Run(() => PostListParser.Parse(text))).Items.FirstOrDefault()?.Song;
+        }
+        catch (Exception ex) when (ex is InstagramException or JsonException)
+        {
+            Trace.TraceWarning($"The song of a post could not be read: {ex.GetType().Name}");
+            return null;
+        }
     }
 
     public PagedList<Person> Suggested() => People("search", _ =>

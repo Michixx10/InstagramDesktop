@@ -98,6 +98,13 @@ internal static class Motion
         ElementCompositionPreview.SetImplicitHideAnimation(element, Fade(from: null, to: 0, Short, EaseOut));
     }
 
+    /// <summary>
+    /// Fades a page away once another one takes its place. Windows keeps a page on screen for as long as anything on it fades,
+    /// so without its own fade it would stay in full until its slowest part is gone.
+    /// </summary>
+    public static void FadeWhenReplaced(UIElement page) =>
+        ElementCompositionPreview.SetImplicitHideAnimation(page, Fade(from: null, to: 0, TimeSpan.FromMilliseconds(100), EaseOut));
+
     /// <summary>Slides from the current place, so a quick second press continues smoothly.</summary>
     public static void SlideTo(UIElement element, float x, bool animate = true, float? from = null) =>
         Slide(element, new Vector3(x, 0, 0), animate, from is { } start ? new Vector3(start, 0, 0) : null);

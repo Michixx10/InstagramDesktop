@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:InstagramDesktop.App.Controls">
-    <StackPanel Width="320" Spacing="12">
+    <StackPanel Width="340" Spacing="12">
         <StackPanel x:Name="Current" Spacing="8">
             <StackPanel Orientation="Horizontal" Spacing="12">
                 <Grid Width="44" Height="44" Background="{ThemeResource IgHoverBrush}" CornerRadius="22">
@@ -16,8 +16,35 @@
                 </StackPanel>
             </StackPanel>
             <TextBlock x:Name="Words" FontSize="16" TextWrapping="Wrap" />
-            <TextBlock x:Name="Song" Style="{StaticResource SecondaryTextStyle}" />
-            <controls:VoiceView x:Name="NoteSound" HorizontalAlignment="Left" />
+            <!-- The song, in the light of its cover. -->
+            <Grid x:Name="SongCard" Background="{ThemeResource IgHoverBrush}" CornerRadius="12">
+                <controls:AmbientLight x:Name="CoverLight" Opacity="{ThemeResource IgLightOpacity}" />
+                <Grid Padding="12" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="104" Height="104" Background="{ThemeResource IgPressedBrush}" CornerRadius="8">
+                        <FontIcon FontSize="28" Foreground="{ThemeResource IgSecondaryTextBrush}" Glyph="&#xE8D6;" />
+                        <Image x:Name="Cover" Stretch="UniformToFill" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                        <TextBlock
+                            x:Name="Song"
+                            FontWeight="SemiBold"
+                            MaxLines="2"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            x:Name="Artist"
+                            FontSize="12"
+                            Style="{StaticResource SecondaryTextStyle}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="NoWrap" />
+                        <controls:VoiceView x:Name="NoteSound" Width="200" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
         </StackPanel>
         <StackPanel x:Name="Writing" Spacing="8">
             <TextBlock x:Name="WritingTitle" Style="{StaticResource SectionTitleStyle}" />

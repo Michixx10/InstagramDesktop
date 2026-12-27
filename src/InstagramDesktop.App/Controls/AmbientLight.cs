@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Foundation;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
 
@@ -25,6 +26,9 @@ public sealed partial class AmbientLight : UserControl
         IsTabStop = false;
         AutomationProperties.SetAccessibilityView(this, AccessibilityView.Raw);
     }
+
+    /// <summary>The light fills the room there is and never asks for any.</summary>
+    protected override Size MeasureOverride(Size availableSize) => base.MeasureOverride(default);
 
     public async Task ShineAsync(Uri picture)
     {

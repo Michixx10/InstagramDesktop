@@ -45,7 +45,7 @@ public sealed partial class VoiceView : UserControl
         set
         {
             field = value;
-            Root.Width = value ? 36 : 220;
+            Width = value ? 36 : 220;
             Progress.Visibility = Time.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
         }
     }

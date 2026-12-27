@@ -98,9 +98,13 @@ public enum AttachmentKind
 /// <param name="Path">Where a shared post leads on instagram.com, or empty.</param>
 /// <param name="Link">Where a link to another website leads, or null.</param>
 public sealed record Attachment(
-    AttachmentKind Kind, Uri? Preview, Uri? Address, double Ratio, string Title = "", string Text = "", string Path = "", Uri? Link = null, double Seconds = 0);
+    AttachmentKind Kind, Uri? Preview, Uri? Address, double Ratio, string Title = "", string Text = "", string Path = "", Uri? Link = null, double Seconds = 0)
+{
+    public bool IsVideo => Kind == AttachmentKind.Video || Path.StartsWith("/reel", StringComparison.Ordinal);
+}
 
 /// <param name="IsNotice">Written by Instagram, such as "liked a message".</param>
+/// <param name="Answered">The message this one answers, or null.</param>
 /// <param name="Reactions">The emojis others and the user left, without repeats.</param>
 /// <param name="OwnReaction">The emoji the user left, or empty.</param>
 public sealed record ChatMessage(
@@ -113,18 +117,39 @@ public sealed record ChatMessage(
     string Text,
     DateTimeOffset SentAt,
     IReadOnlyList<Attachment> Attachments,
-    string RepliedTo,
+    ChatMessage? Answered,
     IReadOnlyList<string> Reactions,
     string OwnReaction,
-    bool IsEdited = false);
+    bool IsEdited = false)
+{
+    /// <summary>Its words, or what it is if it has none.</summary>
+    public string Summary => Text.Length > 0 ? Text : Attachments.FirstOrDefault() switch
+    {
+        { Kind: AttachmentKind.Photo } => "Photo",
+        { Kind: AttachmentKind.Video } => "Video",
+        { Kind: AttachmentKind.Voice } => "Voice message",
+        { Kind: AttachmentKind.Sticker } => "Sticker",
+        { Kind: AttachmentKind.Song } song => $"♫ {song.Title}",
+        { IsVideo: true } => "Reel",
+        { Path: var path } when path.StartsWith("/stories/", StringComparison.Ordinal) => "Story",
+        { Path: var path } when path.StartsWith("/p/", StringComparison.Ordinal) => "Post",
+        { Kind: AttachmentKind.Share, Text.Length: > 0 } share => share.Text,
+        _ => "Attachment",
+    };
+}
 
 /// <summary>A short note that someone shows for a day.</summary>
-/// <param name="Song">The title and artist of its music, or empty.</param>
+/// <param name="Song">The title of its music, or empty.</param>
 /// <param name="Sound">All of that music, or null.</param>
 public sealed record ChatNote(string Id, string AuthorId, string Username, Uri? Avatar, string Text, string Song, Uri? Sound, DateTimeOffset At)
 {
     /// <summary>Where the part that the author chose starts, in seconds.</summary>
     public double SoundStart { get; init; }
+
+    public string Artist { get; init; } = "";
+
+    /// <summary>The cover of the song, or null.</summary>
+    public Uri? Cover { get; init; }
 }
 
 /// <param name="Next">Where the list goes on, or null at its end. For messages newer than a known one, that is towards today.</param>

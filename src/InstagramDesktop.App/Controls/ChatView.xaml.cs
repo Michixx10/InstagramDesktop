@@ -217,15 +217,7 @@ public sealed partial class ChatView : UserControl
         }
 
         ContextTitle.Text = Chat.Editing is not null ? "Editing message" : $"Replying to {(message.IsOwn ? "yourself" : message.SenderName)}";
-        ContextText.Text = message.Text.Length > 0 ? message.Text.ReplaceLineEndings(" ") : message.Attachments.FirstOrDefault()?.Kind switch
-        {
-            AttachmentKind.Photo => "Photo",
-            AttachmentKind.Video => "Video",
-            AttachmentKind.Voice => "Voice message",
-            AttachmentKind.Sticker => "Sticker",
-            AttachmentKind.Song => "Song",
-            _ => "Attachment",
-        };
+        ContextText.Text = message.Summary.ReplaceLineEndings(" ");
         var picture = message.Attachments.Select(attachment => attachment.Preview).FirstOrDefault(preview => preview is not null);
         ContextThumb.Visibility = Show.WhenSet(picture);
         ContextPicture.Source = Show.Picture(picture, 36);

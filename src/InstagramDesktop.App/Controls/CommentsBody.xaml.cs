@@ -34,13 +34,12 @@ public sealed partial class CommentsBody : UserControl
 
     public static string SendText(bool isSending) => isSending ? "Posting…" : "Post";
 
-    public static string ReplyText(Comment? comment) => $"Replying to {comment?.Username}";
-
     /// <summary>Starts an answer to a comment.</summary>
     public void Reply(Comment comment)
     {
+        StopReplying();
         Feed.ReplyingTo = comment;
-        var mention = $"@{comment.Username} ";
+        var mention = Mention(comment);
         if (!Box.Text.StartsWith(mention, StringComparison.Ordinal))
         {
             Box.Text = mention + Box.Text;
@@ -48,6 +47,18 @@ public sealed partial class CommentsBody : UserControl
 
         Box.SelectionStart = Box.Text.Length;
         Box.Focus(FocusState.Programmatic);
+    }
+
+    private static string Mention(Comment comment) => $"@{comment.Username} ";
+
+    private void StopReplying()
+    {
+        if (Feed.ReplyingTo is { } comment && Box.Text.StartsWith(Mention(comment).TrimEnd(), StringComparison.Ordinal))
+        {
+            Box.Text = Box.Text[(Mention(comment).Length - 1)..].TrimStart();
+        }
+
+        Feed.ReplyingTo = null;
     }
 
     private async Task SendAsync()
@@ -90,5 +101,10 @@ public sealed partial class CommentsBody : UserControl
 
     private void OnSendClick(object sender, RoutedEventArgs e) => _ = SendAsync();
 
-    private void OnStopReplyClick(object sender, RoutedEventArgs e) => Feed.ReplyingTo = null;
+    private void OnStopReplyClick(object sender, RoutedEventArgs e)
+    {
+        StopReplying();
+        Box.SelectionStart = Box.Text.Length;
+        Box.Focus(FocusState.Programmatic);
+    }
 }

@@ -113,28 +113,25 @@ public sealed partial class ProfileHeader : UserControl
         {
             if (_actions.IsFollowing(profile.Id, profile.IsFollowing, profile.ReadAt))
             {
-                AddSwitch("Close friend", Relation.CloseFriend, profile.IsCloseFriend);
-                AddSwitch("Favorite", Relation.Favorite, profile.IsFavorite);
-                AddSwitch("Mute posts", Relation.MutedPosts, profile.HasMutedPosts);
-                AddSwitch("Mute stories", Relation.MutedStories, profile.HasMutedStories);
+                AddSwitch("Add close friend", "Remove close friend", "\uE716", Relation.CloseFriend, profile.IsCloseFriend);
+                AddSwitch("Add favorite", "Remove favorite", profile.IsFavorite ? "\uE735" : "\uE734", Relation.Favorite, profile.IsFavorite);
+                AddSwitch("Mute posts", "Unmute posts", profile.HasMutedPosts ? "\uE767" : "\uE74F", Relation.MutedPosts, profile.HasMutedPosts);
+                AddSwitch("Mute stories", "Unmute stories", profile.HasMutedStories ? "\uE767" : "\uE74F", Relation.MutedStories, profile.HasMutedStories);
                 menu.Items.Add(new MenuFlyoutSeparator());
             }
 
-            AddSwitch("Restrict", Relation.Restricted, profile.IsRestricted);
-            AddSwitch("Block", Relation.Blocked, profile.IsBlocked);
+            AddSwitch("Restrict", "Unrestrict", profile.IsRestricted ? "\uE785" : "\uE72E", Relation.Restricted, profile.IsRestricted);
+            AddSwitch("Block", "Unblock", "\uE8F8", Relation.Blocked, profile.IsBlocked);
             menu.Items.Add(new MenuFlyoutSeparator());
         }
 
-        Add(profile.IsOwn ? "Open on the website" : "Report on the website", "\uE774", () => Show.Window.OpenWebPage($"/{profile.Username}/"));
+        Add(profile.IsOwn ? "Open on website" : "Report on website", "\uE774", () => Show.Window.OpenWebPage($"/{profile.Username}/"));
 
         void Add(string text, string glyph, Action action) => PostMenu.Add(menu, text, glyph, action);
 
-        void AddSwitch(string text, Relation relation, bool isOn)
-        {
-            var item = new ToggleMenuFlyoutItem { Text = text, IsChecked = isOn };
-            item.Click += (_, _) => _ = SetAsync(profile, relation, !isOn);
-            menu.Items.Add(item);
-        }
+        // Items with a check mark would leave an empty column at the left of the whole menu.
+        void AddSwitch(string turnOn, string turnOff, string glyph, Relation relation, bool isOn) =>
+            Add(isOn ? turnOff : turnOn, glyph, () => _ = SetAsync(profile, relation, !isOn));
     }
 
     private async Task SetAsync(UserProfile profile, Relation relation, bool isOn)

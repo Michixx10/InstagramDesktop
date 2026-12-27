@@ -38,7 +38,7 @@ public sealed partial class NoteBubble : UserControl
         {
             null => "Add a note",
             { Text.Length: > 0 } note => note.Song.Length > 0 ? $"♫ {note.Text}" : note.Text,
-            var note => $"♫ {note.Song}",
+            var note => $"♫ {note.Song} • {note.Artist}",
         };
         Username.Text = IsOwn ? "Your note" : Note!.Username;
         AutomationProperties.SetName(Open, Note is null ? "Add a note" : $"{Username.Text}: {Words.Text}");

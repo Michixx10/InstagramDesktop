@@ -35,6 +35,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 ### Home
 
 - Three feeds: For you, Following and Favorites. Sponsored posts are left out
+- **Songs on photos**, with the part that the author chose
 - Like, comment, repost, save, send, follow, or mark as not interested
 - The background softly takes on the colours of the post you are looking at
 - Friends who liked or reposted a post show up as **small round pictures**, with what they wrote. Press one to see who it is
@@ -57,12 +58,12 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 
 - Text, emojis, photos, videos, voice messages and hearts
 - **Stickers, GIFs and music** from one button: your recent and own stickers, everything from GIPHY, Instagram's sticker packs, and songs for you, trending and saved
-- Reply, forward, edit and unsend
+- Reply, forward, edit and unsend. A reply shows the picture of what it answers, and a press goes there
 - React with one press on **your six favorite emojis**. Right-click one to put another in its place
 - Search people and words in all chats, or inside one, and jump to a message from long ago
 - Groups: name, people, nicknames, mute and leave
 - Message requests, which stay unread until you accept
-- Notes: read them, answer them, and write your own with words, the part of a song you choose, or both
+- Notes: read them, hear their song beside its cover, answer them, and write your own with words, the part of a song you choose, or both
 - Voice and video calls open in their own window, with Instagram's page in it
 
 ### Sending posts and reels
@@ -92,7 +93,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - Profiles with Posts, Reels, Reposts, Tagged and, on your own, Saved
 - Followers, following, close friends, favorites, mute, restrict and block
 - Change your picture and bio, and sort saved posts into collections
-- Explore, and search for people, hashtags and places
+- Explore with its own search for posts and reels, and search for people, hashtags and places
 - Likes, comments, mentions, tags, followers and follow requests in one list
 
 ### Made for Windows

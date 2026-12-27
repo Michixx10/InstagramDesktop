@@ -87,7 +87,7 @@
                     </StackPanel>
                 </ListView.Header>
                 <ListView.Footer>
-                    <controls:ListState x:Name="State" Title="You're all caught up" />
+                    <controls:ListState x:Name="State" />
                 </ListView.Footer>
             </ListView>
 

@@ -5,19 +5,43 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:InstagramDesktop.App.Controls"
     Loaded="OnLoaded">
-    <ScrollViewer x:Name="Scroller" Margin="0,32,0,0">
-        <Grid>
-            <StackPanel MaxWidth="935" Margin="20,12,20,0" Spacing="20">
-                <Grid ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="Heading" Style="{StaticResource PageTitleStyle}" TextWrapping="Wrap" />
-                    <Button x:Name="RenameButton" Grid.Column="1" Click="OnRenameClick" Content="Rename" Style="{StaticResource SecondaryButtonStyle}" />
-                </Grid>
-                <controls:MediaGrid x:Name="Posts" />
-            </StackPanel>
+    <Grid Margin="0,32,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid MaxWidth="935" Margin="20,12,20,16" ColumnSpacing="24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="SearchColumn" Width="1.5*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="Heading" VerticalAlignment="Center" Style="{StaticResource PageTitleStyle}" TextWrapping="Wrap" />
+            <Button x:Name="RenameButton" Grid.Column="1" Click="OnRenameClick" Content="Rename" Style="{StaticResource SecondaryButtonStyle}" />
+            <TextBox
+                x:Name="Box"
+                Grid.Column="2"
+                Height="44"
+                Padding="44,11,8,0"
+                AutomationProperties.Name="Search posts and reels"
+                CornerRadius="12"
+                KeyDown="OnBoxKeyDown"
+                PlaceholderText="Search posts and reels"
+                TextChanged="OnTextChanged" />
+            <FontIcon
+                x:Name="BoxIcon"
+                Grid.Column="2"
+                Margin="16,0,0,0"
+                HorizontalAlignment="Left"
+                FontSize="16"
+                Foreground="{ThemeResource IgSecondaryTextBrush}"
+                Glyph="&#xE721;"
+                IsHitTestVisible="False" />
         </Grid>
-    </ScrollViewer>
+        <ScrollViewer x:Name="Scroller" Grid.Row="1">
+            <Grid>
+                <controls:MediaGrid x:Name="Posts" MaxWidth="935" Margin="20,0" Columns="4" />
+            </Grid>
+        </ScrollViewer>
+    </Grid>
 </Page>

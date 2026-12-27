@@ -51,6 +51,9 @@ public sealed record FeedPost(
     /// <summary>The song or sound of a video, or empty.</summary>
     public string Sound { get; init; } = "";
 
+    /// <summary>What plays while the user looks at its photos, or null. Only some lists of posts say it.</summary>
+    public PostSong? Song { get; init; }
+
     /// <summary>False if the author does not let others send it to friends.</summary>
     public bool CanShare { get; init; } = true;
 
@@ -60,6 +63,12 @@ public sealed record FeedPost(
     /// <summary>When this was read, to tell which of two copies knows more.</summary>
     public DateTimeOffset ReadAt { get; } = DateTimeOffset.Now;
 }
+
+/// <param name="Name">The title and artist.</param>
+/// <param name="Sound">All of the song.</param>
+/// <param name="Start">Where the part that the author chose starts, in seconds.</param>
+/// <param name="Seconds">How long that part is.</param>
+public sealed record PostSong(string Name, Uri Sound, double Start, double Seconds);
 
 /// <summary>A round picture that opens stories.</summary>
 public interface IStoryBubble

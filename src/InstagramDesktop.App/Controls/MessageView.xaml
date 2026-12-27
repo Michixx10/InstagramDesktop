@@ -49,16 +49,39 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Width="3" Background="{ThemeResource IgBorderBrush}" CornerRadius="1.5" />
-                            <Border Grid.Column="1" Padding="12,8" Background="{ThemeResource IgHoverBrush}" CornerRadius="16" FlowDirection="LeftToRight">
-                                <TextBlock
-                                    x:Name="QuoteText"
-                                    FontSize="13"
-                                    MaxLines="3"
-                                    Style="{StaticResource SecondaryTextStyle}"
-                                    TextAlignment="DetectFromContent"
-                                    TextTrimming="CharacterEllipsis"
-                                    TextWrapping="Wrap" />
-                            </Border>
+                            <Button
+                                x:Name="QuoteButton"
+                                Grid.Column="1"
+                                Click="OnQuoteClick"
+                                FlowDirection="LeftToRight"
+                                Style="{StaticResource PlainButtonStyle}">
+                                <StackPanel Spacing="4">
+                                    <Grid x:Name="QuotePicture" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
+                                        <Image x:Name="QuoteImage" Opacity="0.75" Stretch="UniformToFill" />
+                                        <Border
+                                            x:Name="QuotePlay"
+                                            Width="28"
+                                            Height="28"
+                                            Margin="8"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Bottom"
+                                            Background="{ThemeResource IgOverlayBrush}"
+                                            CornerRadius="14">
+                                            <FontIcon FontSize="12" Foreground="{ThemeResource IgOverlayTextBrush}" Glyph="&#xF5B0;" />
+                                        </Border>
+                                    </Grid>
+                                    <Border x:Name="QuoteWords" Padding="12,8" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
+                                        <TextBlock
+                                            x:Name="QuoteText"
+                                            FontSize="13"
+                                            MaxLines="3"
+                                            Style="{StaticResource SecondaryTextStyle}"
+                                            TextAlignment="DetectFromContent"
+                                            TextTrimming="CharacterEllipsis"
+                                            TextWrapping="Wrap" />
+                                    </Border>
+                                </StackPanel>
+                            </Button>
                         </Grid>
                     </StackPanel>
                     <StackPanel x:Name="Beside" Orientation="Horizontal" Spacing="4">
@@ -111,16 +134,16 @@
                     </StackPanel>
                     <Button
                         x:Name="Reactions"
-                        Margin="8,-6,8,0"
+                        Margin="8,-8,8,0"
                         Click="OnReactionsClick"
                         Style="{StaticResource PlainButtonStyle}">
                         <Border
-                            Padding="6,2"
+                            Padding="7,2,7,3"
                             Background="{ThemeResource IgPressedBrush}"
                             BorderBrush="{ThemeResource IgBackgroundBrush}"
                             BorderThickness="2"
-                            CornerRadius="12">
-                            <TextBlock x:Name="ReactionText" FontFamily="Segoe UI Emoji" FontSize="13" />
+                            CornerRadius="15">
+                            <TextBlock x:Name="ReactionText" FontFamily="Segoe UI Emoji" FontSize="16" />
                         </Border>
                     </Button>
                     <StackPanel x:Name="Failed" Margin="0,4,0,0" Orientation="Horizontal" Spacing="12" Visibility="Collapsed">

@@ -37,7 +37,11 @@ public sealed partial class CommentFeed(InstagramApi api, FeedPost post, Func<st
 
     /// <summary>The comment the user is answering, or null.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReplyText))]
     public partial Comment? ReplyingTo { get; set; }
+
+    /// <summary>Whom the user answers, or empty. A binding to <see cref="ReplyingTo"/> itself would not notice when it becomes null.</summary>
+    public string ReplyText => ReplyingTo is null ? "" : $"Replying to {ReplyingTo.Username}";
 
     /// <summary>Why the comments could not be loaded, otherwise empty.</summary>
     [ObservableProperty]

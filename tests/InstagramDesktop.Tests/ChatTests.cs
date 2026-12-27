@@ -86,12 +86,12 @@ public sealed class ChatTests
             ',',
             Message("m3", "200", """{"__typename":"SlideMessageRavenImage"}""", 3000),
             Message("m2", "200", """{"__typename":"SlideMessageAdminText","text_fragments":[{"plaintext":"A "},{"plaintext":"notice"}]}""", 2000),
-            Message("m1", "100", Words("Hi"), 1000, ""","reactions":[{"sender_fbid":"200","reaction":"❤"},{"sender_fbid":"100","reaction":"❤"}],"replied_to_message":{"text_body":"Before"}"""))));
+            Message("m1", "100", Words("Hi"), 1000, ""","reactions":[{"sender_fbid":"200","reaction":"❤"},{"sender_fbid":"100","reaction":"❤"}],"replied_to_message":{"message_id":"m0","sender_fbid":"200","text_body":"Before"}"""))));
 
         Assert.Equal(["m1", "m2", "m3"], batch.Messages.Select(message => message.Id));
         Assert.Equal("older", batch.Next);
         var first = batch.Messages[0];
-        Assert.Equal((true, "Hi", "Before", "❤"), (first.IsOwn, first.Text, first.RepliedTo, first.OwnReaction));
+        Assert.Equal((true, "Hi", "m0", "Before", "❤"), (first.IsOwn, first.Text, first.Answered?.Id, first.Answered?.Summary, first.OwnReaction));
         Assert.Equal(["❤"], first.Reactions);
         Assert.Equal((true, "A notice"), (batch.Messages[1].IsNotice, batch.Messages[1].Text));
         Assert.Contains("once", batch.Messages[2].Text, StringComparison.Ordinal);
@@ -131,11 +131,12 @@ public sealed class ChatTests
     {
         var note = Assert.Single(ChatParser.ParseNotes("""
             {"inbox_tray_item_id":"a","note_dict":{"text":"","note_style":1,"note_response_info":{"music_note_response_info":{"music_info":{
-            "music_asset_info":{"title":"Song","display_artist":"Singer","progressive_download_url":"https://a.fbcdn.net/whole"},
+            "music_asset_info":{"title":"Song","display_artist":"Singer","progressive_download_url":"https://a.fbcdn.net/whole","cover_artwork_uri":"https://a.cdninstagram.com/cover"},
             "music_consumption_info":{"audio_asset_start_time_in_ms":56500}}}}},"pog_info":{"pog_users":[{"id":"2","username":"friend"}]}}
             """.ReplaceLineEndings("")));
 
-        Assert.Equal(("Song \u2022 Singer", "https://a.fbcdn.net/whole", 56.5), (note.Song, note.Sound?.AbsoluteUri, note.SoundStart));
+        Assert.Equal(("Song", "Singer", "https://a.fbcdn.net/whole", 56.5), (note.Song, note.Artist, note.Sound?.AbsoluteUri, note.SoundStart));
+        Assert.Equal("https://a.cdninstagram.com/cover", note.Cover?.AbsoluteUri);
     }
 
     [Theory]
@@ -220,6 +221,21 @@ public sealed class ChatTests
         var message = Assert.Single(batch.Messages);
         Assert.Equal(text, message.Text);
         Assert.Equal(mode == 2 ? 1 : 0, message.Attachments.Count);
+    }
+
+    [Theory]
+    [InlineData("reel/abc", "Reel", true)]
+    [InlineData("p/abc", "Post", false)]
+    [InlineData("stories/someone/1", "Story", false)]
+    public void KnowsWhatAMessageAnswers(string path, string summary, bool isVideo)
+    {
+        var shared = $$$$"""{"__typename":"SlideMessageXMAContent","xma":{"__typename":"SlideMessagePortraitXMA","target_url":"https://www.instagram.com/{{{{path}}}}/","preview_image":{"url":"https://a.cdninstagram.com/a.jpg","width":9,"height":16}}}""";
+        var answered = $$$$""","replied_to_message":{"message_id":"m0","sender_fbid":"100","text_body":"","content":{{{{shared}}}}}""";
+        var message = Assert.Single(ChatParser.ParseThread(Thread(messages: Message("m1", "200", Words("Hi"), extra: answered))).Messages);
+
+        Assert.Equal((true, summary), (message.Answered?.IsOwn, message.Answered?.Summary));
+        var picture = Assert.Single(message.Answered!.Attachments);
+        Assert.Equal((isVideo, "https://a.cdninstagram.com/a.jpg"), (picture.IsVideo, picture.Preview?.AbsoluteUri));
     }
 
     [Fact]

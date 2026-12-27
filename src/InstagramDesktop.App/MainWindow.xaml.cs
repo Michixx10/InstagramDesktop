@@ -96,7 +96,16 @@ public sealed partial class MainWindow : Window
         Feed.PropertyChanged += OnFeedChanged;
         actions.Reported += ShowNotice;
         Side.OpenChanged += PlaceSide;
-        Post.OpenChanged += UpdateLayers;
+        Post.OpenChanged += () =>
+        {
+            if (!Post.IsOpen && Side.IsDocked)
+            {
+                // Next to a post, the comments are part of it.
+                Side.Close();
+            }
+
+            UpdateLayers();
+        };
         Viewer.OpenChanged += () =>
         {
             // The viewer is always dark.
@@ -292,10 +301,8 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        // Next to a post, the comments are part of it.
         if (!_isWeb && Side.IsDocked && Post.Close())
         {
-            Side.Close();
             return;
         }
 
@@ -747,7 +754,7 @@ public sealed partial class MainWindow : Window
     private (Type Page, object Parameter)? NativePage(Destination destination) => !HasPages ? null : destination.WebTarget switch
     {
         "/" => (typeof(HomePage), destination),
-        "/explore/" => (typeof(GridPage), _explore ??= new PostGrid("Explore", _lists.Explore())),
+        "/explore/" => (typeof(GridPage), _explore ??= new PostGrid("Explore", _lists.Explore()) { CanSearch = true }),
         "/reels/" => (typeof(ReelsPage), destination),
         "/explore/search/" => (typeof(SearchPage), destination),
         "/notifications/" => (typeof(ActivityPage), destination),
@@ -774,7 +781,10 @@ public sealed partial class MainWindow : Window
 
         if (isNew || _isWeb)
         {
-            Motion.Enter(_frame, from);
+            // Not the whole frame, because the page before is still in it and would come back with the new one.
+            var page = (UIElement)_frame.Content;
+            Motion.FadeWhenReplaced(page);
+            Motion.Enter(page, from);
         }
 
         _isWeb = false;

@@ -59,16 +59,19 @@ public static class ChatTray
             return picker;
         });
 
-        // Instagram cannot answer a message with a song.
-        if (chat.ReplyingTo is null)
+        Add("Music", () =>
         {
-            Add("Music", () =>
+            var picker = new SongPicker(isForNote: false, "Send");
+            picker.Picked += song => Send(() => chat.SendSongAsync(song));
+            if (chat.ReplyingTo is null)
             {
-                var picker = new SongPicker(isForNote: false, "Send");
-                picker.Picked += song => Send(() => chat.SendSongAsync(song));
                 return picker;
-            });
-        }
+            }
+
+            var hint = new TextBlock { FontSize = 12, Style = (Style)Application.Current.Resources["SecondaryTextStyle"], Text = "Instagram can't answer a message with a song, so it is sent as a new one." };
+            Grid.SetRow(picker, 1);
+            return new Grid { RowSpacing = 8, RowDefinitions = { new RowDefinition { Height = GridLength.Auto }, new RowDefinition() }, Children = { hint, picker } };
+        });
 
         tabs.SelectionChanged += (_, _) =>
         {

@@ -4,7 +4,7 @@ Last updated: 2026-12-27
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.8.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.9.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -35,7 +35,8 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | Mini player: one video in a small window that stays on top | Native |
 | Saying that there is a new version, and installing it | Native, from the releases on GitHub |
 | The last posts, stories and chats at once when the app starts | Native, from an encrypted file |
-| Explore, Search, hashtags, places, Notifications, follow requests | Native |
+| Songs on photo posts, in the part that the author chose | Native. The lists of Home and profiles don't say that there is a song, so the app asks once per photo that stays on screen |
+| Explore with its search for posts and reels, Search, hashtags, places, Notifications, follow requests | Native |
 | Profiles with all tabs, editing the picture and bio, collections, close friends, favorites, mute, restrict, block | Native |
 | Creating posts, carousels, reels and stories. Editing captions, deleting own posts and stories | Native |
 | Voice and video calls | Instagram's web page in the app's own call window |
@@ -46,12 +47,12 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 
 - Going live and scheduling posts: Instagram's website does not offer them to every account.
 - Answering polls, questions, quizzes and sliders in stories: the website can't do it either.
-- Music on posts, mentions as stickers, and stories for close friends only.
+- Adding music to an own post, mentions as stickers, and stories for close friends only.
 - Name and username (Accounts Center) and profile links (phone app).
 - Photos in comments: Instagram tells websites that there is one, but answers "Photo unavailable" instead of its address. Only imitating the phone app would get further, which this app does not do.
 - Opening a photo or video that can be seen once or replayed once. Instagram sends websites only what it is ("photo", "seen once") and leaves the address of the picture empty. The website has no way either to tell the sender that it was opened. Only imitating the phone app would get further, which this app does not do. Those that the sender let stay in the chat do have a picture, and are shown.
 - A list of recently used songs: Instagram gives websites only For you, Trending and Saved.
-- Answering a message with a song: the website does not offer it, so the Music tab is hidden while replying.
+- Answering a message with a song: the website does not offer it. The song is sent as a new message, and the Music tab says so.
 - Sending a GIF in a comment: the website's comment box only sends text.
 - Deleting a whole highlight: no way to do it was found on the website.
 
@@ -133,6 +134,17 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.9.0
+
+- Changing pages, measured in the window. The old page is gone after 40 to 100 ms and never comes back. Before, Home returned at 50 to 80 % for about 200 ms, because Windows keeps a whole page while one part of it fades. Tried between Home, Search, Explore, Reels, Messages and Profile, with three quick changes in a row, and in both themes
+- Following and Favorites, by counting. The app sent the name of the feed, but not `pagination_source`, so Instagram answered with For you. About half of the posts in Following were from people the user does not follow. Now it is none of 20, newest first. Favorites was the same mixture, now it holds only favorites. Adding a favorite was not tried, because that would change the account
+- The search in Explore: 24 posts, 48 after scrolling, and back at the same place of Explore afterwards. Four columns also in a window 640 wide
+- Songs on photos, recorded from the app: the right part, over again at its end, silent on a video in the same post, after closing the post and after leaving Home. With the sound off, nothing of a song is loaded
+- What a message answers: all replies that were read came with the message they answer. A press led to the right message in four tries, once to one that was not loaded yet. The pictures were looked at with invented messages in both themes
+- Instagram sends the cover with the song of a note, and it loads. The card was looked at with an invented note in both themes
+- The menu of a profile, the reactions, the X beside "Replying to" and the comments that close with their post
+- Nothing was sent, followed or changed on Instagram for these checks
 
 ## Checked for version 1.8.0
 
@@ -240,7 +252,7 @@ Not checked: a note with a chosen part that is really shared.
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - After the first message, the app looks for more every 20 seconds for 10 minutes, because Instagram only counts conversations.
 
-238 automated tests pass (226 xUnit, 12 pytest).
+244 automated tests pass (232 xUnit, 12 pytest).
 
 ## Integration limits
 

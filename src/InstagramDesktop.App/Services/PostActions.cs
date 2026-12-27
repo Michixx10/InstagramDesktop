@@ -258,7 +258,11 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
                 () => _api.SendAsync("usePolarisSetBestiesMutation", new { add, remove, source = "profile" }, partOf: Following),
                 isOn ? $"{name} is a close friend now." : $"{name} is no longer a close friend."),
             Relation.Favorite => TryAsync(
-                () => _api.SendAsync("usePolarisUpdateFeedFavoritesMutation", new { input = new { add, remove, source = "profile" } }, partOf: Following),
+                async () =>
+                {
+                    await _api.SendAsync("usePolarisUpdateFeedFavoritesMutation", new { input = new { add, remove, source = "profile" } }, partOf: Following);
+                    _home.Posts(HomeFeed.Favorites).Clear();
+                },
                 isOn ? $"{name}'s posts come first now." : $"{name} is no longer a favorite."),
             Relation.MutedPosts => TryAsync(
                 () => _api.SendAsync(isOn ? "usePolarisMutePostsMutation" : "usePolarisUnmutePostsMutation", new { target_posts_author_id = id }, partOf: Following),

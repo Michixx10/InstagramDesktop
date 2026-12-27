@@ -17,6 +17,12 @@ public sealed partial class MediaGrid : UserControl
 
     public MediaGrid() => InitializeComponent();
 
+    /// <summary>Three, unless a page wants more.</summary>
+    public int Columns
+    {
+        set => ((UniformGridLayout)Tiles.Layout).MaximumRowsOrColumns = value;
+    }
+
     public string EmptyTitle
     {
         set => State.Title = value;

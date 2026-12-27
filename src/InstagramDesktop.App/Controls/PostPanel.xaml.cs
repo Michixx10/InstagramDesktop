@@ -90,7 +90,6 @@ public sealed partial class PostPanel : UserControl
         IsOpen = false;
         IsHitTestVisible = false;
         View.MediaView.IsActive = false;
-        _opener?.Focus(FocusState.Programmatic);
         Motion.FadeOut(
             this,
             () =>
@@ -104,6 +103,9 @@ public sealed partial class PostPanel : UserControl
             },
             milliseconds: 150);
         OpenChanged?.Invoke();
+
+        // Last, because the comments close too and give the focus back to this post.
+        _opener?.Focus(FocusState.Programmatic);
         return true;
     }
 

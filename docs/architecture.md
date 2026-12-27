@@ -39,6 +39,10 @@ The website brings some of its code only when it is needed. `LoadPart` makes it 
 
 `MainWindow` keeps the list of pages for Back. `Open(path)` shows a path natively if it can, and otherwise puts the website on top of the current page. Posts and stories open on top of the page, and comments and lists of people open beside it if there is room.
 
+A page fades out for 100 ms after it was replaced (`Motion.FadeWhenReplaced`). Only the new page itself moves, never the `Frame`: Windows keeps a removed page alive inside the frame as long as any part of it still has a hide animation, so animating the frame would bring the old page back.
+
+An `x:Bind` to a function does nothing once its argument becomes null, so what it showed stays. Bind such things to a text that becomes empty instead, like `CommentFeed.ReplyText`.
+
 On Home, `AmbientLight` colours the background with the post in the middle of the window. `SoftLight` makes that picture from 36 averaged colours, because WinUI has no blur without another package.
 
 ## Without a window
@@ -55,7 +59,7 @@ The setup and the removal can't close a hidden window. They end the app with the
 
 ## Old messages
 
-`Chats.FindMessages` asks for one word in all chats or in one. Both give a `PagedList<MessageHit>`. `ChatFeed.GoToAsync` then replaces the shown messages with those around the found one, and reads on in both directions. While it is in the past (`IsPast`), new messages wait and nothing counts as read. `ShowNewest`, or sending something, goes back.
+`Chats.FindMessages` asks for one word in all chats or in one. Both give a `PagedList<MessageHit>`. `ChatFeed.GoToAsync`, which also runs when the user presses what a message answers, then replaces the shown messages with those around the found one, and reads on in both directions. While it is in the past (`IsPast`), new messages wait and nothing counts as read. `ShowNewest`, or sending something, goes back.
 
 ## Translations
 
@@ -88,6 +92,8 @@ Three things crash the whole app here, without an exception:
 ## Sound
 
 `SoundControl` is the sound button of every video, with the slider that comes out of it. The level and whether the sound is on are static, so all videos agree. Whoever shows a video hands its `MediaPlayer` to `Player`. The player gets the square of the level, because the ear hears half of an even scale as almost full. The level is saved once the slider has rested for half a second. The app always starts silent.
+
+A photo can have a song. Explore sends it with the post. For all others, `InstagramLists.SongAsync` asks `/api/v1/media/{id}/info/` once the photo has been on screen for 300 ms, and remembers the answer. `MediaView` plays the part from the author's start, and loads it only while the sound is on.
 
 `MediaView.Overlay` holds the words on a reel. They have to be under the buttons, or they would catch the mouse where the slider comes out.
 

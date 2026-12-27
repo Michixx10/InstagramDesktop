@@ -74,6 +74,19 @@ public sealed class ProfileTests
     }
 
     [Theory]
+    [InlineData("""{"audio_asset_start_time_in_ms":203000,"overlap_duration_in_ms":90000}""", 203d, 90d)]
+    [InlineData("{}", 0d, 30d)]
+    [InlineData("""{"should_mute_audio":true}""", null, null)]
+    public void ReadsTheSongOfAPhoto(string part, double? start, double? seconds)
+    {
+        var post = Assert.Single(PostListParser.Parse(
+            """{"items":[{"pk":"5","code":"Ab","user":{"username":"some.one"},"image_versions2":{"candidates":[{"url":"https://a.cdninstagram.com/p","width":3,"height":4}]},"music_metadata":{"music_info":{"music_asset_info":{"title":"Song","display_artist":"Singer","progressive_download_url":"https://a.fbcdn.net/whole"},"music_consumption_info":PART}}}]}""".Replace("PART", part)).Items);
+
+        Assert.Equal((start, seconds), (post.Song?.Start, post.Song?.Seconds));
+        Assert.Equal(start is null ? null : "Song \u2022 Singer", post.Song?.Name);
+    }
+
+    [Theory]
     [InlineData("true", "more")]
     [InlineData("false", null)]
     public void ReadsWhetherThereAreMoreReposts(string hasMore, string? next) => Assert.Equal(next, PostListParser.Parse(

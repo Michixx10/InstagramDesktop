@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.9.0
+
+### Added
+
+- **Songs on photos.** A photo with a song says which one, and plays its part while the sound is on, in Explore, on Home and everywhere else. The sound button is the same as on videos
+- **Search in Explore.** Type what you want to see and get posts and reels about it
+- **See what a message answers.** A reply shows the picture of the reel, post or photo it is about, not just "Attachment". Press it to go to that message, however old it is
+- **The cover of the song** on your notes and on those of others
+
+### Changed
+
+- Explore has four columns, and so do search results, hashtags, places and collections
+- Changing between the tabs of the app is quicker and smoother. The old page no longer shines through the new one
+- The menu of a profile is smaller, and its words say what a press does
+- Music is always next to Stickers and GIFs in chats. While you reply it says that the song goes out as a new message
+
+### Fixed
+
+- **Following and Favorites on Home** show what they promise: only people you follow, newest first, and only your favorites. Before, both were mixed with suggestions from For you. Favorites is empty until you add someone, and says how
+- Reactions of others to messages are no longer faded
+- The X beside "Replying to" in comments closes it
+- The comments close together with their post
+
 ## 1.8.0
 
 ### Added

@@ -46,7 +46,15 @@ public sealed partial class NoteBody : UserControl
             Username.Text = isOwn ? "Your note" : note.Username;
             Age.Text = FeedText.Age(note.At, DateTimeOffset.Now);
             Show.Text(Words, note.Text);
-            Show.Text(Song, note.Song.Length > 0 ? $"♫ {note.Song}" : "");
+            Song.Text = note.Song;
+            Artist.Text = note.Artist;
+            SongCard.Visibility = Show.WhenText(note.Song);
+            Cover.Source = Show.Picture(note.Cover, 104);
+            if (note.Cover is { } cover)
+            {
+                _ = CoverLight.ShineAsync(cover);
+            }
+
             NoteSound.Visibility = Show.WhenSet(note.Sound);
             NoteSound.Set(note.Sound, Core.Models.Song.PartSeconds, note.SoundStart);
         }

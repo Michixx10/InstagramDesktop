@@ -55,7 +55,7 @@ internal static class PostMenu
         }
 
         // Reporting has several questions that Instagram changes often. Tags, places and descriptions of a shared post are rare to change.
-        Add(menu, isOwn ? "Change tags or place on the website" : "Report on the website", "\uE774", () => Show.Window.OpenWebPage(post.Path));
+        Add(menu, isOwn ? "Change tags or place on the website" : "Report on website", "\uE774", () => Show.Window.OpenWebPage(post.Path));
     }
 
     /// <summary>What a photo or video of a post is called on this PC.</summary>

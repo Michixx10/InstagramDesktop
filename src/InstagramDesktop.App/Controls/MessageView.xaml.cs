@@ -94,14 +94,7 @@ public sealed partial class MessageView : UserControl
         AvatarPicture.Source = row.IsLast && !isOwn ? Show.Picture(message.SenderAvatar, 28) : null;
         AutomationProperties.SetName(Avatar, message.SenderName);
         Show.Text(Sender, row.ShowsName ? message.SenderName : "");
-        var note = message.Attachments.FirstOrDefault(attachment => attachment.Kind == AttachmentKind.Quote);
-        Quote.Visibility = Show.WhenText(note?.Text ?? message.RepliedTo);
-        Quote.HorizontalAlignment = QuoteTitle.HorizontalAlignment = QuoteBody.HorizontalAlignment = side;
-        QuoteBody.FlowDirection = isOwn ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        QuoteTitle.Text = note is null ? (isOwn ? "You replied" : "Replied")
-            : note.Title.Length > 0 ? note.Title
-            : isOwn ? "You replied to their note" : "Replied to your note";
-        QuoteText.Text = note?.Text ?? message.RepliedTo;
+        ShowQuote(message, side);
 
         // The buttons stand on the inner side of the message.
         Beside.HorizontalAlignment = side;
@@ -121,7 +114,8 @@ public sealed partial class MessageView : UserControl
 
         Reactions.Visibility = Show.WhenAny(message.Reactions.Count);
         Reactions.HorizontalAlignment = side;
-        Reactions.IsEnabled = message.OwnReaction.Length > 0;
+        // Only an own reaction can be pressed. A disabled button would fade the others.
+        Reactions.IsHitTestVisible = Reactions.IsTabStop = message.OwnReaction.Length > 0;
         ReactionText.Text = string.Concat(message.Reactions);
         AutomationProperties.SetName(Reactions, message.OwnReaction.Length > 0 ? $"Reactions: {ReactionText.Text}. Press to take yours away" : $"Reactions: {ReactionText.Text}");
 
@@ -130,6 +124,33 @@ public sealed partial class MessageView : UserControl
         Failed.HorizontalAlignment = Status.HorizontalAlignment = side;
         Show.Text(Status, row.HasFailed ? "" : row.Status);
         AutomationProperties.SetName(this, $"{(isOwn ? "You" : message.SenderName)}: {(message.Text.Length > 0 ? message.Text : "attachment")}, {message.SentAt.ToLocalTime():t}");
+    }
+
+    /// <summary>What the message answers: a note, or another message with its picture.</summary>
+    private void ShowQuote(ChatMessage message, HorizontalAlignment side)
+    {
+        const double Width = 132;
+        var (isOwn, answered) = (message.IsOwn, message.Answered);
+        var note = message.Attachments.FirstOrDefault(attachment => attachment.Kind == AttachmentKind.Quote);
+        var picture = note is null ? answered?.Attachments.FirstOrDefault(attachment => attachment.Preview is not null) : null;
+        Quote.Visibility = Show.WhenText(note?.Text ?? answered?.Summary ?? "");
+        Quote.HorizontalAlignment = QuoteTitle.HorizontalAlignment = QuoteBody.HorizontalAlignment = QuotePicture.HorizontalAlignment = QuoteWords.HorizontalAlignment = side;
+        QuoteBody.FlowDirection = isOwn ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        QuoteTitle.Text = note is null
+            ? (isOwn ? "You replied" : answered?.IsOwn == true ? "Replied to you" : answered?.SenderId == message.SenderId ? "Replied" : $"Replied to {answered?.SenderName}")
+            : note.Title.Length > 0 ? note.Title
+            : isOwn ? "You replied to their note" : "Replied to your note";
+        QuotePicture.Visibility = Show.WhenSet(picture);
+        QuotePicture.Width = Width;
+        QuotePicture.Height = Width * Math.Clamp(picture?.Ratio ?? 1, 0.5, 1.78);
+        QuoteImage.Source = Show.Picture(picture?.Preview, (int)Width);
+        QuotePlay.Visibility = Show.When(picture?.IsVideo == true);
+        QuoteText.Text = note?.Text ?? answered?.Summary ?? "";
+
+        // A picture says enough by itself, except for the cover of a song.
+        QuoteWords.Visibility = Show.When(picture is null or { Kind: AttachmentKind.Song } || answered!.Text.Length > 0);
+        QuoteButton.IsHitTestVisible = QuoteButton.IsTabStop = note is null;
+        AutomationProperties.SetName(QuoteButton, $"{QuoteTitle.Text}: {QuoteText.Text}. Press to go there");
     }
 
     private void ShowText(ChatMessage message)
@@ -396,6 +417,8 @@ public sealed partial class MessageView : UserControl
     }
 
     private void OnReactClick(object sender, RoutedEventArgs e) => React(ReactButton);
+
+    private void OnQuoteClick(object sender, RoutedEventArgs e) => _ = Chat?.GoToAsync(Message.Answered!.Id);
 
     private void OnReplyClick(object sender, RoutedEventArgs e) => ReplyRequested?.Invoke(Message);
 

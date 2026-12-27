@@ -9,7 +9,7 @@
     <StackPanel>
         <ItemsRepeater x:Name="Tiles" AutomationProperties.Name="Posts" TabFocusNavigation="Local" XYFocusKeyboardNavigation="Enabled">
             <ItemsRepeater.Layout>
-                <!-- Three columns at any width, each tile 3:4 like on Instagram. -->
+                <!-- Each tile is 3:4 like on Instagram. -->
                 <UniformGridLayout
                     ItemsStretch="Uniform"
                     MaximumRowsOrColumns="3"

@@ -29,8 +29,8 @@
                 Style="{StaticResource SecondaryTextStyle}"
                 Text="{x:Bind Feed.SendError, Mode=OneWay}"
                 Visibility="{x:Bind local:Show.WhenText(Feed.SendError), Mode=OneWay}" />
-            <Grid Visibility="{x:Bind local:Show.WhenSet(Feed.ReplyingTo), Mode=OneWay}">
-                <TextBlock VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind controls:CommentsBody.ReplyText(Feed.ReplyingTo), Mode=OneWay}" />
+            <Grid Visibility="{x:Bind local:Show.WhenText(Feed.ReplyText), Mode=OneWay}">
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Feed.ReplyText, Mode=OneWay}" />
                 <Button
                     Padding="4"
                     HorizontalAlignment="Right"

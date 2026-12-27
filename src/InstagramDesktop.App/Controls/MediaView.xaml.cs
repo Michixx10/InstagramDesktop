@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
 using InstagramDesktop.Core.Models;
 using InstagramDesktop.Infrastructure.Media;
@@ -24,7 +25,7 @@ public sealed partial class MediaView : UserControl
     private const double TallestRatio = 1.25;
     private const int MostDots = 10;
 
-    // Only one video plays at a time.
+    // Only one video or song plays at a time.
     private static MediaView? s_playing;
 
     // How fast videos play is one choice for the whole feed. It is 1 again after the app starts.
@@ -33,7 +34,11 @@ public sealed partial class MediaView : UserControl
     private const double HeldSpeed = 2;
     private static readonly TimeSpan HoldAfter = TimeSpan.FromMilliseconds(350);
 
+    // A post that is only passed by is not worth a question to Instagram.
+    private static readonly TimeSpan SongStay = TimeSpan.FromMilliseconds(300);
+
     private static readonly VideoLoader s_loader = App.Services.GetRequiredService<VideoLoader>();
+    private static readonly InstagramLists s_lists = App.Services.GetRequiredService<InstagramLists>();
 
     private readonly DispatcherTimer _holdTimer = new() { Interval = HoldAfter };
     private readonly PointerEventHandler _onLetGo;
@@ -49,6 +54,9 @@ public sealed partial class MediaView : UserControl
     private bool _isPointerOver;
     private MediaPlayer? _player;
     private MediaPlayerElement? _screen;
+
+    // Goes on while the user looks at the other photos of the post.
+    private MediaPlayer? _song;
 
     // While enough of a video loads to start it.
     private LoadingVideo? _loading;
@@ -123,7 +131,7 @@ public sealed partial class MediaView : UserControl
         }
     }
 
-    /// <summary>Stops the video that plays right now, wherever it is.</summary>
+    /// <summary>Stops the video or song that plays right now, wherever it is.</summary>
     public static void StopAny() => s_playing?.Stop();
 
     /// <param name="post">Where the media is from. Only then can a video move to the mini player, which leads back to it, and a photo open large.</param>
@@ -184,7 +192,7 @@ public sealed partial class MediaView : UserControl
             return;
         }
 
-        Stop();
+        StopVideo();
         _index = index;
 
         // The neighbours load early, so the next slide is there when it moves in.
@@ -204,6 +212,11 @@ public sealed partial class MediaView : UserControl
         CounterText.Text = $"{index + 1}/{_media.Count}";
 
         var isVideo = _media[index].Video is not null;
+        if (isVideo)
+        {
+            StopSong();
+        }
+
         IsTabStop = isVideo;
         Sound.Visibility = isVideo ? Visibility.Visible : Visibility.Collapsed;
         MiniButton.Visibility = isVideo && _post is not null ? Visibility.Visible : Visibility.Collapsed;
@@ -239,6 +252,91 @@ public sealed partial class MediaView : UserControl
         else if (!_isActive)
         {
             Stop();
+        }
+
+        if (_isActive && _media.Count > 0 && _media[_index].Video is null)
+        {
+            _ = PlaySongAsync();
+        }
+    }
+
+    private async Task PlaySongAsync()
+    {
+        if (_song is null)
+        {
+            var post = _post;
+            if (post is { Song: null })
+            {
+                await Task.Delay(SongStay);
+            }
+
+            if (post is null || !IsStillThere() || await s_lists.SongAsync(post) is not { } song || !IsStillThere() || _song is not null)
+            {
+                return;
+            }
+
+            CreateSong(song);
+
+            bool IsStillThere() => _isActive && _post == post && _media[_index].Video is null && !MiniPlayer.IsOpen;
+        }
+
+        if (s_playing != this)
+        {
+            s_playing?.Stop();
+            s_playing = this;
+        }
+
+        Sound.Player = _song;
+        Sound.Visibility = Visibility.Visible;
+    }
+
+    private void CreateSong(PostSong song)
+    {
+        var player = _song = new MediaPlayer { IsLoopingEnabled = true };
+        player.CommandManager.IsEnabled = false;
+        player.IsMutedChanged += (_, _) => DispatcherQueue.TryEnqueue(Follow);
+        player.MediaFailed += (_, e) => Trace.TraceWarning($"A song could not be played: {e.Error}");
+        DispatcherQueue.TryEnqueue(Follow);
+        SongName.Text = $"♫ {song.Name}";
+        SongMark.Visibility = Visibility.Visible;
+        Motion.FadeIn(SongMark);
+
+        // Without sound there is nothing to play, so the song only loads once the user turns that on.
+        void Follow()
+        {
+            if (_song != player)
+            {
+                return;
+            }
+
+            if (player.IsMuted)
+            {
+                player.Pause();
+                return;
+            }
+
+            player.Source ??= new MediaPlaybackItem(MediaSource.CreateFromUri(song.Sound), TimeSpan.FromSeconds(song.Start), TimeSpan.FromSeconds(song.Seconds));
+            player.Play();
+        }
+    }
+
+    private void StopSong()
+    {
+        if (_song is not { } player)
+        {
+            return;
+        }
+
+        _song = null;
+        SongMark.Visibility = Visibility.Collapsed;
+        Sound.Visibility = Visibility.Collapsed;
+        Sound.Player = null;
+        var source = (player.Source as MediaPlaybackItem)?.Source;
+        player.Dispose();
+        source?.Dispose();
+        if (s_playing == this)
+        {
+            s_playing = null;
         }
     }
 
@@ -344,6 +442,12 @@ public sealed partial class MediaView : UserControl
     }
 
     private void Stop()
+    {
+        StopSong();
+        StopVideo();
+    }
+
+    private void StopVideo()
     {
         Motion.FadeTo(PausedMark, 0);
         if (LetGo() is { } player)

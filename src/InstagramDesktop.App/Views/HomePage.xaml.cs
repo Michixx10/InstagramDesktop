@@ -154,6 +154,9 @@ public sealed partial class HomePage : Page, INativePage
     {
         Activate(null, null);
         List.ItemsSource = Posts.Items;
+        var isFavorites = Posts == Feed.Posts(HomeFeed.Favorites);
+        State.Title = isFavorites ? "No posts from favorites" : "You're all caught up";
+        State.Text = isFavorites ? "To add someone you follow, open their profile and choose Add favorite in the … menu. Instagram doesn't tell them." : "";
         State.Source = Posts;
         Posts.PropertyChanged += OnPostsChanged;
         Bindings.Update();

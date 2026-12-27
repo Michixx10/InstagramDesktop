@@ -112,11 +112,13 @@ public static class ChatParser
                     username,
                     Address(author, "profile_pic_url"),
                     written,
-                    string.Join(" • ", new[] { Text(song, "title"), Text(song, "display_artist") }.Where(part => part.Length > 0)),
+                    Text(song, "title"),
                     Address(song, "progressive_download_url"),
                     DateTimeOffset.FromUnixTimeSeconds(Number(note, "created_at") ?? 0))
                 {
                     SoundStart = (Number(Get(music, "music_consumption_info"), "audio_asset_start_time_in_ms") ?? 0) / 1000d,
+                    Artist = Text(song, "display_artist"),
+                    Cover = Address(song, "cover_artwork_uri") ?? Address(song, "cover_artwork_thumbnail_uri"),
                 });
             }
 
@@ -436,7 +438,6 @@ public static class ChatParser
 
         var sender = Text(node, "sender_fbid");
         var reactions = Items(node, "reactions").Select(reaction => (By: Text(reaction, "sender_fbid"), Emoji: Text(reaction, "reaction"))).Where(reaction => reaction.Emoji.Length > 0).ToArray();
-        var replied = Get(node, "replied_to_message");
         return new ChatMessage(
             id,
             sender,
@@ -447,7 +448,7 @@ public static class ChatParser
             text,
             DateTimeOffset.FromUnixTimeMilliseconds(LongNumber(node, "timestamp_ms")),
             attachments,
-            replied is null ? "" : Text(replied, "text_body") is { Length: > 0 } quote ? quote : "Attachment",
+            ToMessage(Get(node, "replied_to_message"), ownId),
             [.. reactions.Select(reaction => reaction.Emoji).Distinct()],
             reactions.FirstOrDefault(reaction => reaction.By == ownId).Emoji ?? "",
             Items(node, "slide_edit_history").Any());

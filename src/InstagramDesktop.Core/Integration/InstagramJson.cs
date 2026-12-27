@@ -85,6 +85,7 @@ internal static partial class InstagramJson
             IsFollowingAuthor = Flag(media, "user", "friendship_status", "following"),
             Plays = Number(media, "play_count") ?? Number(media, "view_count"),
             Sound = Sound(Get(media, "clips_metadata")),
+            Song = ToSong(Get(media, "music_metadata")),
             CanShare = !IsTrue(media, "ig_media_sharing_disabled"),
             Friends = [.. Items(media, "floating_context_items").Select(ToFriendAction).OfType<FriendAction>()],
         };
@@ -137,6 +138,18 @@ internal static partial class InstagramJson
             ? (Text(song, "title"), Text(song, "display_artist"))
             : (Text(clip, "original_sound_info", "original_audio_title"), Text(clip, "original_sound_info", "ig_artist", "username"));
         return string.Join(" • ", new[] { title, artist }.Where(text => text.Length > 0));
+    }
+
+    private static PostSong? ToSong(JsonElement? music)
+    {
+        var part = Get(music, "music_info", "music_consumption_info");
+        return Address(music, "music_info", "music_asset_info", "progressive_download_url") is { } sound && !IsTrue(part, "should_mute_audio")
+            ? new PostSong(
+                Sound(music),
+                sound,
+                (Number(part, "audio_asset_start_time_in_ms") ?? 0) / 1000d,
+                (Number(part, "overlap_duration_in_ms") is > 0 and var length ? length : 30_000) / 1000d)
+            : null;
     }
 
     public static PostMedia? ToMedia(JsonElement? media)

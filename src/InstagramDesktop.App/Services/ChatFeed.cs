@@ -519,7 +519,7 @@ public sealed partial class ChatFeed : ObservableObject
 
     private ChatMessage NewMessage(string text, IReadOnlyList<Attachment> attachments, ChatMessage? answered) => new(
         $"waiting {Guid.NewGuid()}", Thread.OwnId, "", null, IsOwn: true, IsNotice: false, text, DateTimeOffset.Now, attachments,
-        answered is null ? "" : answered.Text.Length > 0 ? answered.Text : "Attachment", [], "");
+        answered, [], "");
 
     private sealed class Waiting(ChatMessage message, Func<Task> send)
     {
