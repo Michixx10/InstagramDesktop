@@ -28,7 +28,7 @@
             SelectionMode="Multiple">
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="m:Recipient">
-                    <controls:RecipientView Recipient="{x:Bind}" />
+                    <controls:RecipientView CanPin="True" Recipient="{x:Bind}" />
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>

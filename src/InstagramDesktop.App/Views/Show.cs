@@ -172,6 +172,28 @@ public static class Show
     public static Visibility Unless(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
     /// <summary>A picture that is decoded no larger than it is shown.</summary>
-    public static BitmapImage? Picture(Uri? address, int width) =>
-        address is null ? null : new BitmapImage { DecodePixelType = DecodePixelType.Logical, DecodePixelWidth = width, UriSource = address };
+    public static BitmapImage? Picture(Uri? address, int width)
+    {
+        if (address is null)
+        {
+            return null;
+        }
+
+        var picture = new BitmapImage { DecodePixelType = DecodePixelType.Logical, DecodePixelWidth = width, UriSource = address };
+        var pause = TimeSpan.FromSeconds(3);
+        picture.ImageFailed += async (sender, _) =>
+        {
+            // By itself it would stay empty for good after a moment without a connection. An address that no longer works is given up.
+            if (pause < TimeSpan.FromMinutes(1))
+            {
+                await App.Services.GetRequiredService<WebSession>().WaitForPageAsync();
+                await Task.Delay(pause);
+                pause *= 2;
+                var failed = (BitmapImage)sender;
+                failed.UriSource = null;
+                failed.UriSource = address;
+            }
+        };
+        return picture;
+    }
 }

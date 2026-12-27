@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.ViewModels;
 using InstagramDesktop.Core.Interfaces;
+using InstagramDesktop.Core.Models;
 using InstagramDesktop.Infrastructure;
 using InstagramDesktop.Infrastructure.Integration;
 using InstagramDesktop.Infrastructure.Media;
@@ -25,7 +26,8 @@ public partial class App : Application
 
     public static IServiceProvider Services { get; } = new ServiceCollection()
         .AddSingleton(new SettingsStore(AppPaths.Settings))
-        .AddSingleton(new VisitStore(AppPaths.LastVisit))
+        .AddSingleton(new PrivateStore<LastVisit>(AppPaths.LastVisit))
+        .AddSingleton(new PrivateStore<Recipient[]>(AppPaths.Pinned))
         .AddSingleton(IntegrationServiceOptions.FindFrom(AppContext.BaseDirectory))
         .AddSingleton<IIntegrationService, IntegrationService>()
         .AddSingleton<WebSession>()
@@ -34,6 +36,7 @@ public partial class App : Application
         .AddSingleton<InstagramLists>()
         .AddSingleton<Stories>()
         .AddSingleton<Chats>()
+        .AddSingleton<Pins>()
         .AddSingleton<HomeFeed>()
         .AddSingleton<Profiles>()
         .AddSingleton<PostActions>()

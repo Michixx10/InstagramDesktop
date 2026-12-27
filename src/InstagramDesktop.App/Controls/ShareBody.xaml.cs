@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Text.Json;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
@@ -14,6 +15,9 @@ public sealed partial class ShareBody : UserControl
 {
     private readonly Chats _chats = App.Services.GetRequiredService<Chats>();
     private readonly PostActions _actions = App.Services.GetRequiredService<PostActions>();
+    private readonly Pins _pins = App.Services.GetRequiredService<Pins>();
+    private readonly ObservableCollection<Recipient> _people = [];
+    private IReadOnlyList<Recipient> _found = [];
     private readonly DispatcherTimer _typing = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly FeedPost? _post;
     private readonly Action<IReadOnlyList<Recipient>>? _picked;
@@ -34,6 +38,8 @@ public sealed partial class ShareBody : UserControl
     private ShareBody()
     {
         InitializeComponent();
+        List.ItemsSource = _people;
+        Show.WhileLoaded(this, () => _pins.Changed += OnPinsChanged, () => _pins.Changed -= OnPinsChanged);
         _typing.Tick += (_, _) =>
         {
             _typing.Stop();
@@ -42,6 +48,7 @@ public sealed partial class ShareBody : UserControl
         Loaded += (_, _) =>
         {
             Search.Focus(FocusState.Programmatic);
+            ShowPeople();
             _ = FindAsync();
         };
     }
@@ -49,7 +56,7 @@ public sealed partial class ShareBody : UserControl
     private async Task FindAsync()
     {
         var search = Search.Text.Trim();
-        Ring.Visibility = Show.When(List.Items.Count == 0);
+        Ring.Visibility = Show.When(_people.Count == 0);
         Ring.IsBusy = true;
         Problem.Visibility = Visibility.Collapsed;
         IReadOnlyList<Recipient> found = [];
@@ -69,19 +76,66 @@ public sealed partial class ShareBody : UserControl
             return;
         }
 
-        // Whoever was picked stays in the list, whatever is searched next.
-        Recipient[] picked = [.. List.SelectedItems.Cast<Recipient>()];
-        Recipient[] all = [.. picked, .. found.Where(recipient => picked.All(other => other.Key != recipient.Key))];
-        List.ItemsSource = all;
-        foreach (var recipient in picked)
+        _found = found;
+        _pins.Learn(found);
+        ShowPeople();
+        if (_people.Count > 0)
         {
-            List.SelectedItems.Add(recipient);
+            List.ScrollIntoView(_people[0]);
         }
 
         Ring.IsBusy = false;
         Ring.Visibility = Visibility.Collapsed;
         Problem.Text = problem;
-        Problem.Visibility = Show.When(all.Length == 0);
+        Problem.Visibility = Show.When(_people.Count == 0);
+        if (search.Length == 0 && found.Count > 0)
+        {
+            await RefreshPinsAsync();
+        }
+    }
+
+    /// <summary>Asks for new pictures of the pinned people who are not among the closest ones.</summary>
+    private async Task RefreshPinsAsync()
+    {
+        foreach (var pin in _pins.TakeOld())
+        {
+            try
+            {
+                _pins.Learn(await _chats.FindRecipientsAsync(pin.UserId.Length > 0 ? pin.Details : pin.Name));
+            }
+            catch (Exception ex) when (ex is InstagramException or JsonException)
+            {
+                // They can still be picked, only without a new picture.
+                return;
+            }
+        }
+
+        ShowPeople();
+    }
+
+    /// <summary>The pinned ones come first, unless the user searches. Whoever was picked stays in the list, whatever is searched next.</summary>
+    private void ShowPeople()
+    {
+        HashSet<string> picked = [.. List.SelectedItems.Cast<Recipient>().Select(recipient => recipient.Key)];
+        IReadOnlyList<Recipient> pinned = Search.Text.Trim().Length == 0 ? _pins.All : [];
+        Recipient[] people = [.. pinned, .. _people.Where(recipient => picked.Contains(recipient.Key) && _found.All(other => other.Key != recipient.Key)), .. _found];
+        people.DistinctBy(recipient => recipient.Key).ToArray().MergeInto(_people, recipient => recipient.Key, recipient => $"{recipient.Name}|{recipient.Details}|{recipient.Avatar?.AbsolutePath}");
+
+        // An item that moves or changes is no longer picked.
+        foreach (var recipient in _people.Where(recipient => picked.Contains(recipient.Key) && !List.SelectedItems.Contains(recipient)))
+        {
+            List.SelectedItems.Add(recipient);
+        }
+    }
+
+    private void OnPinsChanged()
+    {
+        // The list would scroll along with whoever is at its top, and hide the one who was just pinned.
+        var scroller = Show.Child<ScrollViewer>(List)!;
+        var top = scroller.VerticalOffset;
+        ShowPeople();
+        List.UpdateLayout();
+        scroller.ChangeView(null, top, null, disableAnimation: true);
     }
 
     private void OnSearchChanged(object sender, TextChangedEventArgs e)

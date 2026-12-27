@@ -3,6 +3,7 @@
     x:Class="InstagramDesktop.App.MiniPlayer"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
     Title="Instagram video">
     <Grid
         x:Name="Root"
@@ -50,15 +51,11 @@
                 Style="{StaticResource OverlayButtonStyle}">
                 <FontIcon x:Name="PlayIcon" FontSize="22" Glyph="&#xF8AE;" />
             </Button>
-            <Button
-                x:Name="SoundButton"
+            <controls:SoundControl
+                x:Name="Sound"
                 Margin="8,8,8,14"
                 HorizontalAlignment="Right"
-                VerticalAlignment="Bottom"
-                Click="OnSoundClick"
-                Style="{StaticResource OverlayButtonStyle}">
-                <FontIcon x:Name="SoundIcon" FontSize="14" Glyph="&#xE74F;" />
-            </Button>
+                VerticalAlignment="Bottom" />
         </Grid>
         <ProgressBar
             x:Name="Progress"

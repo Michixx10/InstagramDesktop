@@ -98,6 +98,12 @@ public sealed class InstagramApi(WebSession session)
 
     private async Task<string> AskAsync(string name, string script, string? partOf, int attempts)
     {
+        if (attempts > 1)
+        {
+            // Reading goes on by itself once there is a connection. A change does not wait, so the user hears that it failed.
+            await session.WaitForPageAsync();
+        }
+
         while (true)
         {
             string state;

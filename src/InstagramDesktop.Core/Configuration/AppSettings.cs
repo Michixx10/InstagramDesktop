@@ -25,6 +25,9 @@ public sealed record AppSettings(
     /// <summary>Whether the latest conversations stand beside the feed on Home.</summary>
     public bool ShowsChatsOnHome { get; init; } = true;
 
+    /// <summary>How loud videos are while their sound is on, from 0 to 1.</summary>
+    public double Volume { get; init; } = 1;
+
     /// <summary>Whether Windows says when this happens.</summary>
     public bool Shows(ActivityKind kind) => kind switch
     {

@@ -1,11 +1,12 @@
 using InstagramDesktop.Core.Interfaces;
 using InstagramDesktop.Core.Models;
 using InstagramDesktop.Infrastructure.Settings;
+using Microsoft.UI.Xaml;
 
 namespace InstagramDesktop.App.Services;
 
 /// <summary>Lets the app start with what it showed last, while Instagram still loads. Use this class on the UI thread only.</summary>
-public sealed class Visits(VisitStore store, WebSession session, HomeFeed feed, InboxFeed inbox, PostActions actions)
+public sealed class Visits(PrivateStore<LastVisit> store, WebSession session, HomeFeed feed, InboxFeed inbox, PostActions actions)
 {
     private const int MostPosts = 10;
     private const int MostStories = 30;
@@ -14,8 +15,13 @@ public sealed class Visits(VisitStore store, WebSession session, HomeFeed feed, 
     // The addresses of the pictures work for a day at least.
     private static readonly TimeSpan Longest = TimeSpan.FromDays(1);
 
+    // Windows ends the app without a word when the PC restarts, so what is saved must not be much older than that.
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMinutes(5) };
+
     public void Open()
     {
+        _timer.Tick += (_, _) => Save();
+        _timer.Start();
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(WebSession.State) && session.State == SessionState.SignedOut)

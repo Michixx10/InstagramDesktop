@@ -83,6 +83,24 @@
                         <controls:PostPanel x:Name="Post" />
                     </Grid>
                     <controls:SidePanel x:Name="Side" Grid.ColumnSpan="2" />
+                    <!-- For as long as this is here, the pages can be old. Notices appear below it. -->
+                    <Border
+                        Grid.ColumnSpan="2"
+                        Margin="24,24,24,80"
+                        Padding="20,12"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Background="{ThemeResource IgTextBrush}"
+                        CornerRadius="8"
+                        IsHitTestVisible="False"
+                        Visibility="{x:Bind local:Show.When(Session.IsOffline), Mode=OneWay}">
+                        <TextBlock
+                            AutomationProperties.LiveSetting="Polite"
+                            FontSize="14"
+                            Foreground="{ThemeResource IgBackgroundBrush}"
+                            Text="No connection to Instagram, so this can be out of date. Trying again…"
+                            TextWrapping="Wrap" />
+                    </Border>
                 </Grid>
 
                 <Border

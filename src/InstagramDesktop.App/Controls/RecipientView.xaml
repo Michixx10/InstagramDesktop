@@ -9,9 +9,10 @@
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <Grid Width="40" Height="40" Background="{ThemeResource IgHoverBrush}" CornerRadius="20">
-            <Image Source="{x:Bind local:Show.Picture(Recipient.Avatar, 40), Mode=OneWay}" Stretch="UniformToFill" />
+            <Image Source="{x:Bind local:Show.Picture(Recipient.Avatar, 40), Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
         </Grid>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock FontWeight="SemiBold" Text="{x:Bind Recipient.Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
@@ -22,5 +23,13 @@
                 TextWrapping="NoWrap"
                 Visibility="{x:Bind local:Show.WhenText(Recipient.Details), Mode=OneWay, FallbackValue=Collapsed}" />
         </StackPanel>
+        <Button
+            x:Name="PinButton"
+            Grid.Column="2"
+            Click="OnPinClick"
+            Style="{StaticResource IconButtonStyle}"
+            Visibility="Collapsed">
+            <FontIcon x:Name="PinIcon" FontSize="16" />
+        </Button>
     </Grid>
 </UserControl>

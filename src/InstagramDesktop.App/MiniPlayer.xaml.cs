@@ -58,7 +58,7 @@ public sealed partial class MiniPlayer : Window
         var window = s_open ??= new MiniPlayer();
         window.Release();
         window._post = post;
-        window._player = player;
+        window._player = window.Sound.Player = player;
         window.Screen.SetMediaPlayer(player);
         window.Place(media.Ratio, isNew);
         AutomationProperties.SetName(window.Screen, $"Video by {post.Username}");
@@ -95,6 +95,7 @@ public sealed partial class MiniPlayer : Window
         }
 
         Screen.SetMediaPlayer(null);
+        Sound.Player = null;
         var source = _player.Source as IDisposable;
         _player.Dispose();
         source?.Dispose();
@@ -128,11 +129,6 @@ public sealed partial class MiniPlayer : Window
         Progress.Value = session.NaturalDuration > TimeSpan.Zero ? session.Position / session.NaturalDuration : 0;
         PlayIcon.Glyph = IsPlaying ? "\uF8AE" : "\uF5B0";
         AutomationProperties.SetName(PlayButton, IsPlaying ? "Pause" : "Play");
-
-        // The sound is one choice for the whole app.
-        _player.IsMuted = MediaView.IsSoundOff;
-        SoundIcon.Glyph = MediaView.IsSoundOff ? "\uE74F" : "\uE767";
-        AutomationProperties.SetName(SoundButton, MediaView.IsSoundOff ? "Turn sound on" : "Turn sound off");
     }
 
     private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
@@ -188,12 +184,6 @@ public sealed partial class MiniPlayer : Window
     }
 
     private void OnPlayClick(object sender, RoutedEventArgs e) => Toggle();
-
-    private void OnSoundClick(object sender, RoutedEventArgs e)
-    {
-        MediaView.IsSoundOff = !MediaView.IsSoundOff;
-        Update();
-    }
 
     private void OnBackClick(object sender, RoutedEventArgs e)
     {

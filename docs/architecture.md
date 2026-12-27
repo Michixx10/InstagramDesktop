@@ -19,7 +19,7 @@ The app reaches Instagram through adapters (`IInstagramAdapter` in Core), never 
 - The app checks whether the `sessionid` cookie exists. It never uses, copies or logs the value, and never sends it to the Python service.
 - Pages on instagram.com and facebook.com open in the app, because Instagram offers a Facebook login. Other websites open in the default browser, and other kinds of address are blocked. The rules are in `InstagramSite`.
 - Challenges and two-factor steps stay on Instagram's page until the user finishes them. The app does not automate or skip them.
-- Logging out clears the whole profile and deletes the last visit.
+- Logging out clears the whole profile and deletes the last visit and the pinned people.
 
 Where a page is not native, the app shows Instagram's own and hides the website's sidebar. It opens pages by pressing the website's links, which avoids a reload, and falls back to the address. Everything the app assumes about the website's structure is in `InstagramPage`.
 
@@ -72,11 +72,19 @@ The setup and the removal can't close a hidden window. They end the app with the
 - Giving the player parts of a block did not work: some videos never started
 - The still picture stays until the video has its first picture, then a copy of it fades away above the video. Fading the video in would show black, because Windows mixes a see-through video with black instead of with what is behind it
 
+## Sound
+
+`SoundControl` is the sound button of every video, with the slider that comes out of it. The level and whether the sound is on are static, so all videos agree. Whoever shows a video hands its `MediaPlayer` to `Player`. The player gets the square of the level, because the ear hears half of an even scale as almost full. The level is saved once the slider has rested for half a second. The app always starts silent.
+
+`MediaView.Overlay` holds the words on a reel. They have to be under the buttons, or they would catch the mouse where the slider comes out.
+
 ## The last visit
 
-`Visits` keeps up to 10 posts, 30 stories and 20 chats when the window is hidden or closed, and gives them to `HomeFeed` and `InboxFeed` before the window is made. `VisitStore` encrypts the file with the Windows data protection of this user (DPAPI), because it holds messages. It counts for a day, since the addresses of the pictures stop working.
+`Visits` keeps up to 10 posts, 30 stories and 20 chats every five minutes and when the window is hidden or closed, and gives them to `HomeFeed` and `InboxFeed` before the window is made. `PrivateStore` encrypts the file with the Windows data protection of this user (DPAPI), because it holds messages. `Pins` keeps the people who were pinned for sending the same way. It counts for a day, since the addresses of the pictures stop working.
 
-Instagram's posts are added below the kept ones, never above, so nothing moves while someone looks at it. `PagedList.New` holds what is new. `HomePage` shows the faces of its authors next to the names of the feeds, or a dot on Home while those are out of sight, and swaps to it when the user asks. A page that holds only kept posts does not end the feed. Requests made before the page is ready wait for it in `WebSession`.
+Instagram's posts are added below the kept ones, never above, so nothing moves while someone looks at it. `PagedList.New` holds what is new. `HomePage` shows the faces of its authors next to the names of the feeds, or a dot on Home while those are out of sight, and swaps to it when the user asks. A page that holds only kept posts does not end the feed. Requests that read something wait in `WebSession` until the page is ready, however long the connection takes. Changes give up after 40 seconds, so the user hears about it.
+
+Without a connection, `WebSession` loads the page again every 5 seconds and `IsOffline` shows a notice on the native pages. `Show.Picture` asks again for a picture that failed.
 
 ## Starting the Python service
 
@@ -107,7 +115,7 @@ Each adapter reports a status per feature: `native`, `partial`, `web_view` or `u
 | Posts are read in C#, not in Python | They arrive inside the app, and private data would otherwise travel to a second process for nothing |
 | Motion on the compositor (`Controls/Motion.cs`) | Stays smooth while the UI thread is busy, and gives every page the same curves |
 | CommunityToolkit.Mvvm | Removes the property and command boilerplate from every view model |
-| No Entity Framework, SQLite or credential store | The session stays in the browser profile. The only private thing in the app's own files is the last visit, one encrypted file that is always read and written whole |
+| No Entity Framework, SQLite or credential store | The session stays in the browser profile. The only private things in the app's own files are the last visit and the pinned people, two encrypted files that are always read and written whole |
 | The mini player is a second window with the same `MediaPlayer` | The video goes on without loading again, and WinUI's own picture-in-picture would shrink the whole app window |
 | Saved photos go to Downloads, not Pictures | Windows' controlled folder access refuses Pictures to apps it does not know. `MediaSaver` asks Instagram's media servers directly, without the login |
 | An overlay icon for the number in the taskbar | The Windows App SDK's own badges refuse apps without a package. The ten icons are small files in `Assets` |

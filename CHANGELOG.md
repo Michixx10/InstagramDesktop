@@ -1,0 +1,68 @@
+# Changelog
+
+## 1.5.0
+
+### Added
+
+- **Volume slider.** It comes out of the sound button when the mouse is on it, on every video, in stories and in the mini player. The level is the same everywhere and is remembered. Pulling it to the end turns the sound off
+- **Pinned people.** The pin beside a name in the Send panel keeps that person or group at the top. It also works when you forward a message, start a chat or add people to a group. The pins are encrypted and are deleted when you log out
+- A notice when there is no connection to Instagram
+- This changelog, and a new front page with pictures
+
+### Changed
+
+- The words on a reel are now under its buttons, so the slider can come out over them
+- Your last visit is saved every five minutes, not only when the window closes
+- Files with private things in them now share one encrypted store
+
+### Fixed
+
+- Starting before the internet was there, as happens when the app starts with Windows, left old posts and messages on screen for good. The app now tries again every five seconds and catches up by itself
+- A picture that could not be loaded stayed empty. It is asked for again now
+- Someone without a picture could show the one of whoever stood in that row before
+
+## 1.4.3
+
+- Videos no longer turn black for a moment before they start
+
+## 1.4.2
+
+- The coloured light behind Home changes evenly from post to post
+
+## 1.4.1
+
+- Hold the left or right side of a video to play it at double speed
+- Reels no longer start, freeze and start again
+
+## 1.4.0
+
+- Playback speed, translated captions and comments
+- The faces of those with new posts, instead of a "New posts" button
+- Friends' likes and reposts on opened posts
+- The chats beside the feed can be hidden
+
+## 1.3.0
+
+- Search the words of all chats or of one, and jump to old messages
+- Zoom into photos up to 8 times
+- The number of unread chats in the taskbar
+- GIFs in comments
+
+## 1.2.0
+
+- Notifications for likes, comments, mentions, tags and followers
+- Save photos and videos to the PC
+
+## 1.1.0
+
+- Keeps running by the clock and starts with Windows
+- Answer a message in its notification
+- Mini player
+- Like or answer a friend's repost
+- Shows the last visit at once when it starts
+
+## 1.0
+
+- Native Home, Stories, Reels, Messages, Notes, Explore, Search, Notifications, Profiles and Create
+- Comments on your own reposts, and who reacted to them
+- Setup file without administrator rights

@@ -1,36 +1,140 @@
-# Instagram Desktop
+<div align="center">
 
-An unofficial, native Windows 11 client for one personal Instagram account. It is not made or endorsed by Instagram or Meta.
+<img src="docs/images/banner.webp" alt="Instagram Desktop, a native Windows 11 client for one personal account. The window shows Home with stories, a post and the latest chats." width="100%">
 
-You log in on Instagram's own page inside the app. After that, almost everything is native: the feed, stories, reels, messages, notes, explore, search, notifications, profiles and creating posts. Calls, live videos and a few account pages show Instagram's website. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for the details.
+<br>
+
+![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-4a5df9)
+![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
+![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
+![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
+
+**[Features](#features)** &nbsp;·&nbsp; **[Install](#install)** &nbsp;·&nbsp; **[Keyboard](#keyboard)** &nbsp;·&nbsp; **[Privacy](#privacy)** &nbsp;·&nbsp; **[Developing](#developing)** &nbsp;·&nbsp; **[Changelog](CHANGELOG.md)**
+
+</div>
+
+Instagram Desktop is an unofficial app for Windows 11, made for one personal Instagram account. You log in on Instagram's own page inside the app. After that almost everything is native: the feed, stories, reels, messages, notes, explore, search, notifications, profiles and creating posts. Only calls, live videos and a few account pages show Instagram's website.
+
+## A look inside
+
+| | |
+| :---: | :---: |
+| <img src="docs/images/reels.webp" alt="A reel with the volume slider open, and round pictures of friends who liked and reposted it"> | <img src="docs/images/send.webp" alt="The Send panel beside the feed, with three pinned people at the top"> |
+| **Reels**, with a volume slider and the friends who liked or reposted it | **Sending a post**, with the people you pinned at the top |
+| <img src="docs/images/chat.webp" alt="Messages with notes, a list of chats and an open conversation"> | <img src="docs/images/profile.webp" alt="A profile in the light theme, with highlights and a grid of posts"> |
+| **Messages**, with notes, replies and reactions | **Profiles**, here in the light theme |
+
+<sub>The people, names and pictures in these images are invented.</sub>
+
+## Features
+
+### Home
+
+- Three feeds: For you, Following and Favorites. Sponsored posts are left out
+- Like, comment, repost, save, send, follow, or mark as not interested
+- The background softly takes on the colours of the post you are looking at
+- Friends who liked or reposted a post show up as **small round pictures**, with what they wrote. Press one to see who it is
+- Repost with your own comment, change it later, and see who reacted to it
+- Like a friend's repost, or answer it with a message
+- The faces of those who posted something new appear beside the feeds, and nothing moves until you press them
+- Your latest chats and people to follow stand beside the feed in a wide window
+- "See translation" under captions and comments
+- Zoom into photos, up to 8 times
+
+### Reels and videos
+
+- **Volume slider** on every video. The level is the same everywhere and is remembered, and the app always starts silent
+- Playback speed from 0.5 to 2 times
+- Hold the left or right side of a video to play it at double speed
+- **Mini player**: the video goes on in a small window that stays on top
+- The next reel loads ahead, so it starts at once
+
+### Messages
+
+- Text, emojis, GIFs, photos, videos, voice messages and hearts
+- Reply, react, forward, edit and unsend
+- Search people and words in all chats, or inside one, and jump to a message from long ago
+- Groups: name, people, nicknames, mute and leave
+- Message requests, which stay unread until you accept
+- Notes: read them, answer them, and write your own with music
+- Voice and video calls open in their own window, with Instagram's page in it
+
+### Sending posts and reels
+
+- Send to several people and groups at once, with a message
+- **Pin people and groups** with the pin beside their name, so they are always at the top
+- Copy the link
+
+### Stories
+
+- Stories, highlights, and your own story archive
+- Like and answer them, open their links, and see who saw yours
+- Make, rename and change highlights
+- Friends who are live have a badge. The live video opens on Instagram's page
+
+### Creating
+
+- Posts and reels with up to 20 photos and videos, and stories
+- Crop, zoom, shapes and looks for photos. Start, end, cover and sound for videos
+- Tags, places, collaborators, and descriptions for people who can't see the picture
+- Words, emojis, drawing and coloured backgrounds on stories
+- Hide the number of likes, turn off comments, or say that it was made with AI
+- Edit captions and delete posts later
+
+### Profiles, search and activity
+
+- Profiles with Posts, Reels, Reposts, Tagged and, on your own, Saved
+- Followers, following, close friends, favorites, mute, restrict and block
+- Change your picture and bio, and sort saved posts into collections
+- Explore, and search for people, hashtags and places
+- Likes, comments, mentions, tags, followers and follow requests in one list
+
+### Made for Windows
+
+- **Notifications** for messages, calls, likes, comments, mentions and followers. Each kind has its own switch, and you can answer a message right in its notification
+- Keeps running by the clock, and starts with Windows if you like
+- The number of unread chats on the icon in the taskbar
+- **Save to PC** for photos and videos of posts, reels, stories and chats
+- Light, dark, or the same as Windows. It fits from a narrow window to a wide one
+- Works with the keyboard, has names for screen readers, and moves less when animations are off in Windows
+- Shows your last posts, stories and chats at once when it starts, and catches up by itself when the internet comes back
+
+### What it can't do
+
+Going live, answering polls and quizzes in stories, and showing photos in comments are missing, because Instagram's website does not offer them either. [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) says exactly what is native, what was tested and what was not.
 
 ## Install
 
-Make the setup file (see [below](#make-the-setup-file)) and run `dist\InstagramDesktop-Setup.exe`. It needs no administrator rights and nothing else on the PC, and puts the app in the Start menu. To update, run a newer setup file: your login and settings stay. To remove it, use Installed apps in Windows Settings.
+Make the setup file (see [below](#make-the-setup-file)) and run `dist\InstagramDesktop-Setup.exe`. It needs no administrator rights and nothing else on the PC, and puts the app in the Start menu. The file is not signed, so Windows may ask before it runs on another PC.
 
-Closing the window does not end the app: it goes on by the clock, so messages, calls, comments, likes and new followers reach you. Right-click its icon there to quit. It also starts with Windows. Both can be switched off in Settings, and so can each kind of notification.
-
-"Save to PC" in the menu of a post, reel, story or chat message puts it in `Downloads\Instagram`.
-
-The search box in Messages finds people and words in all chats, and the magnifier in a chat finds words in that one. The number on the icon in the taskbar is how many chats are unread.
-
-The button above the sound button of a video, which appears under the mouse, changes how fast videos play. Holding the left or right side of a video plays it at double speed until you let go. "See translation" under a caption or comment translates it. On Home, the small faces next to "Favorites" belong to those who have posted: press them, or Home, for their posts.
-
-The file is not signed, so Windows may ask before it runs on another PC.
+- **Update:** run a newer setup file. Your login and settings stay.
+- **Remove:** use Installed apps in Windows Settings.
+- **Quit:** closing the window does not end the app, so messages and calls still reach you. Right-click its icon by the clock to quit. Settings can change that.
+- **Saved photos and videos** are in `Downloads\Instagram`.
 
 ## Keyboard
 
 | Keys | What they do |
 | --- | --- |
-| Ctrl+1 to Ctrl+9 | Open a section of the sidebar |
-| F5 | Go to the top, then refresh |
-| Esc, Alt+Left | Close or go back |
-| Left, Right | Next photo, post or story |
-| Up, Down | Next reel |
-| Ctrl+F | Search in the open chat |
-| +, -, arrows | Zoom and move a photo that is open large |
-| Space, M, L | Pause, sound and like in reels and stories |
-| Esc in the mini player | Close it |
+| <kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>9</kbd> | Open a section of the sidebar |
+| <kbd>F5</kbd> | Go to the top, then refresh |
+| <kbd>Esc</kbd>, <kbd>Alt</kbd>+<kbd>←</kbd> | Close or go back |
+| <kbd>←</kbd> <kbd>→</kbd> | Next photo, post or story |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Next reel |
+| <kbd>Space</kbd>, <kbd>M</kbd>, <kbd>L</kbd> | Pause, sound and like in reels and stories |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search in the open chat |
+| <kbd>+</kbd>, <kbd>-</kbd>, arrows | Zoom and move a photo that is open large |
+| <kbd>Esc</kbd> in the mini player | Close it |
+
+## Privacy
+
+- The app never sees your password. You type it on Instagram's own page, and security checks stay there too.
+- The login stays in one browser profile on your PC, encrypted for your Windows user. It is never copied or logged.
+- There is no server in between. The app talks only to Instagram.
+- What it keeps of your last visit and of the people you pinned is encrypted by Windows, and deleted when you log out.
+
+> [!IMPORTANT]
+> This project is not made or endorsed by Instagram or Meta, and their names belong to them. It reads Instagram's website in an unofficial way. That can stop working at any time, and it carries some risk for the account you use.
 
 # Developing
 
@@ -78,11 +182,11 @@ Quit the app before building, because a running app locks its own files.
 | Path | Contents |
 | --- | --- |
 | `src/InstagramDesktop.App` | WinUI 3 window, pages, view models, theme and motion |
-| `src/InstagramDesktop.Core` | Models and interfaces, with no dependencies |
-| `src/InstagramDesktop.Infrastructure` | Python service host, settings file, last visit |
+| `src/InstagramDesktop.Core` | Models, interfaces and parsers, with no dependencies |
+| `src/InstagramDesktop.Infrastructure` | Python service host, settings file, encrypted files, video loader |
 | `integration/instagram_service` | FastAPI service |
 | `tests/InstagramDesktop.Tests` | xUnit tests, which run the real Python service |
 | `scripts` | Python setup, packaging and the installer |
-| `docs/architecture.md` | How the parts fit together, and why |
+| [`docs/architecture.md`](docs/architecture.md) | How the parts fit together, and why |
 
-Settings, logs, the last visit and the Instagram session are in `%LOCALAPPDATA%\InstagramDesktop`. The log keeps the current and the previous run.
+Settings, logs, the last visit, the pinned people and the Instagram session are in `%LOCALAPPDATA%\InstagramDesktop`. The log keeps the current and the previous run.

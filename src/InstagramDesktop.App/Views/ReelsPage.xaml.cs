@@ -195,7 +195,7 @@ public sealed partial class ReelsPage : Page, INativePage
                 _current.MediaView.TogglePlaying();
                 break;
             case VirtualKey.M:
-                _current.MediaView.ToggleSound();
+                SoundControl.Toggle();
                 break;
             case VirtualKey.L when _current.Post is not null:
                 _current.ToggleLike();

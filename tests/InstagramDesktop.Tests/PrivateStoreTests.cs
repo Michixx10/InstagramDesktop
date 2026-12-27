@@ -4,7 +4,7 @@ using InstagramDesktop.Infrastructure.Settings;
 
 namespace InstagramDesktop.Tests;
 
-public sealed class VisitStoreTests : IDisposable
+public sealed class PrivateStoreTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
 
@@ -16,7 +16,7 @@ public sealed class VisitStoreTests : IDisposable
         var post = new FeedPost("1", "abc", "friend", new Uri("https://example.com/a.jpg"), true, "", "A caption", DateTimeOffset.UnixEpoch, 12, 3,
             [new PostMedia(new Uri("https://example.com/b.jpg"), new Uri("https://example.com/b.mp4"), 1.25, "")], IsLiked: true) { AuthorId = "9", Sound = "Song", IsFollowingAuthor = false };
         var thread = new ChatThread("5", "6", "7", "8", "A friend", [], [new Person("9", "friend", "", null, false)], false, false, true, "secret words", DateTimeOffset.UnixEpoch, null, []) { CallId = "4" };
-        var store = new VisitStore(FilePath);
+        var store = new PrivateStore<LastVisit>(FilePath);
         store.Save(new LastVisit(DateTimeOffset.UnixEpoch, "me", null, [post], [new StoryAuthor("friend", null, true) { Id = "9" }], [thread]));
 
         var visit = store.Load()!;
@@ -31,11 +31,19 @@ public sealed class VisitStoreTests : IDisposable
     }
 
     [Fact]
+    public void KeepsPinnedPeopleInTheirOrder()
+    {
+        Recipient[] pins = [new("9", "", "A friend", "friend", new Uri("https://example.com/a.jpg")), new("", "5", "A group", "3 people", null)];
+        new PrivateStore<Recipient[]>(FilePath).Save(pins);
+        Assert.Equal(pins, new PrivateStore<Recipient[]>(FilePath).Load());
+    }
+
+    [Fact]
     public void IgnoresAFileItCannotRead()
     {
         Directory.CreateDirectory(_folder);
         File.WriteAllText(FilePath, "not encrypted");
-        Assert.Null(new VisitStore(FilePath).Load());
+        Assert.Null(new PrivateStore<LastVisit>(FilePath).Load());
     }
 
     public void Dispose()

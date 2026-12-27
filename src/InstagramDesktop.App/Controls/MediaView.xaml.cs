@@ -24,11 +24,10 @@ public sealed partial class MediaView : UserControl
     private const double TallestRatio = 1.25;
     private const int MostDots = 10;
 
-    // Sound is one choice for the whole feed, and only one video plays at a time.
-    public static bool IsSoundOff { get; set; } = true;
+    // Only one video plays at a time.
     private static MediaView? s_playing;
 
-    // The same goes for how fast videos play. It is 1 again after the app starts.
+    // How fast videos play is one choice for the whole feed. It is 1 again after the app starts.
     private static readonly double[] Speeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
     private static double s_speed = 1;
     private const double HeldSpeed = 2;
@@ -81,10 +80,15 @@ public sealed partial class MediaView : UserControl
     /// <summary>Takes all the space there is and shows the whole picture, instead of taking the shape of the first one.</summary>
     public bool IsWhole { get; set; }
 
-    /// <summary>Whether white words stand on the lower part.</summary>
-    public bool IsShaded
+    /// <summary>White words on the lower part. They are under the buttons, so the volume slider can come out over them.</summary>
+    public UIElement? Overlay
     {
-        set => Shade.Visibility = Views.Show.When(value);
+        get => Words.Child;
+        set
+        {
+            Words.Child = value;
+            Shade.Visibility = Views.Show.When(value is not null);
+        }
     }
 
     private Stretch Fit => IsWhole ? Stretch.Uniform : Stretch.UniformToFill;
@@ -114,13 +118,6 @@ public sealed partial class MediaView : UserControl
             _player.Play();
             Motion.FadeTo(PausedMark, 0);
         }
-    }
-
-    public void ToggleSound()
-    {
-        IsSoundOff = !IsSoundOff;
-        _player?.IsMuted = IsSoundOff;
-        ShowMuted();
     }
 
     /// <summary>Stops the video that plays right now, wherever it is.</summary>
@@ -205,11 +202,10 @@ public sealed partial class MediaView : UserControl
 
         var isVideo = _media[index].Video is not null;
         IsTabStop = isVideo;
-        MuteButton.Visibility = isVideo ? Visibility.Visible : Visibility.Collapsed;
+        Sound.Visibility = isVideo ? Visibility.Visible : Visibility.Collapsed;
         MiniButton.Visibility = isVideo && _post is not null ? Visibility.Visible : Visibility.Collapsed;
         ZoomButton.Visibility = !isVideo && _post is not null ? Visibility.Visible : Visibility.Collapsed;
-        SpeedButton.Visibility = MuteButton.Visibility;
-        ShowMuted();
+        SpeedButton.Visibility = Sound.Visibility;
         ShowSpeed();
         var position = _media.Count > 1 ? $"{index + 1} of {_media.Count}. " : "";
         AutomationProperties.SetName(this, position + (isVideo ? "Video. " : "Photo. ") + _media[index].Description);
@@ -272,11 +268,9 @@ public sealed partial class MediaView : UserControl
 
     private void StartPlayer()
     {
-        // It may have been prepared before the user turned the sound on or off, or chose another speed.
-        ShowMuted();
+        // It may have been prepared before the user chose another speed.
         ShowSpeed();
-        _player!.IsMuted = IsSoundOff;
-        _player.Play();
+        _player!.Play();
     }
 
     private void CreateWhenLoaded(LoadingVideo video)
@@ -317,7 +311,7 @@ public sealed partial class MediaView : UserControl
 
     private void CreatePlayer(MediaSource source)
     {
-        var player = new MediaPlayer { IsLoopingEnabled = true, IsMuted = IsSoundOff, Source = source };
+        var player = new MediaPlayer { IsLoopingEnabled = true, Source = source };
 
         // Otherwise the feed would take over the media keys from a music player.
         player.CommandManager.IsEnabled = false;
@@ -333,7 +327,7 @@ public sealed partial class MediaView : UserControl
         var slide = (Grid)Track.Children[_index];
         slide.Children.Add(screen);
         _ = Motion.MeltIntoVideoAsync((Image)slide.Children[0], screen, player);
-        _player = player;
+        _player = Sound.Player = player;
         _screen = screen;
     }
 
@@ -357,7 +351,7 @@ public sealed partial class MediaView : UserControl
         var player = _player;
         (_screen?.Parent as Grid)?.Children.Remove(_screen);
         _screen?.SetMediaPlayer(null);
-        _player = null;
+        _player = Sound.Player = null;
         _screen = null;
         if (s_playing == this)
         {
@@ -365,12 +359,6 @@ public sealed partial class MediaView : UserControl
         }
 
         return player;
-    }
-
-    private void ShowMuted()
-    {
-        MuteIcon.Glyph = IsSoundOff ? "\uE74F" : "\uE767";
-        AutomationProperties.SetName(MuteButton, IsSoundOff ? "Turn sound on" : "Turn sound off");
     }
 
     private void ShowSpeed()
@@ -520,8 +508,6 @@ public sealed partial class MediaView : UserControl
     private void OnPreviousClick(object sender, RoutedEventArgs e) => GoTo(_index - 1);
 
     private void OnNextClick(object sender, RoutedEventArgs e) => GoTo(_index + 1);
-
-    private void OnMuteClick(object sender, RoutedEventArgs e) => ToggleSound();
 
     private async void OnMiniClick(object sender, RoutedEventArgs e)
     {

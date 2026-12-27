@@ -2,37 +2,37 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
-using InstagramDesktop.Core.Models;
 
 namespace InstagramDesktop.Infrastructure.Settings;
 
-/// <summary>Keeps the last visit in a file that only this Windows user can read. It holds messages, so it is never written as plain text.</summary>
-public sealed class VisitStore(string path)
+/// <summary>Keeps something private, such as messages or names, in a file that only this Windows user can read. It is never written as plain text.</summary>
+public sealed class PrivateStore<T>(string path)
+    where T : class
 {
-    /// <summary>The last visit, or null if there is none that can be read.</summary>
-    public LastVisit? Load()
+    /// <summary>What was saved last, or null if there is nothing that can be read.</summary>
+    public T? Load()
     {
         try
         {
-            return File.Exists(path) ? JsonSerializer.Deserialize<LastVisit>(Crypt(File.ReadAllBytes(path), CryptUnprotectData)) : null;
+            return File.Exists(path) ? JsonSerializer.Deserialize<T>(Dpapi.Unprotect(File.ReadAllBytes(path))) : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or JsonException)
         {
-            Trace.TraceWarning($"The last visit could not be read: {ex.GetType().Name}");
+            Trace.TraceWarning($"{Path.GetFileName(path)} could not be read: {ex.GetType().Name}");
             return null;
         }
     }
 
-    public void Save(LastVisit visit)
+    public void Save(T content)
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllBytes(path, Crypt(JsonSerializer.SerializeToUtf8Bytes(visit), CryptProtectData));
+            File.WriteAllBytes(path, Dpapi.Protect(JsonSerializer.SerializeToUtf8Bytes(content)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
         {
-            Trace.TraceWarning($"The last visit could not be kept: {ex.GetType().Name}");
+            Trace.TraceWarning($"{Path.GetFileName(path)} could not be kept: {ex.GetType().Name}");
         }
     }
 
@@ -44,9 +44,18 @@ public sealed class VisitStore(string path)
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Trace.TraceError($"The last visit could not be deleted: {ex.GetType().Name}");
+            Trace.TraceError($"{Path.GetFileName(path)} could not be deleted: {ex.GetType().Name}");
         }
     }
+}
+
+/// <summary>Encryption by Windows (DPAPI) that only this user can undo. It is apart because a generic class can't call Windows functions.</summary>
+file static class Dpapi
+{
+    public static byte[] Protect(byte[] data) => Crypt(data, CryptProtectData);
+
+    /// <exception cref="CryptographicException">This user did not encrypt it, or it is damaged.</exception>
+    public static byte[] Unprotect(byte[] data) => Crypt(data, CryptUnprotectData);
 
     private static byte[] Crypt(byte[] data, CryptFunction function)
     {

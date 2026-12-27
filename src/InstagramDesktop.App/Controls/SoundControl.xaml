@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.SoundControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
+    DoubleTapped="OnDoubleTapped"
+    FontSize="14"
+    GotFocus="OnGotFocus"
+    LostFocus="OnLostFocus"
+    PointerCanceled="OnPointerExited"
+    PointerEntered="OnPointerEntered"
+    PointerExited="OnPointerExited"
+    PointerPressed="OnPointerPressed"
+    TabFocusNavigation="Local"
+    Tapped="OnTapped">
+    <Grid>
+        <!-- It lies behind the button and reaches out to the left of it, without taking any space there. -->
+        <Border
+            x:Name="Pill"
+            Width="156"
+            Height="32"
+            Margin="-124,0,0,0"
+            Padding="14,0,40,0"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            Background="{ThemeResource IgSolidOverlayBrush}"
+            CornerRadius="16"
+            IsHitTestVisible="False"
+            Opacity="0"
+            RequestedTheme="Dark">
+            <!-- A click must not take the arrow keys away from the reels. -->
+            <Slider
+                x:Name="Level"
+                VerticalAlignment="Center"
+                AllowFocusOnInteraction="False"
+                AutomationProperties.Name="Volume"
+                IsThumbToolTipEnabled="False"
+                TabIndex="1"
+                ValueChanged="OnLevelChanged">
+                <Slider.Resources>
+                    <StaticResource x:Key="SliderTrackValueFill" ResourceKey="IgOverlayTextBrush" />
+                    <StaticResource x:Key="SliderTrackValueFillPointerOver" ResourceKey="IgOverlayTextBrush" />
+                    <StaticResource x:Key="SliderTrackValueFillPressed" ResourceKey="IgOverlayTextBrush" />
+                    <StaticResource x:Key="SliderThumbBackground" ResourceKey="IgOverlayTextBrush" />
+                    <StaticResource x:Key="SliderThumbBackgroundPointerOver" ResourceKey="IgOverlayTextBrush" />
+                    <StaticResource x:Key="SliderThumbBackgroundPressed" ResourceKey="IgOverlayTextBrush" />
+                </Slider.Resources>
+            </Slider>
+        </Border>
+        <Button
+            x:Name="OnOff"
+            Click="{x:Bind controls:SoundControl.Toggle}"
+            Style="{x:Bind ButtonStyle}"
+            TabIndex="0">
+            <FontIcon x:Name="Icon" FontSize="{x:Bind FontSize}" Glyph="&#xE74F;" />
+        </Button>
+    </Grid>
+</UserControl>

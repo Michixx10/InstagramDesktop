@@ -274,14 +274,14 @@ public sealed partial class StoryViewer : UserControl
             StartVideo(story, video);
         }
 
-        SoundButton.Visibility = Show.WhenSet(story.Media.Video);
+        SoundBar.Visibility = Show.WhenSet(story.Media.Video);
         _ = _stories.MarkSeenAsync(reel, story);
     }
 
     private void StartVideo(Story story, Uri address)
     {
         MiniPlayer.Pause();
-        var player = _player = new MediaPlayer { IsMuted = MediaView.IsSoundOff, Source = MediaSource.CreateFromUri(address) };
+        var player = _player = SoundBar.Player = new MediaPlayer { Source = MediaSource.CreateFromUri(address) };
 
         // Otherwise a story would take over the media keys from a music player.
         player.CommandManager.IsEnabled = false;
@@ -308,7 +308,6 @@ public sealed partial class StoryViewer : UserControl
             }
         });
         _ = Motion.MeltIntoVideoAsync(Still, Screen, player);
-        ShowSound();
     }
 
     private void Begin()
@@ -333,6 +332,7 @@ public sealed partial class StoryViewer : UserControl
         }
 
         Screen.SetMediaPlayer(null);
+        SoundBar.Player = null;
         var source = _player.Source as IDisposable;
         _player.Dispose();
         source?.Dispose();
@@ -517,19 +517,6 @@ public sealed partial class StoryViewer : UserControl
         AutomationProperties.SetName(LikeButton, isLiked ? "Unlike story" : "Like story");
     }
 
-    private void ShowSound()
-    {
-        SoundIcon.Glyph = MediaView.IsSoundOff ? "\uE74F" : "\uE767";
-        AutomationProperties.SetName(SoundButton, MediaView.IsSoundOff ? "Turn sound on" : "Turn sound off");
-    }
-
-    private void ToggleSound()
-    {
-        MediaView.IsSoundOff = !MediaView.IsSoundOff;
-        _player?.IsMuted = MediaView.IsSoundOff;
-        ShowSound();
-    }
-
     private void Leave(string path)
     {
         Close();
@@ -611,7 +598,7 @@ public sealed partial class StoryViewer : UserControl
                 UpdatePlaying();
                 break;
             case VirtualKey.M:
-                ToggleSound();
+                SoundControl.Toggle();
                 break;
             case VirtualKey.L when Answer.Visibility == Visibility.Visible:
                 _actions.ToggleLike(Current!);
@@ -666,8 +653,6 @@ public sealed partial class StoryViewer : UserControl
     private void OnViewersClick(object sender, RoutedEventArgs e) => Side.Open("Seen by", new PeopleBody(_stories.ViewersOf(Current!)));
 
     private void OnAuthorClick(object sender, RoutedEventArgs e) => Leave($"/{_reel!.Username}/");
-
-    private void OnSoundClick(object sender, RoutedEventArgs e) => ToggleSound();
 
     private void OnPauseClick(object sender, RoutedEventArgs e)
     {

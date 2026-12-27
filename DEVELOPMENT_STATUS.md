@@ -1,10 +1,10 @@
 # Development status
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.4.3 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.5.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -22,6 +22,8 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | Number of unread chats on the app's icon in the taskbar | Native |
 | Looking closely at photos of posts and chats: up to 8 times larger | Native |
 | Translating captions and comments, by Instagram | Native |
+| How loud videos are: one slider for the feed, reels, stories and the mini player | Native. Voice messages, videos that are still being shared and pages of the website keep the volume of Windows |
+| Pinning people and groups, so they are at the top when something is sent | Native, in an encrypted file on this PC. Instagram does not know about it |
 | Playback speed of reels and videos, 0.5 to 2 times, and 2 times while the left or right side is held | Native. The small window keeps the speed, but has no button for it |
 | GIFs in comments | Native. A photo in a comment is only mentioned, see below |
 | Icon by the clock, starting with Windows, answering a message in its Windows notification | Native |
@@ -124,6 +126,19 @@ Sending was pretended for these, because they reach people or can't be undone:
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
 
+## Checked for version 1.5.0
+
+- The volume slider with a real mouse in Reels: it comes out, stays while it is dragged, even with the pointer above it, and goes away after. The video plays on. Pulling it to 0 turns the sound off, and turning it on again brings the level back
+- One level for all videos: Reels, the mini player and a public highlight
+- The words on a reel used to catch the mouse where the slider comes out, so they are now under the buttons of the video
+- Pinning, unpinning, searching and picking in the Send panel. Pinned people come first, the list does not scroll away, and whoever was picked stays picked. Nothing was sent
+- Pins are still there after a restart. For each pinned person who is not among the suggested ones, Instagram is asked at most once a day
+- With the keyboard, Tab goes from a person to their pin
+- Starting before the internet is there, as happens when the app starts with Windows. The hidden page of Instagram failed once and was never loaded again, so Home and Messages kept showing the last visit. Now it is tried every 5 seconds, a notice says that the pages can be out of date, and everything that waits goes on by itself. A test copy that was without a connection for more than 2 minutes had new posts, stories and messages about 7 seconds after it came back
+- Losing the connection while a page of the website opens, and getting it back
+- A picture that could not be loaded is asked for again, up to five times. Before, it stayed empty for good
+- The last visit is saved every 5 minutes, not only when the window closes, because Windows ends the app without a word when the PC restarts
+
 ## Checked for version 1.4.3
 
 - A video no longer turns black for 50 to 90 ms before it starts. It was shown when its file had opened, before it had a picture. Now the still picture melts into the video's own first picture. Measured in the window: 9 starts on Home, 3 reels and 3 videos in a public highlight, none with a black moment
@@ -142,6 +157,10 @@ Sending was pretended for these, because they reach people or can't be undone:
 
 ## Not checked
 
+- The volume slider with a finger, and with a real mouse in stories and the mini player
+- Pinning a group. It was only tried with an invented one
+- That logging out deletes the pinned people. The deletion itself has a test
+- A real loss of the internet for the whole PC. The connection was only cut inside the test copy
 - Holding the side of a video with a finger or pen
 - Zooming with a real mouse wheel, dragging a photo with a real mouse, and pinching. The function behind the wheel was checked
 - Saving a real video from a chat, and all photos of a message with several
@@ -168,12 +187,12 @@ Sending was pretended for these, because they reach people or can't be undone:
 - Jumping to a post from code many times a second (`ScrollIntoView`) can close the app inside WinUI. Home never does this; a chat does it once per new message.
 - The setup file is not signed, so Windows may warn about it on another PC.
 - The Python service only answers its health check and a list of features. Nothing in the app depends on it.
-- SQLite is not used. Settings are a small file, the last visit is one encrypted file, and the login stays in WebView2's protected profile.
+- SQLite is not used. Settings are a small file, the last visit and the pinned people are two encrypted files, and the login stays in WebView2's protected profile.
 - Likes, comments and followers can be told up to 5 minutes late, because the website only counts them when it is asked. At most 3 are told at a time.
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - After the first message, the app looks for more every 20 seconds for 10 minutes, because Instagram only counts conversations.
 
-205 automated tests pass (193 xUnit, 12 pytest).
+206 automated tests pass (194 xUnit, 12 pytest).
 
 ## Integration limits
 

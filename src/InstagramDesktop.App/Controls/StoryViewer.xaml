@@ -75,9 +75,7 @@
                             </Grid>
                         </Button>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                            <Button x:Name="SoundButton" Padding="6" Click="OnSoundClick" Style="{StaticResource PlainButtonStyle}">
-                                <FontIcon x:Name="SoundIcon" FontSize="16" Glyph="&#xE74F;" />
-                            </Button>
+                            <controls:SoundControl x:Name="SoundBar" ButtonStyle="{StaticResource IconButtonStyle}" FontSize="16" />
                             <Button x:Name="PauseButton" Padding="6" Click="OnPauseClick" Style="{StaticResource PlainButtonStyle}">
                                 <FontIcon x:Name="PauseIcon" FontSize="16" Glyph="&#xE769;" />
                             </Button>

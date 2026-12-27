@@ -12,8 +12,9 @@ public sealed class SettingsStoreTests : IDisposable
     [Fact]
     public void Saved_settings_are_loaded_again()
     {
-        new SettingsStore(FilePath).Save(new AppSettings(AppTheme.Dark));
-        Assert.Equal(AppTheme.Dark, new SettingsStore(FilePath).Load().Theme);
+        var settings = new AppSettings(AppTheme.Dark) { Volume = 0.35 };
+        new SettingsStore(FilePath).Save(settings);
+        Assert.Equal(settings, new SettingsStore(FilePath).Load());
     }
 
     [Theory]

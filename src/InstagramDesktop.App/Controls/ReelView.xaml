@@ -18,7 +18,54 @@
                 Background="Black"
                 CornerRadius="12"
                 RequestedTheme="Dark">
-                <controls:MediaView x:Name="Media" DoubleTapped="OnMediaDoubleTapped" IsShaded="True" IsWhole="True" />
+                <controls:MediaView x:Name="Media" DoubleTapped="OnMediaDoubleTapped" IsWhole="True">
+                    <controls:MediaView.Overlay>
+                        <!-- The round buttons of the video stand to the right of this. -->
+                        <StackPanel Margin="16,16,60,16" VerticalAlignment="Bottom" Spacing="8">
+                            <controls:FriendBubbles x:Name="Friends" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button x:Name="AuthorButton" Click="OnAuthorClick" Style="{StaticResource PlainButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
+                                            <Image x:Name="Avatar" Stretch="UniformToFill" />
+                                        </Grid>
+                                        <TextBlock
+                                            x:Name="Username"
+                                            MaxWidth="160"
+                                            VerticalAlignment="Center"
+                                            FontWeight="SemiBold"
+                                            Foreground="White"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <controls:VerifiedMark x:Name="Verified" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <controls:FollowButton x:Name="Follow" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Button x:Name="CaptionButton" Click="OnCaptionClick" Style="{StaticResource PlainButtonStyle}">
+                                <TextBlock
+                                    x:Name="Caption"
+                                    Foreground="White"
+                                    MaxLines="1"
+                                    TextAlignment="DetectFromContent"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="Wrap" />
+                            </Button>
+                            <controls:TranslateButton
+                                x:Name="Translate"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="White"
+                                IsCaption="True"
+                                Style="{StaticResource PlainButtonStyle}"
+                                Toggled="OnTranslationToggled" />
+                            <TextBlock
+                                x:Name="Sound"
+                                FontSize="12"
+                                Foreground="White"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </controls:MediaView.Overlay>
+                </controls:MediaView>
                 <FontIcon
                     x:Name="Burst"
                     HorizontalAlignment="Center"
@@ -29,50 +76,6 @@
                     Glyph="&#xEB52;"
                     IsHitTestVisible="False"
                     Opacity="0" />
-                <!-- The round buttons of the video stand to the right of this. -->
-                <StackPanel Margin="16,16,60,16" VerticalAlignment="Bottom" Spacing="8">
-                    <controls:FriendBubbles x:Name="Friends" />
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button x:Name="AuthorButton" Click="OnAuthorClick" Style="{StaticResource PlainButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
-                                    <Image x:Name="Avatar" Stretch="UniformToFill" />
-                                </Grid>
-                                <TextBlock
-                                    x:Name="Username"
-                                    MaxWidth="160"
-                                    VerticalAlignment="Center"
-                                    FontWeight="SemiBold"
-                                    Foreground="White"
-                                    TextTrimming="CharacterEllipsis" />
-                                <controls:VerifiedMark x:Name="Verified" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <controls:FollowButton x:Name="Follow" VerticalAlignment="Center" />
-                    </StackPanel>
-                    <Button x:Name="CaptionButton" Click="OnCaptionClick" Style="{StaticResource PlainButtonStyle}">
-                        <TextBlock
-                            x:Name="Caption"
-                            Foreground="White"
-                            MaxLines="1"
-                            TextAlignment="DetectFromContent"
-                            TextTrimming="CharacterEllipsis"
-                            TextWrapping="Wrap" />
-                    </Button>
-                    <controls:TranslateButton
-                        x:Name="Translate"
-                        FontSize="12"
-                        FontWeight="SemiBold"
-                        Foreground="White"
-                        IsCaption="True"
-                        Style="{StaticResource PlainButtonStyle}"
-                        Toggled="OnTranslationToggled" />
-                    <TextBlock
-                        x:Name="Sound"
-                        FontSize="12"
-                        Foreground="White"
-                        TextTrimming="CharacterEllipsis" />
-                </StackPanel>
             </Grid>
             <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Spacing="12">
                 <controls:PostBar x:Name="Bar" IsVertical="True" />

@@ -21,6 +21,8 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
 {
     private static readonly string[] WebFeatures = ["home_feed", "stories", "interactions", "profiles", "explore", "search", "reels", "messages", "notes", "calls", "notifications", "uploads", "live"];
 
+    private static readonly TimeSpan BetweenTries = TimeSpan.FromSeconds(5);
+
     private readonly DispatcherTimer _badgeTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private CoreWebView2? _web;
 
@@ -28,8 +30,12 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
     private readonly TaskCompletionSource<string?> _firstPage = new();
     private bool _isFirstPageTaken;
 
-    // The first page is there, or never will be. Pages from the last visit can ask for something before that.
-    private readonly TaskCompletionSource _ready = new();
+    // A page is there, or never will be. Pages from the last visit can ask for something before that, and without a connection it starts again.
+    private TaskCompletionSource _ready = new();
+
+    // The page that is loading or was loaded last, and whether there is only an empty page instead of it.
+    private ulong _navigation;
+    private bool _isErrorPage;
 
     /// <summary>Grows whenever the app opens a page, so a waiting task can tell that the user moved on.</summary>
     public int OpenCount { get; private set; }
@@ -51,6 +57,10 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
     /// <summary>Why the page could not be shown, otherwise empty.</summary>
     [ObservableProperty]
     public partial string LoadError { get; private set; } = "";
+
+    /// <summary>Whether Instagram could not be reached. The app goes on trying.</summary>
+    [ObservableProperty]
+    public partial bool IsOffline { get; private set; }
 
     [ObservableProperty]
     public partial int UnreadMessages { get; private set; }
@@ -117,8 +127,16 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
         _web.Settings.AreDevToolsEnabled = false;
 #endif
         _web.NavigationStarting += OnNavigationStarting;
+        _web.ContentLoading += (_, args) => _isErrorPage = args.IsErrorPage;
         _web.DOMContentLoaded += async (_, _) =>
         {
+            if (_isErrorPage)
+            {
+                return;
+            }
+
+            IsOffline = false;
+            LoadError = "";
             IsLoading = false;
             _ready.TrySetResult();
             await ReadFirstPageAsync();
@@ -206,6 +224,9 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
         return false;
     }
 
+    /// <summary>Waits until a page of Instagram is there, however long the connection takes.</summary>
+    public Task WaitForPageAsync() => _ready.Task;
+
     /// <summary>Runs a script that ends with a promise in the page, and returns the text it promises.</summary>
     /// <exception cref="InstagramException">The page is not there, or changed before the script was done.</exception>
     public async Task<string> EvaluateAsync(string script, TimeSpan? patience = null) =>
@@ -285,6 +306,7 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
     public void Retry()
     {
         LoadError = "";
+        IsLoading = true;
         _web?.Reload();
     }
 
@@ -399,8 +421,15 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
         var target = InstagramSite.Classify(args.Uri);
         if (target == LinkTarget.InApp)
         {
-            LoadError = "";
-            IsLoading = true;
+            _navigation = args.NavigationId;
+
+            // While the app tries again by itself, the reason stays on screen.
+            if (!IsOffline)
+            {
+                LoadError = "";
+                IsLoading = true;
+            }
+
             return;
         }
 
@@ -414,16 +443,47 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
     private async void OnNavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
     {
         IsLoading = false;
-        _ready.TrySetResult();
-
-        // With an HTTP status, Instagram answered and its own page explains the problem.
-        if (!args.IsSuccess && args.HttpStatusCode == 0 && args.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
+        if (args.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
         {
-            Trace.TraceWarning($"Instagram could not be loaded: {args.WebErrorStatus}");
-            LoadError = "Instagram can't be reached. Check your internet connection and try again.";
+            // With an HTTP status, Instagram answered and its own page explains the problem.
+            var isOffline = !args.IsSuccess && args.HttpStatusCode == 0;
+            if (isOffline && !IsOffline)
+            {
+                Trace.TraceWarning($"Instagram could not be loaded: {args.WebErrorStatus}");
+            }
+
+            IsOffline = isOffline;
         }
 
+        if (!IsOffline)
+        {
+            _ready.TrySetResult();
+            await UpdateStateAsync();
+            return;
+        }
+
+        if (_ready.Task.IsCompleted)
+        {
+            _ready = new();
+        }
+
+        LoadError = "Instagram can't be reached. Check your internet connection.";
         await UpdateStateAsync();
+        await Task.Delay(BetweenTries);
+
+        // Another page may be on its way by now.
+        if (args.NavigationId == _navigation)
+        {
+            try
+            {
+                _web?.Reload();
+            }
+            catch (Exception ex) when (ex is COMException or InvalidOperationException)
+            {
+                // The app is closing, or the page's process has just ended.
+                Trace.TraceWarning($"Instagram's page could not be loaded again: {ex.HResult:X}");
+            }
+        }
     }
 
     private async void OnNewWindowRequested(CoreWebView2 sender, CoreWebView2NewWindowRequestedEventArgs args)
