@@ -140,7 +140,7 @@ Sending was pretended for these, because they reach people or can't be undone:
 - What is new, "Later", the progress in the sidebar and in Settings, and starting the setup. A harmless program stood in for the setup
 - A setup file that is damaged, too short or too long is deleted and never started
 - The entry in the sidebar in a wide and a narrow window, and pressed the way a screen reader does it
-- That the steps for GitHub find the changes of a version in the changelog
+- GitHub built and published 1.7.0 by itself in 5 minutes. A test copy that called itself 1.6.0 found that release, downloaded it and installed it over the real 1.6.0. The app opened again, still logged in
 
 ## Checked for version 1.6.0
 
