@@ -6,11 +6,13 @@ using InstagramDesktop.Infrastructure.Settings;
 
 namespace InstagramDesktop.App.ViewModels;
 
-public sealed class SettingsViewModel(ThemeService themes, IntegrationStatusViewModel integration, SettingsStore store, Background background) : ObservableObject
+public sealed class SettingsViewModel(ThemeService themes, IntegrationStatusViewModel integration, SettingsStore store, Background background, Updater updater) : ObservableObject
 {
     public IntegrationStatusViewModel Integration { get; } = integration;
 
-    public string Version { get; } = $"Version {typeof(App).Assembly.GetName().Version!.ToString(3)}";
+    public Updater Updater { get; } = updater;
+
+    public string Version { get; } = $"Version {Updater.Current.ToString(3)}";
 
     /// <summary>Whether Windows says when someone has written.</summary>
     public bool ShowsMessages

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0
+
+### Added
+
+- **Updates.** The app looks for a new version on GitHub when it starts and every six hours. When there is one, "Update available" stands above Settings. It shows what is new, and one press downloads and installs it. The login and settings stay
+- "Look for a new version" in Settings, under About
+
 ## 1.6.0
 
 ### Added

@@ -13,6 +13,9 @@ public static class AppPaths
     /// <summary>Whom the user has pinned for sending. Windows encrypts it for this user.</summary>
     public static string Pinned { get; } = Path.Combine(Root, "pinned.bin");
 
+    /// <summary>The setup file of a newer version, while it is needed.</summary>
+    public static string Update { get; } = Path.Combine(Root, "update");
+
     public static string Logs { get; } = Path.Combine(Root, "logs");
 
     /// <summary>The browser profile that holds the Instagram session.</summary>

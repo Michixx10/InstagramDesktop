@@ -4,7 +4,7 @@ Last updated: 2026-12-27
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.6.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.7.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -33,6 +33,7 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | Windows notifications for likes, comments, mentions, tags and followers, each with its own switch | Native |
 | Saving photos and videos of posts, reels, stories, highlights and chats in `Downloads\Instagram` | Native |
 | Mini player: one video in a small window that stays on top | Native |
+| Saying that there is a new version, and installing it | Native, from the releases on GitHub |
 | The last posts, stories and chats at once when the app starts | Native, from an encrypted file |
 | Explore, Search, hashtags, places, Notifications, follow requests | Native |
 | Profiles with all tabs, editing the picture and bio, collections, close friends, favorites, mute, restrict, block | Native |
@@ -133,6 +134,14 @@ Sending was pretended for these, because they reach people or can't be undone:
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
 
+## Checked for version 1.7.0
+
+- Asking the real GitHub while there was no release, and a pretended one with an older version, a newer one and no connection
+- What is new, "Later", the progress in the sidebar and in Settings, and starting the setup. A harmless program stood in for the setup
+- A setup file that is damaged, too short or too long is deleted and never started
+- The entry in the sidebar in a wide and a narrow window, and pressed the way a screen reader does it
+- That the steps for GitHub find the changes of a version in the changelog
+
 ## Checked for version 1.6.0
 
 - Stickers: the recent and own ones, GIPHY and all packs, "See more", jumping to a pack, and a search with and without results. Opening, scrolling through and closing it three times gives the memory back
@@ -221,7 +230,7 @@ Sending was pretended for these, because they reach people or can't be undone:
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - After the first message, the app looks for more every 20 seconds for 10 minutes, because Instagram only counts conversations.
 
-223 automated tests pass (211 xUnit, 12 pytest).
+232 automated tests pass (220 xUnit, 12 pytest).
 
 ## Integration limits
 

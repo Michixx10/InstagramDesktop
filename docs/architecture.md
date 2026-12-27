@@ -107,6 +107,16 @@ Instagram's posts are added below the kept ones, never above, so nothing moves w
 
 Without a connection, `WebSession` loads the page again every 5 seconds and `IsOffline` shows a notice on the native pages. `Show.Picture` asks again for a picture that failed.
 
+## Updates
+
+A new version is a release on GitHub, so no server is needed. Pushing a tag such as `v1.7.0` starts `.github/workflows/release.yml`. GitHub then runs the tests, makes the setup file and publishes it with the part of `CHANGELOG.md` about that version. The tag has to match `Directory.Build.props`.
+
+`Releases` asks GitHub for the newest release and downloads its setup file. It only takes a file from this project's own releases, and only keeps it if the SHA-256 checksum that GitHub gives for it is right. `Updater` asks 30 seconds after the start and every six hours, and starts the setup when the user wants that. The setup closes the app, replaces it and opens it again.
+
+- The setup starts from the folder it was downloaded to. A program that runs from the folder of the app would keep Windows from replacing that
+- The checksum finds a damaged download. It does not help against someone who can publish releases, so the GitHub account needs two-factor login
+- A Debug build never looks by itself
+
 ## Starting the Python service
 
 1. The app starts `python -m app.main` and writes a random 256-bit token to its stdin. A command line would be readable by other programs.

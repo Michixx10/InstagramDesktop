@@ -57,7 +57,7 @@ public sealed partial class MainWindow : Window
     private bool _isUnseen;
     private bool _isQuitting;
 
-    public MainWindow(ThemeService themes, WebSession session, HomeFeed feed, Profiles profiles, PostActions actions, InstagramLists lists, InboxFeed inbox, Background background, Visits visits)
+    public MainWindow(ThemeService themes, WebSession session, HomeFeed feed, Profiles profiles, PostActions actions, InstagramLists lists, InboxFeed inbox, Background background, Visits visits, Updater updater)
     {
         _visits = visits;
         visits.Open();
@@ -80,6 +80,7 @@ public sealed partial class MainWindow : Window
             Navigation.MenuItems.Add(CreateItem(destination));
         }
 
+        Navigation.FooterMenuItems.Add(CreateUpdateItem(updater));
         Navigation.FooterMenuItems.Add(CreateItem(Destination.Settings));
         for (var i = 0; i < _items.Count; i++)
         {
@@ -459,6 +460,32 @@ public sealed partial class MainWindow : Window
         return item;
     }
 
+    /// <summary>Stands above Settings once there is a newer version.</summary>
+    private NavigationViewItem CreateUpdateItem(Updater updater)
+    {
+        var item = new NavigationViewItem
+        {
+            FontSize = 16,
+            Icon = new FontIcon { Glyph = "\uE896" },
+            InfoBadge = NewDot(),
+            SelectsOnInvoked = false,
+            Tag = updater,
+            Visibility = Visibility.Collapsed,
+        };
+        updater.PropertyChanged += (_, _) =>
+        {
+            item.Content = updater.IsInstalling ? updater.Status : "Update available";
+            if (updater.IsInstalling == item.InfoBadge is not null)
+            {
+                // The dot would cover the end of the progress.
+                item.InfoBadge = updater.IsInstalling ? null : NewDot();
+            }
+
+            item.Visibility = Show.When(updater.Available is not null);
+        };
+        return item;
+    }
+
     private async void OnNavigationLoaded(object sender, RoutedEventArgs e)
     {
         if (AppWindow.Presenter is OverlappedPresenter presenter)
@@ -614,6 +641,12 @@ public sealed partial class MainWindow : Window
 
     private void OnItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
+        if (args.InvokedItemContainer.Tag is Updater updater)
+        {
+            _ = UpdateDialog.OpenAsync(Root, updater);
+            return;
+        }
+
         var destination = (Destination)args.InvokedItemContainer.Tag;
         if (Session.State != SessionState.SignedIn || destination.WebTarget is null)
         {
@@ -642,6 +675,19 @@ public sealed partial class MainWindow : Window
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         var next = (NavigationViewItem)args.SelectedItem;
+        if (next == _current)
+        {
+            return;
+        }
+
+        if (next.Tag is Updater updater)
+        {
+            // Screen readers select an item instead of pressing it. This one is not a page, so the page stays.
+            Navigation.SelectedItem = _current;
+            _ = UpdateDialog.OpenAsync(Root, updater);
+            return;
+        }
+
         var destination = (Destination)next.Tag;
         if (_current is not null)
         {

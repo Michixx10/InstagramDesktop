@@ -1,5 +1,6 @@
 using InstagramDesktop.App.Controls;
 using InstagramDesktop.App.ViewModels;
+using InstagramDesktop.Infrastructure.Updates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -19,6 +20,22 @@ public sealed partial class SettingsPage : Page
     }
 
     private void OnReactionsResetClick(object sender, RoutedEventArgs e) => ViewModel.ResetReactions();
+
+    private string UpdateLabel(AppUpdate? update) => update is null ? "Look for a new version" : $"Update to {update.Version}…";
+
+    private bool CanUpdate(bool isInstalling) => !isInstalling;
+
+    private async void OnUpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.Updater.Available is null)
+        {
+            await ViewModel.Updater.CheckAsync();
+        }
+        else
+        {
+            await UpdateDialog.OpenAsync(this, ViewModel.Updater);
+        }
+    }
 
     private async void OnLogOutClick(object sender, RoutedEventArgs e)
     {

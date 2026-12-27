@@ -8,6 +8,7 @@ using InstagramDesktop.Infrastructure;
 using InstagramDesktop.Infrastructure.Integration;
 using InstagramDesktop.Infrastructure.Media;
 using InstagramDesktop.Infrastructure.Settings;
+using InstagramDesktop.Infrastructure.Updates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
@@ -48,6 +49,8 @@ public partial class App : Application
         .AddSingleton<MediaSaver>()
         // Only Instagram's own media servers were checked, so it follows them nowhere else. They need no login, and get none.
         .AddSingleton(new VideoLoader(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }))
+        .AddSingleton(new Releases(new SocketsHttpHandler { UseCookies = false }, AppPaths.Update))
+        .AddSingleton<Updater>()
         .AddSingleton<Publisher>()
         .AddSingleton<OwnContent>()
         .AddSingleton<ActivityFeed>()
@@ -90,6 +93,9 @@ public partial class App : Application
         // Nothing stops the service on exit: it shuts itself down when this process ends, even after a crash.
         _ = Task.Run(Services.GetRequiredService<IIntegrationService>().StartAsync);
         _ = Task.Run(FilePicker.DeleteFiles);
+#if !DEBUG
+        _ = Services.GetRequiredService<Updater>().WatchAsync();
+#endif
     }
 
     /// <summary>The setup closes the app like this, because closing the window may only hide it.</summary>

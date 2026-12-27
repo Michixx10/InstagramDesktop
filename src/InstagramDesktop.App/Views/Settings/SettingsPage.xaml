@@ -3,6 +3,7 @@
     x:Class="InstagramDesktop.App.Views.Settings.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:InstagramDesktop.App.Views"
     xmlns:vm="using:InstagramDesktop.App.ViewModels">
     <ScrollViewer>
         <!-- Directly inside the ScrollViewer, content with a MaxWidth ends up off centre. -->
@@ -140,6 +141,8 @@
                 <StackPanel Spacing="8">
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Text="About" />
                     <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.Version}" />
+                    <TextBlock AutomationProperties.LiveSetting="Polite" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.Updater.Status, Mode=OneWay}" Visibility="{x:Bind local:Show.WhenText(ViewModel.Updater.Status), Mode=OneWay}" />
+                    <Button Margin="0,4" Click="OnUpdateClick" Content="{x:Bind UpdateLabel(ViewModel.Updater.Available), Mode=OneWay}" IsEnabled="{x:Bind CanUpdate(ViewModel.Updater.IsInstalling), Mode=OneWay}" />
                     <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="An unofficial client for personal use. It is not made or endorsed by Instagram or Meta." />
                 </StackPanel>
             </StackPanel>

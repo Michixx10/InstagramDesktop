@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.6.0](https://img.shields.io/badge/version-1.6.0-4a5df9)
+![Version 1.7.0](https://img.shields.io/badge/version-1.7.0-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
@@ -111,9 +111,9 @@ Going live, answering polls and quizzes in stories, and showing photos in commen
 
 ## Install
 
-Make the setup file (see [below](#make-the-setup-file)) and run `dist\InstagramDesktop-Setup.exe`. It needs no administrator rights and nothing else on the PC, and puts the app in the Start menu. The file is not signed, so Windows may ask before it runs on another PC.
+Download `InstagramDesktop-Setup.exe` from the [newest release](https://github.com/Michixx10/InstagramDesktop/releases/latest) and run it, or [make it yourself](#make-the-setup-file). It needs no administrator rights and nothing else on the PC, and puts the app in the Start menu. The file is not signed, so Windows may ask before it runs on another PC.
 
-- **Update:** run a newer setup file. Your login and settings stay.
+- **Update:** the app says when there is a new version, and installs it with one press. Your login and settings stay.
 - **Remove:** use Installed apps in Windows Settings.
 - **Quit:** closing the window does not end the app, so messages and calls still reach you. Right-click its icon by the clock to quit. Settings can change that.
 - **Saved photos and videos** are in `Downloads\Instagram`.
@@ -136,7 +136,7 @@ Make the setup file (see [below](#make-the-setup-file)) and run `dist\InstagramD
 
 - The app never sees your password. You type it on Instagram's own page, and security checks stay there too.
 - The login stays in one browser profile on your PC, encrypted for your Windows user. It is never copied or logged.
-- There is no server in between. The app talks to Instagram, and gets GIPHY stickers from GIPHY itself, as the website does.
+- There is no server in between. The app talks to Instagram, and gets GIPHY stickers from GIPHY itself, as the website does. It asks GitHub whether there is a new version, and tells it nothing about you or your account.
 - What it keeps of your last visit and of the people you pinned is encrypted by Windows, and deleted when you log out.
 
 > [!IMPORTANT]
@@ -170,6 +170,18 @@ powershell -ExecutionPolicy Bypass -File scripts\package.ps1
 ```
 
 This needs about 1 GB of free space for a while.
+
+## Publish a version
+
+Change the version in `Directory.Build.props`, write what is new at the top of `CHANGELOG.md`, commit, and push a tag with the same number. GitHub then makes the setup file and publishes it, and the installed apps offer it.
+
+```powershell
+git tag v1.7.0
+```
+
+```powershell
+git push origin main v1.7.0
+```
 
 ## Test
 

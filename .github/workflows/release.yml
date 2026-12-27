@@ -1,0 +1,45 @@
+# Pushing a tag such as v1.7.0 builds the setup file and publishes it. The app finds new versions there.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Read what is new
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          if (([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version -ne $version) { throw "Directory.Build.props has another version than $version." }
+          $changes = [regex]::Match((Get-Content -Raw CHANGELOG.md), "(?ms)^## $([regex]::Escape($version))\s*?\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
+          if (-not $changes) { throw "CHANGELOG.md says nothing about $version." }
+          Set-Content -Path changes.md -Value $changes
+      - name: Test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m venv integration/instagram_service/.venv
+          ./scripts/setup.ps1
+          dotnet test tests/InstagramDesktop.Tests
+          Set-Location integration/instagram_service
+          ./.venv/Scripts/python.exe -m pytest -q
+      - name: Make the setup file
+        shell: powershell
+        run: ./scripts/package.ps1
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist/InstagramDesktop-Setup.exe --verify-tag --title "Instagram Desktop $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file changes.md
