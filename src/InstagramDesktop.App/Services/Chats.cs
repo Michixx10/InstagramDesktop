@@ -15,6 +15,14 @@ public sealed class Chats(InstagramApi api)
 
     private const string NoteMenu = Inbox + " IGDInboxTray.react PolarisInboxTrayItemPopover.react";
     private const string NoteMusic = Inbox + " PolarisInboxTrayComposer.react PolarisInboxTrayComposerMusicPopover.react";
+    private const string Tray = Inbox + " IGDComposerRichContentTray.react";
+    private const string TrayStickers = Tray + " IGDComposerRichContentStickersV2.react";
+    private const string TrayMusic = Tray + " IGDComposerRichContentMusic.react";
+
+    /// <summary>The lists of music that Instagram's website has, as it calls them.</summary>
+    public static readonly IReadOnlyList<(string Key, string Title)> SongLists = [("2282005535164995", "For you"), ("top_trends", "Trending"), ("bookmarked", "Saved")];
+
+    private const string MessageMusic = "IG_DIRECT_MUSIC_STICKER";
 
     private readonly string _browsing = Guid.NewGuid().ToString();
 
@@ -192,25 +200,72 @@ public sealed class Chats(InstagramApi api)
     /// <exception cref="InstagramException" />
     public async Task<IReadOnlyList<Gif>> FindGifsAsync(string words)
     {
-        var text = await api.QueryAsync("IGDComposerRichContentGifsV2Query", new { search_query = words }, partOf: Inbox + " IGDComposerRichContentTray.react IGDComposerRichContentGifsV2.react");
+        var text = await api.QueryAsync("IGDComposerRichContentGifsV2Query", new { search_query = words }, partOf: Tray + " IGDComposerRichContentGifsV2.react");
         return await Task.Run(() => ChatParser.ParseGifs(text));
     }
 
     /// <exception cref="InstagramException" />
-    public Task SendGifAsync(ChatThread thread, Gif gif) => api.SendAsync("IGDirectAnimatedMediaSendMutation", new
+    public Task SendGifAsync(ChatThread thread, Gif gif, string? answeredMessageId) => SendGiphyAsync(thread, gif.Id, isSticker: false, answeredMessageId);
+
+    /// <summary>The user's recent stickers, their own ones, GIPHY's popular ones and Instagram's packs, or what a search finds.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task<IReadOnlyList<StickerSection>> FindStickersAsync(string words)
     {
-        data = new { is_random = false, is_sticker = false, reply_to_message_id = (string?)null, sticker_id = gif.Id },
+        var all = api.QueryAsync("IGDComposerRichContentStickersV2Query", new { search_query = words }, partOf: TrayStickers);
+        if (words.Length > 0)
+        {
+            var found = await all;
+            return await Task.Run(() => ChatParser.ParseStickers(found));
+        }
+
+        // shortcut: only the first 20 of the user's own stickers, load further ones with IGDCutoutStickersV2RefetchQuery once someone has more.
+        var texts = await Task.WhenAll(
+            api.QueryAsync("IGDComposerRichContentStickersV2_recentStickersQuery", new { }, partOf: TrayStickers),
+            api.QueryAsync("IGDComposerRichContentStickersV2_cutoutStickersQuery", new { }, partOf: TrayStickers),
+            all);
+        return await Task.Run(() => texts.SelectMany(ChatParser.ParseStickers).ToArray());
+    }
+
+    /// <exception cref="InstagramException" />
+    public Task SendStickerAsync(ChatThread thread, Sticker sticker, string? answeredMessageId) => sticker.Kind switch
+    {
+        StickerKind.Giphy => SendGiphyAsync(thread, sticker.Id, isSticker: true, answeredMessageId),
+        StickerKind.Pack => api.SendAsync("IGDirectStoreStickerSendMutation", new
+        {
+            data = new { ig_thread_igid = thread.Id, offline_threading_id = InstagramApi.NewMessage, sticker_id = sticker.Id },
+            send_data = new { offline_threading_id = InstagramApi.NewMessage, reply_to_message_id = answeredMessageId, thread_id = thread.Id },
+        }, partOf: TrayStickers),
+        _ => api.SendAsync("IGDirectCutoutStickerShareMutation", new { data = new { sticker_id = sticker.Id }, send_data = ToThread(thread, answeredMessageId) }, partOf: TrayStickers),
+    };
+
+    /// <exception cref="InstagramException" />
+    public Task SendSongAsync(ChatThread thread, Song song) => api.SendAsync(
+        "IGDirectMusicStickerShareMutation", new { data = new { audio_asset_id = song.GroupId }, send_data = ToThread(thread, null) }, partOf: TrayMusic);
+
+    private static object ToThread(ChatThread thread, string? answeredMessageId) => new
+    {
+        forwarded_from_thread_id = (string?)null,
+        is_forwarded_from_own_message = (bool?)null,
+        offline_threading_id = InstagramApi.NewMessage,
+        recipient_users = (string?)null,
+        reply_to_message_id = answeredMessageId,
+        thread_id = thread.Id,
+    };
+
+    private Task SendGiphyAsync(ChatThread thread, string id, bool isSticker, string? answeredMessageId) => api.SendAsync("IGDirectAnimatedMediaSendMutation", new
+    {
+        data = new { is_random = false, is_sticker = isSticker, reply_to_message_id = answeredMessageId, sticker_id = id },
         send_data = new
         {
             forwarded_from_thread_id = (string?)null,
             is_forwarded_from_own_message = (bool?)null,
             offline_threading_id = InstagramApi.NewMessage,
             recipient_users = (string?)null,
-            reply_to_message_id = (string?)null,
-            send_attribution = (string?)null,
+            reply_to_message_id = answeredMessageId,
+            send_attribution = "thread_view",
             thread_id = thread.Id,
         },
-    });
+    }, partOf: Tray);
 
     /// <summary>Uploads a photo or video for a message. Nobody sees it before <see cref="SendFileAsync"/>.</summary>
     /// <returns>What Instagram calls the file.</returns>
@@ -242,15 +297,33 @@ public sealed class Chats(InstagramApi api)
         return await Task.Run(() => ChatParser.ParseNotes(text));
     }
 
-    /// <summary>Finds music for a note, or what is popular now for an empty search.</summary>
+    /// <summary>Finds music for a message or a note.</summary>
     /// <exception cref="InstagramException" />
-    public async Task<IReadOnlyList<Song>> FindSongsAsync(string words)
+    public async Task<Batch<Song>> FindSongsAsync(string words, bool isForNote)
     {
-        var text = words.Length > 0
-            ? await api.QueryAsync("PolarisNotesMusicSearchQuery", new { @params = new { browse_session_id = _browsing, product = "music_notes", q = words } }, partOf: NoteMusic)
-            : await api.QueryAsync("PolarisNotesMusicPlaylistQuery", new { @params = new { browse_session_id = _browsing, playlist_id = "top_trends", product = "IG_MUSIC_NOTES" } }, partOf: NoteMusic);
+        var product = isForNote ? "music_notes" : MessageMusic;
+        var text = await api.QueryAsync("PolarisNotesMusicSearchQuery", new { @params = new { browse_session_id = _browsing, product, q = words } }, partOf: NoteMusic);
         return await Task.Run(() => ChatParser.ParseSongs(text));
     }
+
+    /// <summary>One of Instagram's lists of music, page by page.</summary>
+    /// <param name="list">One of the keys of <see cref="SongLists"/>.</param>
+    /// <exception cref="InstagramException" />
+    public async Task<Batch<Song>> ReadSongsAsync(string list, bool isForNote, string? next)
+    {
+        var @params = new { browse_session_id = _browsing, playlist_id = list, product = isForNote ? "IG_MUSIC_NOTES" : MessageMusic };
+        var text = next is null
+            ? await api.QueryAsync("PolarisNotesMusicPlaylistQuery", new { @params }, partOf: NoteMusic)
+            : await api.QueryAsync("PolarisNotesMusicPlaylistPaginationQuery", new { count = 20, cursor = next, @params }, partOf: NoteMusic);
+        return await Task.Run(() => ChatParser.ParseSongs(text));
+    }
+
+    /// <summary>Keeps a song in the user's saved music, or takes it out.</summary>
+    /// <exception cref="InstagramException" />
+    public Task SaveSongAsync(Song song, bool isOn) => api.SendAsync(
+        isOn ? "PolarisNotesMusicPickerItemBookmarkMutation" : "PolarisNotesMusicPickerItemUnbookmarkMutation",
+        new { input = new { audio_cluster_id = long.Parse(song.GroupId, CultureInfo.InvariantCulture), surface_requested_from = "igd_web" } },
+        partOf: NoteMusic);
 
     /// <summary>Shows a note to others for a day.</summary>
     /// <param name="isForCloseFriends">Otherwise everyone whom the user follows back sees it.</param>

@@ -14,6 +14,10 @@ namespace InstagramDesktop.App.Services;
 /// <summary>A picture in memory. Its pixels are blue, green, red and alpha.</summary>
 internal sealed record PixelPicture(byte[] Pixels, int Width, int Height);
 
+/// <summary>A picture that moves.</summary>
+/// <param name="Ends">When each of its frames ends, in milliseconds.</param>
+internal sealed record MovingPicture(IReadOnlyList<PixelPicture> Frames, long[] Ends);
+
 /// <summary>Reads the photos and videos of a draft, and writes them the way Instagram wants them.</summary>
 internal static class Pictures
 {
@@ -23,6 +27,9 @@ internal static class Pictures
     // Instagram keeps no more than this.
     private const int LargestWidth = 1440;
     private const int SmallSide = 1080;
+
+    // Of a longer sticker some frames are left out, so it takes no more memory than others.
+    private const uint MostFrames = 60;
 
     /// <exception cref="InstagramException">The file is no photo or video that this PC can read.</exception>
     public static async Task<DraftItem> ReadAsync(string file)
@@ -64,6 +71,44 @@ internal static class Pictures
         }
 
         throw new InstagramException($"Instagram takes photos and MP4 or MOV videos, not \u201c{name}\u201d.");
+    }
+
+    /// <summary>Reads every frame of an animated WebP file. Of other files it is the first one.</summary>
+    public static async Task<MovingPicture> ReadMovingAsync(byte[] file, int width, CancellationToken stop)
+    {
+        const string Duration = "/ANMF/FrameDuration";
+        using var stream = new MemoryStream(file).AsRandomAccessStream();
+        var decoder = await BitmapDecoder.CreateAsync(stream);
+        var scale = Math.Min(1, (double)width / decoder.PixelWidth);
+        var transform = new BitmapTransform
+        {
+            ScaledWidth = (uint)Math.Max(1, Math.Round(decoder.PixelWidth * scale)),
+            ScaledHeight = (uint)Math.Max(1, Math.Round(decoder.PixelHeight * scale)),
+            InterpolationMode = BitmapInterpolationMode.Fant,
+        };
+        var count = decoder.DecoderInformation.CodecId == BitmapDecoder.WebpDecoderId ? decoder.FrameCount : 1;
+        var step = ((count - 1) / MostFrames) + 1;
+        List<PixelPicture> frames = [];
+        List<long> ends = [];
+        long end = 0;
+        for (uint i = 0; i < count; i++)
+        {
+            stop.ThrowIfCancellationRequested();
+            var frame = await decoder.GetFrameAsync(i);
+            if (i % step == 0)
+            {
+                var data = await frame.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform, ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+                frames.Add(new PixelPicture(data.DetachPixelData(), (int)transform.ScaledWidth, (int)transform.ScaledHeight));
+                ends.Add(end);
+            }
+
+            // Browsers show frames without a sensible time for a tenth of a second.
+            var time = count == 1 ? 0 : (await frame.BitmapProperties.GetPropertiesAsync([Duration])).TryGetValue(Duration, out var value) ? Convert.ToInt64(value.Value) : 0;
+            end += time > 10 ? time : 100;
+            ends[^1] = end;
+        }
+
+        return new MovingPicture(frames, [.. ends]);
     }
 
     /// <summary>Shows a photo with its look, seen through the shape of the post.</summary>

@@ -4,7 +4,7 @@ Last updated: 2026-12-27
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.5.1 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.6.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -19,6 +19,8 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | Liking a friend's repost, or answering it with a message, in the card of their bubble | Native |
 | Messages, Notes, sharing to chats | Native |
 | Reacting to messages with six emojis of the user's choice, or any other | Native |
+| Sending stickers, GIFs and music in chats, and saving songs | Native |
+| Notes with words, a song from the lists or the search, or both | Native |
 | Searching the words of all chats or of one, and jumping to an old message | Native |
 | Number of unread chats on the app's icon in the taskbar | Native |
 | Looking closely at photos of posts and chats: up to 8 times larger | Native |
@@ -46,6 +48,9 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 - Music on posts, mentions as stickers, and stories for close friends only.
 - Name and username (Accounts Center) and profile links (phone app).
 - Photos in comments: Instagram tells websites that there is one, but answers "Photo unavailable" instead of its address. Only imitating the phone app would get further, which this app does not do.
+- Opening a photo or video that can be seen once or replayed once. Instagram sends websites only what it is ("photo", "seen once") and leaves the address of the picture empty. The website has no way either to tell the sender that it was opened. Only imitating the phone app would get further, which this app does not do. Those that the sender let stay in the chat do have a picture, and are shown.
+- A list of recently used songs: Instagram gives websites only For you, Trending and Saved.
+- Answering a message with a song: the website does not offer it, so the Music tab is hidden while replying.
 - Sending a GIF in a comment: the website's comment box only sends text.
 - Deleting a whole highlight: no way to do it was found on the website.
 
@@ -57,6 +62,7 @@ Sending was pretended for these, because they reach people or can't be undone:
 - Reposts, the comment on an own repost, and liking or answering a friend's repost
 - An answer typed into a Windows notification
 - Comments, messages, notes and calls (ringing, sound, camera)
+- Stickers of all three kinds, GIFs and songs in chats, the bookmark of a song, and a note with words and a song
 - Changing the profile, deleting, highlights, collections, close friends, favorites, mute, restrict, block, removing a follower
 - Editing and deleting posts was tried on an invented post
 - The LIVE badge was tried with an invented entry
@@ -127,6 +133,15 @@ Sending was pretended for these, because they reach people or can't be undone:
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
 
+## Checked for version 1.6.0
+
+- Stickers: the recent and own ones, GIPHY and all packs, "See more", jumping to a pack, and a search with and without results. Opening, scrolling through and closing it three times gives the memory back
+- GIFs: 30 at a time in three columns, of which only those near the view play
+- Music: all three lists with further pages, the search, and 30 seconds of sound, for chats and for notes
+- What would be sent was compared with what the website sends, for each kind of sticker, a GIF, a song and a note with words and a song, and for an answer to a message. Nothing was sent
+- In an invented conversation: moving stickers and songs, in light and dark
+- What the website gets for photos that disappear: only field names were read and counted, and none was opened
+
 ## Checked for version 1.5.1
 
 - The glass Follow button on playing reels: at rest, under the mouse, pressed, Following and Requested, in light and dark. These states were set from inside the app, and nobody was followed. 12 reels in a row, and leaving Reels and coming back 5 times, without a crash and without growing memory
@@ -167,6 +182,8 @@ Sending was pretended for these, because they reach people or can't be undone:
 
 ## Not checked
 
+- Really sending a sticker, GIF or song to someone, sharing a note with words and a song, and saving a song
+- A camera photo that its sender let stay in the chat. None was found, so only a test with made-up data covers it
 - Sending a reaction from the new row to a real person. It goes the same way as before
 - The Follow button with a real mouse, on a reel that is a photo, over a very bright video, and with transparency effects turned off in Windows
 - The volume slider with a finger, and with a real mouse in stories and the mini player
@@ -204,7 +221,7 @@ Sending was pretended for these, because they reach people or can't be undone:
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - After the first message, the app looks for more every 20 seconds for 10 minutes, because Instagram only counts conversations.
 
-216 automated tests pass (204 xUnit, 12 pytest).
+223 automated tests pass (211 xUnit, 12 pytest).
 
 ## Integration limits
 

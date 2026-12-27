@@ -32,14 +32,44 @@ public sealed record ChatThread(
 /// <param name="MailboxId">What Instagram needs to continue the list.</param>
 public sealed record InboxBatch(IReadOnlyList<ChatThread> Threads, string? Next, string MailboxId);
 
-/// <summary>Music that the user can put on a note.</summary>
+/// <summary>Music that the user can send or put on a note.</summary>
 /// <param name="Sound">Half a minute of it.</param>
 /// <param name="Start">Where the best part starts, in milliseconds.</param>
 /// <param name="Search">What Instagram calls the search that found it.</param>
-public sealed record Song(string Id, string GroupId, string Title, string Artist, Uri? Cover, Uri? Sound, long Start, string Search);
+public sealed record Song(string Id, string GroupId, string Title, string Artist, Uri? Cover, Uri? Sound, long Start, string Search)
+{
+    /// <summary>How many reels use it, in Instagram's words, or empty.</summary>
+    public string Reels { get; init; } = "";
+
+    public double Seconds { get; init; }
+
+    public bool IsTrending { get; init; }
+
+    public bool IsSaved { get; init; }
+
+    public string Details => (IsTrending ? "\u2197 " : "")
+        + string.Join(" \u2022 ", new[] { Artist, Reels, Seconds > 0 ? $"{TimeSpan.FromSeconds(Seconds):m\\:ss}" : "" }.Where(part => part.Length > 0));
+}
 
 /// <summary>A moving picture that the user can send.</summary>
 public sealed record Gif(string Id, string Description, Uri Video, double Ratio);
+
+/// <summary>Where a sticker comes from. Each kind is sent in its own way.</summary>
+public enum StickerKind
+{
+    Giphy,
+
+    /// <summary>From one of Instagram's own packs.</summary>
+    Pack,
+
+    /// <summary>Cut out of a photo by the user or a friend.</summary>
+    Cutout,
+}
+
+public sealed record Sticker(string Id, StickerKind Kind, string Description, Uri Picture, double Ratio);
+
+/// <param name="Icon">Null for the user's own and recent ones.</param>
+public sealed record StickerSection(string Title, Uri? Icon, bool IsRecent, IReadOnlyList<Sticker> Stickers);
 
 public enum AttachmentKind
 {
@@ -47,6 +77,9 @@ public enum AttachmentKind
     Video,
     Voice,
     Sticker,
+
+    /// <summary>A song. Its title and artist are the title and the text.</summary>
+    Song,
 
     /// <summary>A post, reel, story or link that was sent.</summary>
     Share,

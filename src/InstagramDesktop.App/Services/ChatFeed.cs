@@ -329,8 +329,15 @@ public sealed partial class ChatFeed : ObservableObject
         return !_waiting.Any(waiting => waiting.Message == message);
     }
 
-    public Task SendGifAsync(Gif gif) => SendAsync(
-        NewMessage("", [new Attachment(AttachmentKind.Video, null, gif.Video, gif.Ratio, gif.Description)], null), () => _chats.SendGifAsync(Thread, gif));
+    public Task SendGifAsync(Gif gif) => AnswerWithAsync(
+        new Attachment(AttachmentKind.Video, null, gif.Video, gif.Ratio, gif.Description), answeredId => _chats.SendGifAsync(Thread, gif, answeredId));
+
+    public Task SendStickerAsync(Sticker sticker) => AnswerWithAsync(
+        new Attachment(AttachmentKind.Sticker, sticker.Picture, null, sticker.Ratio, sticker.Description), answeredId => _chats.SendStickerAsync(Thread, sticker, answeredId));
+
+    /// <summary>Instagram cannot answer a message with a song.</summary>
+    public Task SendSongAsync(Song song) => SendAsync(
+        NewMessage("", [new Attachment(AttachmentKind.Song, song.Cover, song.Sound, 1, song.Title, song.Artist)], null), () => _chats.SendSongAsync(Thread, song));
 
     /// <summary>Sends a photo or video from this PC.</summary>
     public Task SendFileAsync(string file, bool isVideo) => SendAsync(
@@ -399,6 +406,13 @@ public sealed partial class ChatFeed : ObservableObject
             Show();
             _actions.Report(problem);
         }
+    }
+
+    private Task AnswerWithAsync(Attachment attachment, Func<string?, Task> send)
+    {
+        var answered = ReplyingTo;
+        ReplyingTo = null;
+        return SendAsync(NewMessage("", [attachment], answered), () => send(answered?.Id));
     }
 
     private Task SendAsync(ChatMessage message, Func<Task> send)

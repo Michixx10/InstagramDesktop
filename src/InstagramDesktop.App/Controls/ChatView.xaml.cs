@@ -223,6 +223,7 @@ public sealed partial class ChatView : UserControl
             AttachmentKind.Video => "Video",
             AttachmentKind.Voice => "Voice message",
             AttachmentKind.Sticker => "Sticker",
+            AttachmentKind.Song => "Song",
             _ => "Attachment",
         };
         var picture = message.Attachments.Select(attachment => attachment.Preview).FirstOrDefault(preview => preview is not null);
@@ -422,11 +423,7 @@ public sealed partial class ChatView : UserControl
         FocusBox();
     });
 
-    private void OnGifClick(object sender, RoutedEventArgs e) => GifPicker.Open(GifButton, gif =>
-    {
-        _ = Chat?.SendGifAsync(gif);
-        ScrollToEnd();
-    });
+    private void OnTrayClick(object sender, RoutedEventArgs e) => ChatTray.Open(TrayButton, Chat!, ScrollToEnd);
 
     private async void OnFilesClick(object sender, RoutedEventArgs e)
     {

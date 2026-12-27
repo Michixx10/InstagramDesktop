@@ -248,12 +248,12 @@
                                     <FontIcon FontSize="18" Glyph="&#xE91B;" />
                                 </Button>
                                 <Button
-                                    x:Name="GifButton"
-                                    AutomationProperties.Name="GIFs"
-                                    Click="OnGifClick"
+                                    x:Name="TrayButton"
+                                    AutomationProperties.Name="Stickers, GIFs and music"
+                                    Click="OnTrayClick"
                                     Style="{StaticResource IconButtonStyle}"
-                                    ToolTipService.ToolTip="GIFs">
-                                    <FontIcon FontSize="20" Glyph="&#xF4A9;" />
+                                    ToolTipService.ToolTip="Stickers, GIFs and music">
+                                    <FontIcon FontSize="20" Glyph="&#xF4AA;" />
                                 </Button>
                                 <Button
                                     AutomationProperties.Name="Send a heart"

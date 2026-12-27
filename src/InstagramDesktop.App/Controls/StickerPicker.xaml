@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.StickerPicker"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
+    xmlns:local="using:InstagramDesktop.App.Views"
+    xmlns:m="using:InstagramDesktop.Core.Models">
+    <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBox
+            x:Name="Search"
+            AutomationProperties.Name="Search stickers"
+            CornerRadius="8"
+            PlaceholderText="Search stickers"
+            TextChanged="OnSearchChanged" />
+        <ListView
+            x:Name="Sections"
+            Grid.Row="1"
+            Height="40"
+            AutomationProperties.Name="Sections"
+            IsItemClickEnabled="True"
+            ItemClick="OnSectionClick"
+            ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+            ScrollViewer.HorizontalScrollMode="Enabled"
+            ScrollViewer.VerticalScrollBarVisibility="Disabled"
+            ScrollViewer.VerticalScrollMode="Disabled"
+            SelectionMode="None">
+            <ListView.ItemContainerStyle>
+                <Style BasedOn="{StaticResource BareRowStyle}" TargetType="ListViewItem">
+                    <Setter Property="MinWidth" Value="0" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ItemsStackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListView.ItemsPanel>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="controls:StickerGroup">
+                    <Grid
+                        Width="40"
+                        Height="40"
+                        AutomationProperties.Name="{x:Bind Title}"
+                        ToolTipService.ToolTip="{x:Bind Title}">
+                        <FontIcon FontSize="16" Glyph="{x:Bind Glyph}" />
+                        <Image Width="24" Height="24" Source="{x:Bind local:Show.Picture(Icon, 24)}" />
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+        <GridView
+            x:Name="List"
+            Grid.Row="2"
+            AutomationProperties.Name="Stickers"
+            IsItemClickEnabled="True"
+            ItemClick="OnStickerClick"
+            SelectionMode="None">
+            <GridView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <!-- Every sticker that is ready moves, so few wait outside the view. -->
+                    <ItemsWrapGrid AreStickyGroupHeadersEnabled="False" CacheLength="0.5" Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </GridView.ItemsPanel>
+            <GridView.GroupStyle>
+                <GroupStyle HidesIfEmpty="True">
+                    <GroupStyle.HeaderContainerStyle>
+                        <Style TargetType="GridViewHeaderItem">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="GridViewHeaderItem">
+                                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </GroupStyle.HeaderContainerStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate x:DataType="controls:StickerGroup">
+                            <Grid Width="328" Height="36" Padding="6,0">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind Title}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <Button
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Click="OnMoreClick"
+                                    Content="See more"
+                                    Foreground="{ThemeResource AccentButtonBackground}"
+                                    Style="{StaticResource PlainButtonStyle}"
+                                    Tag="{x:Bind}"
+                                    Visibility="{x:Bind local:Show.When(HasMore), Mode=OneWay}" />
+                            </Grid>
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </GridView.GroupStyle>
+            <GridView.ItemTemplate>
+                <DataTemplate x:DataType="m:Sticker">
+                    <Grid Width="78" Height="78" Padding="5" AutomationProperties.Name="{x:Bind Description}">
+                        <controls:StickerView Address="{x:Bind Picture}" />
+                    </Grid>
+                </DataTemplate>
+            </GridView.ItemTemplate>
+        </GridView>
+        <TextBlock
+            x:Name="Status"
+            Grid.Row="1"
+            Grid.RowSpan="2"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            HorizontalTextAlignment="Center"
+            Style="{StaticResource SecondaryTextStyle}" />
+    </Grid>
+</UserControl>

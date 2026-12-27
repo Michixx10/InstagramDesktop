@@ -3,10 +3,8 @@
     x:Class="InstagramDesktop.App.Controls.NoteBody"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:InstagramDesktop.App.Controls"
-    xmlns:local="using:InstagramDesktop.App.Views"
-    xmlns:m="using:InstagramDesktop.Core.Models">
-    <StackPanel Width="280" Spacing="12">
+    xmlns:controls="using:InstagramDesktop.App.Controls">
+    <StackPanel Width="320" Spacing="12">
         <StackPanel x:Name="Current" Spacing="8">
             <StackPanel Orientation="Horizontal" Spacing="12">
                 <Grid Width="44" Height="44" Background="{ThemeResource IgHoverBrush}" CornerRadius="22">
@@ -34,7 +32,8 @@
                 x:Name="Left"
                 HorizontalAlignment="Right"
                 FontSize="12"
-                Style="{StaticResource SecondaryTextStyle}" />
+                Style="{StaticResource SecondaryTextStyle}"
+                Visibility="Collapsed" />
             <Grid x:Name="Picked" ColumnSpacing="8" Visibility="Collapsed">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -55,47 +54,7 @@
                 Click="OnMusicClick"
                 Content="Add music"
                 Style="{StaticResource SecondaryButtonStyle}" />
-            <StackPanel x:Name="Music" Spacing="8" Visibility="Collapsed">
-                <TextBox
-                    x:Name="SongSearch"
-                    AutomationProperties.Name="Search music"
-                    CornerRadius="8"
-                    PlaceholderText="Search music"
-                    TextChanged="OnSongSearchChanged" />
-                <ListView
-                    x:Name="Songs"
-                    Height="220"
-                    AutomationProperties.Name="Music"
-                    IsItemClickEnabled="True"
-                    ItemClick="OnSongClick"
-                    ItemContainerStyle="{StaticResource BareRowStyle}"
-                    SelectionMode="None">
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="m:Song">
-                            <Grid Padding="4,6" ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Grid Width="40" Height="40" Background="{ThemeResource IgHoverBrush}" CornerRadius="4">
-                                    <Image Source="{x:Bind local:Show.Picture(Cover, 40)}" Stretch="UniformToFill" />
-                                </Grid>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        FontSize="12"
-                                        Style="{StaticResource SecondaryTextStyle}"
-                                        Text="{x:Bind Artist}"
-                                        TextTrimming="CharacterEllipsis"
-                                        TextWrapping="NoWrap" />
-                                </StackPanel>
-                                <controls:VoiceView Grid.Column="2" Address="{x:Bind controls:VoiceView.ToText(Sound)}" IsSmall="True" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-            </StackPanel>
+            <Border x:Name="Music" Height="400" Visibility="Collapsed" />
             <RadioButtons x:Name="Audience" Header="Who can see it" SelectedIndex="0">
                 <x:String>Followers you follow back</x:String>
                 <x:String>Close friends</x:String>

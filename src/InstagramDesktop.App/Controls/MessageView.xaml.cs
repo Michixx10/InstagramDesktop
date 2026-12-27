@@ -174,8 +174,9 @@ public sealed partial class MessageView : UserControl
             {
                 AttachmentKind.Voice => CreateVoice(attachment, message.IsOwn),
                 AttachmentKind.Share => CreateShare(attachment),
-                AttachmentKind.Sticker => CreatePicture(attachment, 160, isClickable: false),
-                _ => CreatePicture(attachment, MediaWidth, isClickable: true, FileName(message, attachment)),
+                AttachmentKind.Sticker => CreateSticker(attachment),
+                AttachmentKind.Song => CreateSong(attachment),
+                _ => CreatePicture(attachment, FileName(message, attachment)),
             };
             view.HorizontalAlignment = side;
             Media.Children.Add(view);
@@ -196,6 +197,34 @@ public sealed partial class MessageView : UserControl
         return border;
     }
 
+    private static StickerView CreateSticker(Attachment sticker)
+    {
+        const double Width = 160;
+        var view = new StickerView { Width = Width, Height = Math.Min(Width * Math.Max(sticker.Ratio, 0.4), 240), Address = sticker.Preview };
+        AutomationProperties.SetName(view, $"Sticker {sticker.Title}");
+        return view;
+    }
+
+    private static Border CreateSong(Attachment song)
+    {
+        var cover = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(8), Background = new ImageBrush { ImageSource = Show.Picture(song.Preview, 48), Stretch = Stretch.UniformToFill } };
+        var words = new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                new TextBlock { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = song.Title, TextTrimming = TextTrimming.CharacterEllipsis },
+                new TextBlock { FontSize = 12, Style = (Style)Application.Current.Resources["SecondaryTextStyle"], Text = song.Text, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap },
+            },
+        };
+        var sound = new VoiceView { IsSmall = true, VerticalAlignment = VerticalAlignment.Center };
+        sound.Set(song.Address, 0);
+        var row = new Grid { ColumnSpacing = 10, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition(), new ColumnDefinition { Width = GridLength.Auto } }, Children = { cover, words, sound } };
+        Grid.SetColumn(words, 1);
+        Grid.SetColumn(sound, 2);
+        return new Border { Width = MediaWidth, Padding = new Thickness(8), CornerRadius = new CornerRadius(Round), Child = row, Style = (Style)Application.Current.Resources["OtherBubbleStyle"] };
+    }
+
     private static PostMedia? ToMedia(Attachment attachment) => (attachment.Preview ?? attachment.Address) is not { } still ? null
         : attachment.Kind == AttachmentKind.Video ? new PostMedia(still, attachment.Address, attachment.Ratio, "")
         : new PostMedia(still, null, attachment.Ratio, "") { Largest = attachment.Address ?? still };
@@ -207,19 +236,19 @@ public sealed partial class MessageView : UserControl
         return $"{message.SenderName} {message.SentAt.ToLocalTime():yyyy-MM-dd HH.mm.ss.fff}{number}";
     }
 
-    private static Button CreatePicture(Attachment attachment, double width, bool isClickable, string fileName = "")
+    private static Button CreatePicture(Attachment attachment, string fileName)
     {
         var isVideo = attachment.Kind == AttachmentKind.Video;
         var picture = new Grid
         {
-            Width = width,
-            Height = Math.Min(width * Math.Max(attachment.Ratio, 0.4), 360),
+            Width = MediaWidth,
+            Height = Math.Min(MediaWidth * Math.Max(attachment.Ratio, 0.4), 360),
             CornerRadius = new CornerRadius(Round),
             Background = Clear,
         };
         if ((attachment.Preview ?? (isVideo ? null : attachment.Address)) is { } still)
         {
-            var image = new Image { Source = Show.Picture(still, (int)width), Stretch = attachment.Kind == AttachmentKind.Sticker ? Stretch.Uniform : Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var image = new Image { Source = Show.Picture(still, (int)MediaWidth), Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             image.ImageOpened += (_, _) => Motion.FadeIn(image);
             picture.Children.Add(image);
         }
@@ -242,8 +271,8 @@ public sealed partial class MessageView : UserControl
             });
         }
 
-        var button = new Button { Content = picture, IsHitTestVisible = isClickable, IsTabStop = isClickable, Style = (Style)Application.Current.Resources["PlainButtonStyle"] };
-        AutomationProperties.SetName(button, isVideo ? "Video" : attachment.Kind == AttachmentKind.Sticker ? $"Sticker {attachment.Title}" : "Photo");
+        var button = new Button { Content = picture, Style = (Style)Application.Current.Resources["PlainButtonStyle"] };
+        AutomationProperties.SetName(button, isVideo ? "Video" : "Photo");
         button.Click += (_, _) =>
         {
             if (ToMedia(attachment) is { } media)

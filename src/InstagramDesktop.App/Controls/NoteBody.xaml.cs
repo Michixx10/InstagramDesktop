@@ -1,4 +1,3 @@
-using System.Text.Json;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
 using InstagramDesktop.Core.Integration;
@@ -17,10 +16,9 @@ public sealed partial class NoteBody : UserControl
 {
     // Instagram does not take longer notes.
     private const int MostLetters = 60;
+    private const string OwnHint = "It stays for 24 hours";
 
     private readonly InboxFeed _inbox = App.Services.GetRequiredService<InboxFeed>();
-    private readonly Chats _chats = App.Services.GetRequiredService<Chats>();
-    private readonly DispatcherTimer _typing = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly Flyout _flyout;
     private readonly ChatNote? _note;
     private readonly bool _isOwn;
@@ -39,14 +37,9 @@ public sealed partial class NoteBody : UserControl
         WritingTitle.Visibility = Show.When(isOwn);
         WritingTitle.Text = note is null ? "Share a thought" : "Leave a new note";
         SendButton.Content = isOwn ? "Share" : "Send";
-        Box.PlaceholderText = isOwn ? "It stays for 24 hours" : $"Reply to {note?.Username}…";
+        Box.PlaceholderText = isOwn ? OwnHint : $"Reply to {note?.Username}…";
         Box.MaxLength = isOwn ? MostLetters : 1000;
         AutomationProperties.SetName(Box, isOwn ? "Your note" : "Reply");
-        _typing.Tick += (_, _) =>
-        {
-            _typing.Stop();
-            _ = FindSongsAsync();
-        };
         if (note is not null)
         {
             Avatar.Source = Show.Picture(note.Avatar, 44);
@@ -64,33 +57,34 @@ public sealed partial class NoteBody : UserControl
 
     private bool CanSend => _song is not null || !string.IsNullOrWhiteSpace(Box.Text);
 
-    private async Task FindSongsAsync()
-    {
-        var words = SongSearch.Text.Trim();
-        IReadOnlyList<Song> found = [];
-        try
-        {
-            found = await _chats.FindSongsAsync(words);
-        }
-        catch (Exception ex) when (ex is InstagramException or JsonException)
-        {
-            // The empty list says it.
-        }
-
-        if (words == SongSearch.Text.Trim())
-        {
-            Songs.ItemsSource = found;
-        }
-    }
-
     private void Pick(Song? song)
     {
         _song = song;
         Picked.Visibility = Show.WhenSet(song);
         PickedText.Text = $"♫ {song?.Title} • {song?.Artist}";
+        Box.PlaceholderText = song is null ? OwnHint : "Say something about it, if you like";
         MusicButton.Visibility = Show.When(song is null);
-        Music.Visibility = Visibility.Collapsed;
         SendButton.IsEnabled = CanSend;
+        ShowMusic(isOpen: false);
+        Box.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>The list of music needs the room of everything below the text.</summary>
+    private void ShowMusic(bool isOpen)
+    {
+        // Leaving the window stops the song that plays.
+        Music.Child = isOpen ? CreateMusic() : null;
+        Music.Visibility = Show.When(isOpen);
+        MusicButton.Content = isOpen ? "Close music" : "Add music";
+        Audience.Visibility = SendButton.Visibility = Show.Unless(isOpen);
+        DeleteButton.Visibility = Show.When(!isOpen && _note is not null);
+    }
+
+    private SongPicker CreateMusic()
+    {
+        var picker = new SongPicker(isForNote: true, "Add");
+        picker.Picked += Pick;
+        return picker;
     }
 
     private void Send()
@@ -120,21 +114,7 @@ public sealed partial class NoteBody : UserControl
         }
     }
 
-    private void OnMusicClick(object sender, RoutedEventArgs e)
-    {
-        Music.Visibility = Visibility.Visible;
-        MusicButton.Visibility = Visibility.Collapsed;
-        SongSearch.Focus(FocusState.Programmatic);
-        _ = FindSongsAsync();
-    }
-
-    private void OnSongSearchChanged(object sender, TextChangedEventArgs e)
-    {
-        _typing.Stop();
-        _typing.Start();
-    }
-
-    private void OnSongClick(object sender, ItemClickEventArgs e) => Pick((Song)e.ClickedItem);
+    private void OnMusicClick(object sender, RoutedEventArgs e) => ShowMusic(isOpen: Music.Child is null);
 
     private void OnRemoveSongClick(object sender, RoutedEventArgs e) => Pick(null);
 

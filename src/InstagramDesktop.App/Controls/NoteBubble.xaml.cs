@@ -37,7 +37,7 @@ public sealed partial class NoteBubble : UserControl
         Words.Text = Note switch
         {
             null => "Add a note",
-            { Text.Length: > 0 } note => note.Text,
+            { Text.Length: > 0 } note => note.Song.Length > 0 ? $"♫ {note.Text}" : note.Text,
             var note => $"♫ {note.Song}",
         };
         Username.Text = IsOwn ? "Your note" : Note!.Username;

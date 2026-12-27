@@ -121,14 +121,21 @@ public static class ChatParser
         return notes;
     }
 
+    /// <summary>Reads the songs that Instagram lets the user share. The others are left out.</summary>
     /// <exception cref="JsonException">The text is not JSON.</exception>
-    public static IReadOnlyList<Song> ParseSongs(string text)
+    public static Batch<Song> ParseSongs(string text)
     {
         var songs = new List<Song>();
         var search = "";
+        string? next = null;
         ForEachDocument(text, document => Walk(document, element =>
         {
             search = Text(element, "alacorn_session_id") is { Length: > 0 } id ? id : search;
+            if (IsTrue(element, "page_info", "has_next_page") && Text(element, "page_info", "end_cursor") is { Length: > 0 } cursor)
+            {
+                next = cursor;
+            }
+
             if (Get(element, "track") is not { } track || Text(track, "audio_asset_id").Length == 0)
             {
                 return false;
@@ -145,12 +152,57 @@ public static class ChatParser
                     Address(track, "cover_artwork_uri"),
                     Address(track, "web_30s_preview_download_url"),
                     starts.Length > 0 && starts[0].TryGetInt64(out var start) ? start : 0,
-                    search));
+                    search)
+                {
+                    Reels = Text(element, "metadata", "formatted_clips_media_count"),
+                    Seconds = LongNumber(track, "duration_in_ms") / 1000d,
+                    IsTrending = IsTrue(element, "metadata", "is_trending_in_clips"),
+                    IsSaved = IsTrue(element, "metadata", "is_bookmarked"),
+                });
             }
 
             return true;
         }));
-        return songs;
+        return new Batch<Song>(songs, next);
+    }
+
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static IReadOnlyList<StickerSection> ParseStickers(string text)
+    {
+        var sections = new List<StickerSection>();
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            if (Get(element, "stickers") is not { } list)
+            {
+                return false;
+            }
+
+            var stickers = new List<Sticker>();
+            var isRecent = false;
+            foreach (var node in Items(list, "edges").Select(edge => Get(edge, "node")))
+            {
+                // Recent ones come from everywhere, so they say it themselves. Only the user's own do not.
+                var origin = Text(node, "sticker_send_type");
+                isRecent |= origin.Length > 0;
+                origin = origin.Length > 0 ? origin : Text(element, "type");
+                var kind = origin.StartsWith("THIRD_PARTY", StringComparison.Ordinal) ? StickerKind.Giphy
+                    : origin.StartsWith("FIRST_PARTY", StringComparison.Ordinal) ? StickerKind.Pack
+                    : StickerKind.Cutout;
+                var picture = Get(node, "animated_info", "webp") ?? Get(node, "static_info", "png");
+                if (Text(node, "id") is { Length: > 0 } id && Address(picture, "url") is { } address)
+                {
+                    stickers.Add(new Sticker(id, kind, Text(node, "alt_text"), address, Ratio(picture, "width", "height")));
+                }
+            }
+
+            if (stickers.Count > 0)
+            {
+                sections.Add(new StickerSection(Text(element, "title").Trim(), Address(element, "icon_v2", "light_selected"), isRecent, stickers));
+            }
+
+            return true;
+        }));
+        return sections;
     }
 
     /// <exception cref="JsonException">The text is not JSON.</exception>
@@ -363,8 +415,9 @@ public static class ChatParser
                 return null;
             }
 
-            text = Text(content, "__typename").Contains("Raven", StringComparison.Ordinal)
-                ? "A photo or video that disappears. You can open it in the Instagram app on your phone."
+            var type = Text(content, "__typename");
+            text = type.Contains("Raven", StringComparison.Ordinal)
+                ? $"This {(type.Contains("Video", StringComparison.Ordinal) ? "video" : "photo")} can only be {(LongNumber(content, "view_mode") == 1 ? "replayed" : "viewed")} once. Open it in the Instagram app on your phone."
                 : "This message can only be seen in the Instagram app.";
         }
 
@@ -400,10 +453,16 @@ public static class ChatParser
             yield return new Attachment(AttachmentKind.Voice, null, Address(voice, "attachment_cdn_url"), 0, Seconds: LongNumber(voice, "playable_duration_ms") / 1000d);
         }
 
-        // Media that disappears after it was seen is left out: opening it here would not tell its sender.
+        // A photo from the camera that its sender let stay in the chat (2) is an ordinary one. Instagram sends the website
+        // no picture for those that can be seen once (0) or replayed once (1), and no way to tell the sender it was opened.
+        if (LongNumber(content, "view_mode") == 2 && Get(content, "attachment") is { } kept)
+        {
+            yield return ToMedia(kept, type.Contains("Video", StringComparison.Ordinal));
+        }
+
         foreach (var moving in Items(content, "animated_media"))
         {
-            // A GIF moves when it is opened. A sticker only stands there.
+            // A GIF moves when it is opened. A sticker moves by itself.
             var video = IsTrue(moving, "is_sticker") ? null : Address(moving, "attachment_mp4_url");
             yield return new Attachment(
                 video is null ? AttachmentKind.Sticker : AttachmentKind.Video,
@@ -413,7 +472,12 @@ public static class ChatParser
                 Text(moving, "alt_text"));
         }
 
-        if (type.Contains("Sticker", StringComparison.Ordinal) && Address(content, "preview_url") is { } sticker)
+        if (Get(content, "audio_track") is { } track)
+        {
+            yield return new Attachment(
+                AttachmentKind.Song, Address(content, "preview_url"), Address(track, "web_30s_preview_download_url"), 1, Text(track, "title"), Text(track, "display_artist"));
+        }
+        else if (type.Contains("Sticker", StringComparison.Ordinal) && Address(content, "preview_url") is { } sticker)
         {
             yield return new Attachment(AttachmentKind.Sticker, sticker, null, Ratio(content, "preview_width", "preview_height"), Text(content, "alt_text"));
         }

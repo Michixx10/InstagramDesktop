@@ -91,6 +91,14 @@ Three things crash the whole app here, without an exception:
 
 `MediaView.Overlay` holds the words on a reel. They have to be under the buttons, or they would catch the mouse where the slider comes out.
 
+## Stickers, GIFs and music
+
+`ChatTray` is the window behind the sticker button, with a tab for each: `StickerPicker`, `GifPicker` and `SongPicker`. Notes use the same `SongPicker`. Only the tab on screen is loaded.
+
+- Windows shows a moving WebP as a still picture. `Pictures.ReadMovingAsync` takes its frames out with the decoder of Windows, and `StickerView` draws them. One clock moves all stickers, and stops when none is on screen
+- A sticker can be 2 MB. One that is scrolled out of sight stops loading, so it does not hold up the next. `StickerView` keeps only weak references to the frames, so closing the window frees them
+- GIFs come only as MP4. Each one needs a player, so only those near the view have one
+
 ## The last visit
 
 `Visits` keeps up to 10 posts, 30 stories and 20 chats every five minutes and when the window is hidden or closed, and gives them to `HomeFeed` and `InboxFeed` before the window is made. `PrivateStore` encrypts the file with the Windows data protection of this user (DPAPI), because it holds messages. `Pins` keeps the people who were pinned for sending the same way. It counts for a day, since the addresses of the pictures stop working.

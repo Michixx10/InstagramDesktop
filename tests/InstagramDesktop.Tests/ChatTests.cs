@@ -94,7 +94,7 @@ public sealed class ChatTests
         Assert.Equal((true, "Hi", "Before", "❤"), (first.IsOwn, first.Text, first.RepliedTo, first.OwnReaction));
         Assert.Equal(["❤"], first.Reactions);
         Assert.Equal((true, "A notice"), (batch.Messages[1].IsNotice, batch.Messages[1].Text));
-        Assert.Contains("disappears", batch.Messages[2].Text, StringComparison.Ordinal);
+        Assert.Contains("once", batch.Messages[2].Text, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -185,5 +185,75 @@ public sealed class ChatTests
         var moving = ChatParser.ParseThread(Thread(messages: Message("m1", "200", content))).Messages.Single().Attachments.Single();
 
         Assert.Equal((kind, "https://a.fbcdn.net/b", video, 0.5), (moving.Kind, moving.Preview?.AbsoluteUri, moving.Address?.AbsoluteUri, moving.Ratio));
+    }
+
+    [Theory]
+    [InlineData("Image", 0, true, "This photo can only be viewed once. Open it in the Instagram app on your phone.")]
+    [InlineData("Video", 1, false, "This video can only be replayed once. Open it in the Instagram app on your phone.")]
+    [InlineData("Image", 2, true, "")]
+    public void ShowsOnlyCameraPhotosThatStayInTheChat(string type, int mode, bool hasPicture, string text)
+    {
+        var picture = hasPicture ? """{"preview_cdn_url":"https://scontent.cdninstagram.com/a.jpg","attachment_cdn_url":"https://scontent.cdninstagram.com/b.jpg","preview_width":100,"preview_height":200}""" : "null";
+        var batch = ChatParser.ParseThread(Thread(messages: Message("m1", "200", $$"""{"__typename":"SlideMessageRaven{{type}}Content","view_mode":{{mode}},"attachment":{{picture}}}""", 1000)));
+
+        var message = Assert.Single(batch.Messages);
+        Assert.Equal(text, message.Text);
+        Assert.Equal(mode == 2 ? 1 : 0, message.Attachments.Count);
+    }
+
+    [Fact]
+    public void ReadsASongInAMessage()
+    {
+        var content = """{"__typename":"SlideMessageMusicStickerXMAContent","preview_url":"https://a.fbcdn.net/cover","audio_track":{"title":"Song","display_artist":"Singer","web_30s_preview_download_url":"https://a.fbcdn.net/sound"}}""";
+        var song = ChatParser.ParseThread(Thread(messages: Message("m1", "200", content))).Messages.Single().Attachments.Single();
+
+        Assert.Equal(
+            (AttachmentKind.Song, "Song", "Singer", "https://a.fbcdn.net/cover", "https://a.fbcdn.net/sound"),
+            (song.Kind, song.Title, song.Text, song.Preview?.AbsoluteUri, song.Address?.AbsoluteUri));
+    }
+
+    [Fact]
+    public void ReadsStickersAndHowEachIsSent()
+    {
+        const string None = "null";
+        static string Moving(string host) => """{"webp":{"width":200,"height":100,"url":"https://HOST/a.webp"}}""".Replace("HOST", host);
+        static string Node(string id, string origin, string animated) =>
+            """{"node":{"id":"ID","alt_text":"Cat","sticker_send_type":"ORIGIN","animated_info":MOVING,"static_info":{"png":{"width":100,"height":100,"url":"STILL"}}}}"""
+                .Replace("ID", id).Replace("ORIGIN", origin).Replace("MOVING", animated).Replace("STILL", origin == "THIRD_PARTY" ? "" : "https://a.fbcdn.net/a.png");
+        static string Section(string title, string more, params string[] stickers) =>
+            """{"node":{"title":"TITLE",MORE"stickers":{"edges":[LIST]}}}""".Replace("TITLE", title).Replace("MORE", more).Replace("LIST", string.Join(',', stickers));
+        const string Pack = """
+            "type":"FIRST_PARTY_STICKER","icon_v2":{"light_selected":"https://a.fbcdn.net/icon"},
+            """;
+        var sections = ChatParser.ParseStickers("""{"sections":{"edges":[LIST]}}""".Replace("LIST", string.Join(
+            ',',
+            Section("Recents", "", Node("1", "THIRD_PARTY", Moving("media1.giphy.com")), Node("2", "CUTOUT", None), Node("3", "FIRST_PARTY", Moving("a.fbcdn.net")), Node("4", "THIRD_PARTY", Moving("giphy.com.example.com"))),
+            Section("Your Stickers", "", Node("5", "", None)),
+            Section("GIPHY", "\"type\":\"THIRD_PARTY_STICKER\",", Node("", "", Moving("a.fbsbx.com")), Node("7", "", Moving("a.fbsbx.com"))),
+            Section("Hearts ", Pack, Node("8", "", Moving("a.fbcdn.net"))),
+            Section("Empty", Pack))));
+
+        Assert.Equal(["Recents", "Your Stickers", "GIPHY", "Hearts"], sections.Select(section => section.Title));
+        Assert.Equal(["1 Giphy", "2 Cutout", "3 Pack", "5 Cutout", "7 Giphy", "8 Pack"], sections.SelectMany(section => section.Stickers).Select(sticker => $"{sticker.Id} {sticker.Kind}"));
+        Assert.Equal((0.5, "Cat"), (sections[0].Stickers[0].Ratio, sections[0].Stickers[0].Description));
+        Assert.Equal([null, null, null, "https://a.fbcdn.net/icon"], sections.Select(section => section.Icon?.AbsoluteUri));
+        Assert.Equal([true, false, false, false], sections.Select(section => section.IsRecent));
+    }
+
+    [Theory]
+    [InlineData("true", "more")]
+    [InlineData("false", null)]
+    public void ReadsSongs(string hasMore, string? next)
+    {
+        static string Track(string id, string canShare) => """
+            {"node":{"track":{"audio_asset_id":"ID","audio_cluster_id":"cID","title":"Song","display_artist":"Singer","duration_in_ms":185400,"highlight_start_times_in_ms":[4000,9000]},
+            "metadata":{"allow_media_creation_with_music":SHARE,"formatted_clips_media_count":"1.3K reels","is_trending_in_clips":true,"is_bookmarked":true}}}
+            """.Replace("ID", id).Replace("SHARE", canShare).ReplaceLineEndings("");
+        var songs = ChatParser.ParseSongs("""{"alacorn_session_id":"s1","items":{"edges":[LIST],"page_info":{"has_next_page":MORE,"end_cursor":"more"}}}"""
+            .Replace("LIST", string.Join(',', Track("1", "true"), """{"node":{"track":null,"metadata":null}}""", Track("2", "false"))).Replace("MORE", hasMore));
+
+        var song = Assert.Single(songs.Items);
+        Assert.Equal(("1", "c1", 4000, "s1", true, "\u2197 Singer \u2022 1.3K reels \u2022 3:05"), (song.Id, song.GroupId, song.Start, song.Search, song.IsSaved, song.Details));
+        Assert.Equal(next, songs.Next);
     }
 }

@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.5.1](https://img.shields.io/badge/version-1.5.1-4a5df9)
+![Version 1.6.0](https://img.shields.io/badge/version-1.6.0-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
@@ -55,13 +55,14 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 
 ### Messages
 
-- Text, emojis, GIFs, photos, videos, voice messages and hearts
+- Text, emojis, photos, videos, voice messages and hearts
+- **Stickers, GIFs and music** from one button: your recent and own stickers, everything from GIPHY, Instagram's sticker packs, and songs for you, trending and saved
 - Reply, forward, edit and unsend
 - React with one press on **your six favorite emojis**. Right-click one to put another in its place
 - Search people and words in all chats, or inside one, and jump to a message from long ago
 - Groups: name, people, nicknames, mute and leave
 - Message requests, which stay unread until you accept
-- Notes: read them, answer them, and write your own with music
+- Notes: read them, answer them, and write your own with words, a song, or both
 - Voice and video calls open in their own window, with Instagram's page in it
 
 ### Sending posts and reels
@@ -135,7 +136,7 @@ Make the setup file (see [below](#make-the-setup-file)) and run `dist\InstagramD
 
 - The app never sees your password. You type it on Instagram's own page, and security checks stay there too.
 - The login stays in one browser profile on your PC, encrypted for your Windows user. It is never copied or logged.
-- There is no server in between. The app talks only to Instagram.
+- There is no server in between. The app talks to Instagram, and gets GIPHY stickers from GIPHY itself, as the website does.
 - What it keeps of your last visit and of the people you pinned is encrypted by Windows, and deleted when you log out.
 
 > [!IMPORTANT]

@@ -222,7 +222,8 @@ internal static partial class InstagramJson
         && address.Scheme == Uri.UriSchemeHttps
         && (address.Host.EndsWith(".cdninstagram.com", StringComparison.OrdinalIgnoreCase)
             || address.Host.EndsWith(".fbcdn.net", StringComparison.OrdinalIgnoreCase)
-            || address.Host.EndsWith(".fbsbx.com", StringComparison.OrdinalIgnoreCase))
+            || address.Host.EndsWith(".fbsbx.com", StringComparison.OrdinalIgnoreCase)
+            || address.Host.EndsWith(".giphy.com", StringComparison.OrdinalIgnoreCase))
             ? address
             : null;
 

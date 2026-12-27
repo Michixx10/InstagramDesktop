@@ -13,7 +13,7 @@ public sealed class MediaSaver(PostActions actions)
 {
     private const string Name = "Instagram";
 
-    // Only Instagram's own media servers were checked, so it follows them nowhere else. They need no login, and get none.
+    // Only Instagram's own media servers and GIPHY's were checked, so it follows them nowhere else. They need no login, and get none.
     private static readonly HttpClient Http = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromMinutes(5) };
 
     /// <summary>Saving the same thing again replaces the file.</summary>
@@ -42,6 +42,9 @@ public sealed class MediaSaver(PostActions actions)
             actions.Report("This could not be written to your Downloads folder.");
         }
     }
+
+    /// <summary>Reads a small file, such as a sticker, into memory.</summary>
+    public static Task<byte[]> ReadAsync(Uri address, CancellationToken stop) => Http.GetByteArrayAsync(address, stop);
 
     /// <returns>The path of the file, with the ending that fits.</returns>
     public static async Task<string> DownloadAsync(Uri address, string pathWithoutEnding)

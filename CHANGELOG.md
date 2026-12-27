@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.6.0
+
+### Added
+
+- **Stickers.** One button beside the text box opens your recent stickers, your own, GIPHY and Instagram's packs. They move, there is a search, and a row of icons jumps to each pack
+- **Music in chats.** Songs for you, trending and saved, and a search. Listen first, then send. The bookmark saves a song on Instagram
+- Songs that people send you are cards that play
+- **More music for notes.** The same lists of songs, instead of only a search
+- Photos and videos from the camera that their sender let stay in the chat are shown
+
+### Changed
+
+- GIFs are in the same window, come from GIPHY, and move while you choose
+- A note with a song says that words can go with it, and both are shown in the row of notes
+- Stickers in chats move by themselves
+- Photos and videos that can be seen or replayed once say so. Instagram gives them only to its phone app
+
 ## 1.5.1
 
 ### Added

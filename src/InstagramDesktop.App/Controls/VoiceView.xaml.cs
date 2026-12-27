@@ -86,8 +86,16 @@ public sealed partial class VoiceView : UserControl
         AutomationProperties.SetName(PlayButton, isPlaying ? "Pause" : "Play");
     }
 
-    private void OnPlayClick(object sender, RoutedEventArgs e)
+    private void OnPlayClick(object sender, RoutedEventArgs e) => Toggle();
+
+    /// <summary>Plays it, or pauses it if it plays already.</summary>
+    public void Toggle()
     {
+        if (_address is null)
+        {
+            return;
+        }
+
         if (_player?.PlaybackSession.PlaybackState == MediaPlaybackState.Playing)
         {
             _player.Pause();
