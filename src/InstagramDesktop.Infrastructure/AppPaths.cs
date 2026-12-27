@@ -13,6 +13,12 @@ public static class AppPaths
     /// <summary>Whom the user has pinned for sending. Windows encrypts it for this user.</summary>
     public static string Pinned { get; } = Path.Combine(Root, "pinned.bin");
 
+    /// <summary>The posts and stories that were put aside. Windows encrypts it for this user.</summary>
+    public static string Drafts { get; } = Path.Combine(Root, "drafts.bin");
+
+    /// <summary>Copies of the photos and videos of these drafts.</summary>
+    public static string DraftFiles { get; } = Path.Combine(Root, "drafts");
+
     /// <summary>The setup file of a newer version, while it is needed.</summary>
     public static string Update { get; } = Path.Combine(Root, "update");
 

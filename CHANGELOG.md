@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.10.0
+
+### Added
+
+- **Messages arrive at once.** Instagram tells the app about new messages, so they no longer take up to 5 seconds
+- **"Typing…"** in a chat with one person, and **who is active now**, with a green dot. Instagram only shows this if your own activity status is on
+- **Keep up to three chats at the top, and mark chats as unread**, with a right-click on a chat
+- **Photos and videos of a chat** on one page, from its details
+- **Chat themes.** Look at one first, then use it for everyone in the chat
+- **Drafts.** Save an unfinished post or story and go on later, also after closing the app. They stay on this PC, and logging out deletes them
+- **Add a post to your story.** Its picture and the author's name open in the story editor, and you share it when you are ready. A video goes on as a still picture
+- **Open the song of a reel, post or story** to see its name and cover, listen to it, save it, and look through the reels that use it
+- **Your saved music** beside your collections, with songs and people's own sounds
+- **Undo "Not interested"** right in the notice, or later in the menu of the post
+- **Archive on the website…** in the menu of your own posts opens Instagram's page for it
+
+### Changed
+
+- A disappearing message says what it is and where to open it, and its words are not kept
+
+### Fixed
+
+- Logging out always deletes the people you pinned. Before, it could miss them if you had not sent anything since the start
+
 ## 1.9.0
 
 ### Added

@@ -40,7 +40,10 @@
         </Grid>
         <ScrollViewer x:Name="Scroller" Grid.Row="1">
             <Grid>
-                <controls:MediaGrid x:Name="Posts" MaxWidth="935" Margin="20,0" Columns="4" />
+                <StackPanel MaxWidth="935" Margin="20,0">
+                    <controls:SongHeader x:Name="Song" />
+                    <controls:MediaGrid x:Name="Posts" Columns="4" />
+                </StackPanel>
             </Grid>
         </ScrollViewer>
     </Grid>

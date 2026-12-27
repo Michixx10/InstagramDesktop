@@ -13,12 +13,16 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid Padding="24,12,24,12" ColumnSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock VerticalAlignment="Center" Style="{StaticResource PageTitleStyle}" Text="Create" />
@@ -26,18 +30,15 @@
                 <SelectorBarItem x:Name="PostKind" Text="Post or reel" />
                 <SelectorBarItem x:Name="StoryKind" Text="Story" />
             </SelectorBar>
-            <Button
-                x:Name="StartOverButton"
-                Grid.Column="2"
-                Click="OnStartOverClick"
-                Content="Start over"
-                Style="{StaticResource SecondaryButtonStyle}" />
-            <Button
-                x:Name="ShareButton"
-                Grid.Column="3"
-                Click="OnShareClick"
-                Content="Share"
-                Style="{StaticResource PrimaryButtonStyle}" />
+            <StackPanel x:Name="Actions" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="12">
+                <Button Click="OnStartOverClick" Content="Start over" Style="{StaticResource SecondaryButtonStyle}" />
+                <Button Click="OnSaveDraftClick" Content="Save draft" Style="{StaticResource SecondaryButtonStyle}" />
+                <Button
+                    x:Name="ShareButton"
+                    Click="OnShareClick"
+                    Content="Share"
+                    Style="{StaticResource PrimaryButtonStyle}" />
+            </StackPanel>
         </Grid>
 
         <!-- Before anything is chosen. -->
@@ -69,6 +70,8 @@
                     Style="{StaticResource PrimaryButtonStyle}" />
             </StackPanel>
         </Grid>
+
+        <controls:DraftList x:Name="SavedDrafts" Grid.Row="2" Visibility="Collapsed" />
 
         <Grid x:Name="Editor" Grid.Row="1" Visibility="Collapsed">
             <Grid.ColumnDefinitions>

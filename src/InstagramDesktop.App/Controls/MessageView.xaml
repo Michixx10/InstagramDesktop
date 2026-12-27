@@ -89,11 +89,11 @@
                             <StackPanel x:Name="Media" Spacing="4" />
                             <Border x:Name="Bubble" Padding="12,8">
                                 <Grid>
-                                    <Border x:Name="OwnFill" Margin="-12,-8" Background="{ThemeResource IgOwnBubbleBrush}" />
-                                    <Border x:Name="OtherFill" Margin="-12,-8" Background="{ThemeResource IgPressedBrush}" />
+                                    <Border x:Name="OwnFill" Margin="-12,-8" Style="{StaticResource OwnBubbleStyle}" />
+                                    <Border x:Name="OtherFill" Margin="-12,-8" Style="{StaticResource OtherBubbleStyle}" />
                                     <TextBlock
                                         x:Name="OwnText"
-                                        Foreground="{ThemeResource IgOwnBubbleTextBrush}"
+                                        Style="{StaticResource OwnBubbleTextStyle}"
                                         TextAlignment="DetectFromContent"
                                         TextWrapping="Wrap" />
                                     <TextBlock x:Name="OtherText" TextAlignment="DetectFromContent" TextWrapping="Wrap" />

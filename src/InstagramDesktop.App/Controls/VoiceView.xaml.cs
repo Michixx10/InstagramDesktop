@@ -50,6 +50,9 @@ public sealed partial class VoiceView : UserControl
         }
     }
 
+    /// <summary>Stops the recording that plays right now, wherever it is.</summary>
+    public static void StopAny() => s_playing?.Stop();
+
     /// <param name="seconds">How long it is, or 0 if that is not known yet.</param>
     /// <param name="start">Where to start, in seconds, if only a part of the recording is to be played.</param>
     public void Set(Uri? address, double seconds, double? start = null)
@@ -122,6 +125,7 @@ public sealed partial class VoiceView : UserControl
             });
         }
 
+        MiniPlayer.Pause();
         _player.Play();
         _timer.Start();
         SetIcon(isPlaying: true);

@@ -39,6 +39,7 @@ public sealed partial class ChatInfoBody : UserControl
         _isUpdating = true;
         Avatar.Pictures = Thread.Avatars;
         Title.Text = Thread.Title;
+        Pin.IsOn = Thread.IsPinned;
         Mute.IsOn = Thread.IsMuted;
         GroupActions.Visibility = LeaveButton.Visibility = Show.When(Thread.IsGroup);
         _isUpdating = false;
@@ -98,6 +99,15 @@ public sealed partial class ChatInfoBody : UserControl
         }
     }
 
+    private async void OnPinToggled(object sender, RoutedEventArgs e)
+    {
+        if (!_isUpdating && Pin.IsOn != Thread.IsPinned)
+        {
+            await _inbox.SetPinnedAsync(Thread, Pin.IsOn);
+            Update();
+        }
+    }
+
     private void OnMuteToggled(object sender, RoutedEventArgs e)
     {
         if (!_isUpdating && Mute.IsOn != Thread.IsMuted)
@@ -106,6 +116,10 @@ public sealed partial class ChatInfoBody : UserControl
             _ = _inbox.ChangeAsync(Thread, Thread with { IsMuted = isOn }, chats => chats.SetMutedAsync(Thread, isOn), "This could not be changed.");
         }
     }
+
+    private void OnMediaClick(object sender, RoutedEventArgs e) => Show.Window.OpenSide("Photos and videos", new ChatMediaBody(Thread));
+
+    private void OnThemeClick(object sender, RoutedEventArgs e) => Show.Window.OpenSide("Theme", new ChatThemesBody(_chat));
 
     private async void OnRenameClick(object sender, RoutedEventArgs e)
     {

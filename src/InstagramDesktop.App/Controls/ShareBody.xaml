@@ -44,6 +44,13 @@
             Style="{StaticResource SecondaryTextStyle}"
             Visibility="Collapsed" />
         <StackPanel Grid.Row="2" Padding="20,12" BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="0,1,0,0" Spacing="8">
+            <Button
+                x:Name="StoryButton"
+                HorizontalAlignment="Stretch"
+                Click="OnStoryClick"
+                Content="Add to your story"
+                Style="{StaticResource SecondaryButtonStyle}"
+                Visibility="Collapsed" />
             <TextBox x:Name="Message" AutomationProperties.Name="Message" CornerRadius="8" MaxLength="1000" PlaceholderText="Write a message…" Visibility="Collapsed" />
             <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>

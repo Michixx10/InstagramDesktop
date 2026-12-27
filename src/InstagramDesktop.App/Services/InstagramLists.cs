@@ -108,6 +108,29 @@ public sealed class InstagramLists(InstagramApi api, FeatureLog features)
     public PagedList<FeedPost> InCollection(PostCollection collection) => Posts("interactions", next => api.GetAsync(
         "/api/v1/feed/collection/{collection_id}/posts/", path: new { collection_id = collection.Id }, query: new { max_id = next }));
 
+    /// <summary>The reels that use a song or someone's own sound.</summary>
+    /// <param name="tell">Hears what Instagram says about the song, just before its first reels show.</param>
+    public PagedList<FeedPost> With(string songId, Action<SongPage> tell) => Posts("reels", async next =>
+    {
+        // Instagram finds out by itself which of the two kinds the number is.
+        var text = await api.GetNewAsync("/api/v1/clips/music/", new { audio_cluster_id = songId, max_id = next, original_sound_audio_asset_id = songId });
+        if (next is null)
+        {
+            tell(await Task.Run(() => SongParser.ParsePage(text)));
+        }
+
+        return text;
+    });
+
+    /// <summary>The songs and sounds that the user has saved.</summary>
+    public PagedList<Song> SavedSongs() => new(
+        async next =>
+        {
+            var text = await api.GetNewAsync("/api/v1/music/playlist/bookmarked/", next is null ? null : new { cursor = next }, isPost: false);
+            return await Task.Run(() => SongParser.ParseSaved(text));
+        },
+        song => song.GroupId);
+
     public PagedList<FeedPost> ReelsOf(string userId) => Posts("profiles", next => api.QueryAsync(
         "PolarisProfileReelsTabContentQuery",
         new { data = new { include_feed_video = true, page_size = 12, target_user_id = userId }, user_id = userId, after = next, first = 12 },

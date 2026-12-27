@@ -107,12 +107,14 @@ public sealed partial class ProfilePage : Page, INativePage
                 _ => "No posts yet",
             };
             Posts.EmptyText = Feed.Tab == ProfileTab.Saved ? "Only you can see what you save." : "";
-            CollectionsButton.Visibility = Show.When(Feed.Tab == ProfileTab.Saved);
+            SavedParts.Visibility = Show.When(Feed.Tab == ProfileTab.Saved);
             Posts.SetSource(Feed.Posts(Feed.Tab));
         }
     }
 
     private void OnCollectionsClick(object sender, RoutedEventArgs e) => Show.Window.OpenSide("Collections", new Controls.CollectionsBody(post: null));
+
+    private void OnMusicClick(object sender, RoutedEventArgs e) => Show.Window.OpenSide("Saved music", new Controls.SavedSongsBody());
 
     private void OnRetryClick(object sender, RoutedEventArgs e) => _ = Feed.RefreshAsync();
 

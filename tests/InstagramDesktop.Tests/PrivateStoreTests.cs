@@ -1,4 +1,6 @@
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using InstagramDesktop.Core.Models;
 using InstagramDesktop.Infrastructure.Settings;
 
@@ -28,6 +30,22 @@ public sealed class PrivateStoreTests : IDisposable
 
         store.Delete();
         Assert.Null(store.Load());
+    }
+
+    // A version before this one did not know where the song of a post leads.
+    [Fact]
+    public void ReadsAnOlderVisit()
+    {
+        var post = new FeedPost("1", "abc", "friend", null, false, "", "", DateTimeOffset.UnixEpoch, 0, 0, [])
+        {
+            Sound = "Song", SongId = "700", Song = new PostSong("Song", new Uri("https://example.com/a.mp4"), 1, 2) { Id = "700" },
+        };
+        var older = JsonSerializer.SerializeToNode(new LastVisit(DateTimeOffset.UnixEpoch, "me", null, [post], [], []))!.AsObject();
+        Assert.True(older["Posts"]![0]!.AsObject().Remove("SongId") && older["Posts"]![0]!["Song"]!.AsObject().Remove("Id"));
+        new PrivateStore<JsonObject>(FilePath).Save(older);
+
+        var read = new PrivateStore<LastVisit>(FilePath).Load()!.Posts[0];
+        Assert.Equal(("Song", "", "Song", ""), (read.Sound, read.SongId, read.Song!.Name, read.Song.Id));
     }
 
     [Fact]

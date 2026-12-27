@@ -10,7 +10,7 @@ $exe = Join-Path $target 'InstagramDesktop.App.exe'
 $front = New-Object Windows.Forms.Form -Property @{ TopMost = $true }
 $answer = [Windows.Forms.MessageBox]::Show(
     $front,
-    "Remove $name from this PC?`n`nYes: also remove your login and settings from this PC.`nNo: keep them for a later install.`nCancel: remove nothing.`n`nYour Instagram account does not change.",
+    "Remove $name from this PC?`n`nYes: also remove your login, settings and saved drafts from this PC.`nNo: keep them for a later install.`nCancel: remove nothing.`n`nYour Instagram account does not change.",
     $name, 'YesNoCancel', 'Question', 'Button2')
 if ($answer -eq 'Cancel') { exit 0 }
 

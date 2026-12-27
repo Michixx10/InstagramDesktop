@@ -18,7 +18,7 @@
                 HorizontalTextAlignment="Center"
                 AutomationProperties.LiveSetting="Polite"
                 Style="{StaticResource SecondaryTextStyle}" />
-            <Button HorizontalAlignment="Center" Click="OnRetryClick" Content="Try again" Style="{StaticResource PrimaryButtonStyle}" />
+            <Button x:Name="Retry" HorizontalAlignment="Center" Click="OnRetryClick" Content="Try again" Style="{StaticResource PrimaryButtonStyle}" />
         </StackPanel>
     </Grid>
 </UserControl>

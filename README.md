@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.7.0](https://img.shields.io/badge/version-1.7.0-4a5df9)
+![Version 1.10.0](https://img.shields.io/badge/version-1.10.0-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
@@ -36,7 +36,8 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 
 - Three feeds: For you, Following and Favorites. Sponsored posts are left out
 - **Songs on photos**, with the part that the author chose
-- Like, comment, repost, save, send, follow, or mark as not interested
+- **Open the song** of a post or reel: its cover, a sample, who else used it, and a button to save it
+- Like, comment, repost, save, send, follow, or mark as not interested, which you can undo
 - The background softly takes on the colours of the post you are looking at
 - Friends who liked or reposted a post show up as **small round pictures**, with what they wrote. Press one to see who it is
 - Repost with your own comment, change it later, and see who reacted to it
@@ -56,7 +57,10 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 
 ### Messages
 
-- Text, emojis, photos, videos, voice messages and hearts
+- Text, emojis, photos, videos, voice messages and hearts. New ones arrive at once
+- See who is typing, and who is active now if your own activity status is on
+- Keep up to three chats at the top, and mark chats as unread
+- **Chat themes**, and all photos and videos of a chat on one page
 - **Stickers, GIFs and music** from one button: your recent and own stickers, everything from GIPHY, Instagram's sticker packs, and songs for you, trending and saved
 - Reply, forward, edit and unsend. A reply shows the picture of what it answers, and a press goes there
 - React with one press on **your six favorite emojis**. Right-click one to put another in its place
@@ -70,6 +74,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 
 - Send to several people and groups at once, with a message
 - **Pin people and groups** with the pin beside their name, so they are always at the top
+- Add a post to your story, with its author's name
 - Copy the link
 
 ### Stories
@@ -86,13 +91,14 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - Tags, places, collaborators, and descriptions for people who can't see the picture
 - Words, emojis, drawing and coloured backgrounds on stories
 - Hide the number of likes, turn off comments, or say that it was made with AI
+- **Drafts**: put a post or story aside and go on later. They stay on this PC
 - Edit captions and delete posts later
 
 ### Profiles, search and activity
 
 - Profiles with Posts, Reels, Reposts, Tagged and, on your own, Saved
 - Followers, following, close friends, favorites, mute, restrict and block
-- Change your picture and bio, and sort saved posts into collections
+- Change your picture and bio, sort saved posts into collections, and find the music you saved
 - Explore with its own search for posts and reels, and search for people, hashtags and places
 - Likes, comments, mentions, tags, followers and follow requests in one list
 
@@ -138,7 +144,7 @@ Download `InstagramDesktop-Setup.exe` from the [newest release](https://github.c
 - The app never sees your password. You type it on Instagram's own page, and security checks stay there too.
 - The login stays in one browser profile on your PC, encrypted for your Windows user. It is never copied or logged.
 - There is no server in between. The app talks to Instagram, and gets GIPHY stickers from GIPHY itself, as the website does. It asks GitHub whether there is a new version, and tells it nothing about you or your account.
-- What it keeps of your last visit and of the people you pinned is encrypted by Windows, and deleted when you log out.
+- What it keeps of your last visit, of the people you pinned and of your drafts is encrypted by Windows, and deleted when you log out. The photos and videos of drafts are plain copies in your Windows profile until then.
 
 > [!IMPORTANT]
 > This project is not made or endorsed by Instagram or Meta, and their names belong to them. It reads Instagram's website in an unofficial way. That can stop working at any time, and it carries some risk for the account you use.
@@ -208,4 +214,4 @@ Quit the app before building, because a running app locks its own files.
 | `scripts` | Python setup, packaging and the installer |
 | [`docs/architecture.md`](docs/architecture.md) | How the parts fit together, and why |
 
-Settings, logs, the last visit, the pinned people and the Instagram session are in `%LOCALAPPDATA%\InstagramDesktop`. The log keeps the current and the previous run.
+Settings, logs, the last visit, the pinned people, the drafts and the Instagram session are in `%LOCALAPPDATA%\InstagramDesktop`. The log keeps the current and the previous run.

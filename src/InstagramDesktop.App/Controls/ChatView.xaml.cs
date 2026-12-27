@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
@@ -33,11 +34,13 @@ public sealed partial class ChatView : UserControl
     private readonly Stopwatch _recorded = new();
     private VoiceRecorder? _recorder;
     private ScrollViewer? _scroller;
+    private ChatColors? _colors;
 
     public ChatView()
     {
         InitializeComponent();
         Motion.FadeWithVisibility(Context);
+        Motion.FadeWithVisibility(Backdrop);
         _clock.Tick += (_, _) => RecordingTime.Text = $"{_recorded.Elapsed:m\\:ss}";
         List.SizeChanged += (_, _) =>
         {
@@ -50,6 +53,8 @@ public sealed partial class ChatView : UserControl
             }
         };
         Unloaded += (_, _) => _ = StopRecordingAsync(send: false);
+        Show.WhileLoaded(this, () => _inbox.ActiveChanged += UpdateActive, () => _inbox.ActiveChanged -= UpdateActive);
+        ActualThemeChanged += (_, _) => UpdateTheme();
     }
 
     /// <summary>The user wants to see the list again, where there is only room for one of both.</summary>
@@ -89,6 +94,8 @@ public sealed partial class ChatView : UserControl
             UpdateHeader();
             UpdateState();
             UpdateContext();
+            UpdateTyping();
+            UpdateTheme();
         }
     }
 
@@ -171,6 +178,12 @@ public sealed partial class ChatView : UserControl
             case nameof(ChatFeed.ReplyingTo) or nameof(ChatFeed.Editing):
                 UpdateContext();
                 break;
+            case nameof(ChatFeed.Typing):
+                UpdateTyping();
+                break;
+            case nameof(ChatFeed.Theme):
+                UpdateTheme();
+                break;
             default:
                 UpdateState();
                 break;
@@ -183,12 +196,68 @@ public sealed partial class ChatView : UserControl
         var partner = thread.IsGroup ? null : thread.People.FirstOrDefault();
         Avatar.Pictures = thread.Avatars;
         Title.Text = thread.Title;
-        Show.Text(Details, partner?.Username ?? (thread.IsGroup ? $"{thread.People.Count + 1} people" : ""));
+        UpdateActive();
         AutomationProperties.SetName(TitleButton, partner is null ? $"{thread.Title}, details" : $"{thread.Title}, open profile");
         CallButton.Visibility = VideoButton.Visibility = Show.Unless(Chat.IsRequest);
         Composer.Visibility = Show.Unless(Chat.IsRequest);
         RequestBar.Visibility = Show.When(Chat.IsRequest);
     }
+
+    private void UpdateActive()
+    {
+        if (Chat?.Thread is { } thread)
+        {
+            var active = _inbox.DescribeActive(thread);
+            ActiveDot.Visibility = Show.When(_inbox.IsActive(thread));
+            Show.Text(Details, active.Length > 0 ? active : thread.IsGroup ? $"{thread.People.Count + 1} people" : thread.People.FirstOrDefault()?.Username ?? "");
+        }
+    }
+
+    private void UpdateTyping()
+    {
+        var typing = Chat!.Typing;
+        if (typing.Length > 0 && TypingLine.Visibility == Visibility.Collapsed)
+        {
+            Motion.Enter(TypingLine, new Vector3(0, 8, 0));
+            Motion.Pulse(FirstDot, SecondDot, ThirdDot);
+        }
+
+        Show.Text(TypingText, typing);
+        TypingLine.Visibility = Show.WhenText(typing);
+    }
+
+    private void UpdateTheme()
+    {
+        // Someone who needs strong contrast gets it here too.
+        var colors = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast ? null : Show.IsDark ? Chat?.Theme?.Dark : Chat?.Theme?.Light;
+        if (colors == _colors)
+        {
+            return;
+        }
+
+        _colors = colors;
+        Backdrop.Visibility = Show.WhenSet(colors);
+        Show.Paint(Header, Panel.BackgroundProperty, colors?.Header);
+        Show.Paint(TypingText, TextBlock.ForegroundProperty, colors?.Details);
+        if (colors is not null)
+        {
+            // Without a theme, the last one stays while it fades away.
+            Show.Paint(Backdrop, Border.BackgroundProperty, colors.Background);
+            BackdropPicture.Background = null;
+            if (Show.Picture(colors.Picture, 1024) is { } picture)
+            {
+                picture.ImageOpened += (_, _) => Motion.FadeIn(BackdropPicture);
+                BackdropPicture.Background = new ImageBrush { ImageSource = picture, Stretch = Stretch.UniformToFill };
+            }
+        }
+
+        foreach (var row in List.ItemsPanelRoot?.Children.OfType<ListViewItem>() ?? [])
+        {
+            (row.ContentTemplateRoot as MessageView)?.Colors = colors;
+        }
+    }
+
+    private void OnRowChanging(ListViewBase sender, ContainerContentChangingEventArgs e) => (e.ItemContainer.ContentTemplateRoot as MessageView)?.Colors = _colors;
 
     private void UpdateState()
     {
@@ -373,9 +442,11 @@ public sealed partial class ChatView : UserControl
 
     private void OnTextChanged(object sender, TextChangedEventArgs e)
     {
-        if (Chat is { Editing: null } chat)
+        // Showing another conversation changes the words too, but nobody has typed them.
+        if (Chat is { Editing: null } chat && chat.Draft != Box.Text)
         {
             chat.Draft = Box.Text;
+            chat.TellTyping(Box.Text.Length > 0);
         }
 
         UpdateSending();

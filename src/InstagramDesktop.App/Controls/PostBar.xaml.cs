@@ -35,6 +35,9 @@ public sealed partial class PostBar : UserControl
         }
     }
 
+    /// <summary>Tells which photo or video of the post is on screen.</summary>
+    public Func<int> MediaIndex { get; set; } = () => 0;
+
     /// <summary>Stands next to a reel, with the numbers below the buttons.</summary>
     public bool IsVertical
     {
@@ -122,7 +125,7 @@ public sealed partial class PostBar : UserControl
 
     private void OnCommentClick(object sender, RoutedEventArgs e) => Show.Window.OpenComments(Post!);
 
-    private void OnShareClick(object sender, RoutedEventArgs e) => Show.Window.OpenSide("Send", new ShareBody(Post!));
+    private void OnShareClick(object sender, RoutedEventArgs e) => Show.Window.OpenSide("Send", new ShareBody(Post!, MediaIndex()));
 
     private void OnRepostClick(object sender, RoutedEventArgs e)
     {

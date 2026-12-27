@@ -300,8 +300,24 @@
         </Setter>
     </Style>
 
+    <!-- On the picture of someone who is active. It lies in the same cell. -->
+    <Style x:Key="ActiveDotStyle" TargetType="Border">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Background" Value="#1CD14F" />
+        <Setter Property="BorderBrush" Value="{ThemeResource IgBackgroundBrush}" />
+        <Setter Property="BorderThickness" Value="2.5" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
     <Style x:Key="OwnBubbleStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource IgOwnBubbleBrush}" />
+    </Style>
+
+    <Style x:Key="OwnBubbleTextStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{ThemeResource IgOwnBubbleTextBrush}" />
     </Style>
 
     <Style x:Key="OtherBubbleStyle" TargetType="Border">

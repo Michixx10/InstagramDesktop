@@ -310,6 +310,9 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
         _web?.Reload();
     }
 
+    /// <summary>The user wants to log out. When Instagram only ends the session by itself, just <see cref="State"/> changes.</summary>
+    public event Action? LoggedOut;
+
     /// <summary>Removes the session and everything Instagram stored on this PC.</summary>
     public async Task SignOutAsync()
     {
@@ -318,6 +321,7 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
             return;
         }
 
+        LoggedOut?.Invoke();
         await _web.Profile.ClearBrowsingDataAsync();
         _web.Navigate("about:blank");
         await UpdateStateAsync();

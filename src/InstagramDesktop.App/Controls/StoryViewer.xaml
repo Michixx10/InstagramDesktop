@@ -55,25 +55,29 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="AuthorButton" Click="OnAuthorClick" Style="{StaticResource PlainButtonStyle}">
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
-                                    <Image x:Name="Avatar" Stretch="UniformToFill" />
-                                </Grid>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <TextBlock x:Name="Author" FontWeight="SemiBold" Foreground="White" />
-                                        <controls:VerifiedMark x:Name="Verified" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="Age" Foreground="#CCFFFFFF" />
+                        <Grid VerticalAlignment="Center">
+                            <Button x:Name="AuthorButton" Click="OnAuthorClick" Style="{StaticResource PlainButtonStyle}">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
+                                        <Image x:Name="Avatar" Stretch="UniformToFill" />
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <TextBlock x:Name="Author" FontWeight="SemiBold" Foreground="White" />
+                                            <controls:VerifiedMark x:Name="Verified" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="Age" Foreground="#CCFFFFFF" />
+                                        </StackPanel>
+                                        <!-- Room for the song, which is a button of its own and can't be inside this one. -->
+                                        <TextBlock x:Name="SoundRoom" FontSize="12" Text=" " />
                                     </StackPanel>
-                                    <TextBlock x:Name="Sound" FontSize="12" Foreground="White" TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-                            </Grid>
-                        </Button>
+                                </Grid>
+                            </Button>
+                            <controls:SongLink x:Name="Sound" Margin="42,0,0,0" VerticalAlignment="Bottom" Foreground="White" />
+                        </Grid>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
                             <controls:SoundControl x:Name="SoundBar" ButtonStyle="{StaticResource IconButtonStyle}" FontSize="16" />
                             <Button x:Name="PauseButton" Padding="6" Click="OnPauseClick" Style="{StaticResource PlainButtonStyle}">

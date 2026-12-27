@@ -10,7 +10,11 @@ namespace InstagramDesktop.App.Controls;
 /// <summary>One reel, as tall as its space, with its buttons on the right.</summary>
 public sealed partial class ReelView : UserControl
 {
-    public ReelView() => InitializeComponent();
+    public ReelView()
+    {
+        InitializeComponent();
+        Bar.MediaIndex = () => Media.Index;
+    }
 
     public FeedPost? Post
     {
@@ -36,7 +40,7 @@ public sealed partial class ReelView : UserControl
             AutomationProperties.SetName(AuthorButton, $"Profile of {value.Username}");
             Verified.Visibility = Show.When(value.IsVerified);
             Follow.Set(value.AuthorId, value.Username, value.IsFollowingAuthor == false ? false : null, hasRequested: false, value.ReadAt);
-            Show.Text(Sound, value.Sound.Length > 0 ? $"♫ {value.Sound}" : "");
+            Sound.Set(value.Sound, value.SongId);
             Bar.Post = value;
             Translate.Set(value.TranslationId);
             ShowCaption(isWhole: false);

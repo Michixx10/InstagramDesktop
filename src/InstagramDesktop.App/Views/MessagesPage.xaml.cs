@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 
 namespace InstagramDesktop.App.Views;
@@ -205,6 +206,26 @@ public sealed partial class MessagesPage : Page, INativePage
         {
             _inbox.Select(thread, isRequest: _showsRequests);
         }
+    }
+
+    private void OnMenuRequested(UIElement sender, ContextRequestedEventArgs e)
+    {
+        // The keyboard asks for the menu of the row, a mouse for that of something inside it.
+        var source = (DependencyObject)e.OriginalSource;
+        if (_showsRequests || (source as ListViewItem ?? Show.Parent<ListViewItem>(source)) is not { } row || List.ItemFromContainer(row) is not ChatThread thread)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var menu = new MenuFlyout();
+        PostMenu.Add(menu, thread.IsPinned ? "Unpin" : "Pin to the top", thread.IsPinned ? "\uE77A" : "\uE718", () => _ = _inbox.SetPinnedAsync(thread, !thread.IsPinned));
+        if (!thread.IsUnread)
+        {
+            PostMenu.Add(menu, "Mark as unread", "\uE715", () => _ = _inbox.MarkUnreadAsync(thread));
+        }
+
+        menu.ShowAt(row, new FlyoutShowOptions { Position = e.TryGetPosition(row, out var point) ? point : null });
     }
 
     private void OnResultClick(object sender, ItemClickEventArgs e)

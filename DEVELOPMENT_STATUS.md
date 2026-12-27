@@ -1,10 +1,10 @@
 # Development status
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.9.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.10.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -18,6 +18,12 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | The user's own repost with a comment of up to 80 letters, written and changed on the post itself, and who reacted to it | Native, wherever a post or reel is shown |
 | Liking a friend's repost, or answering it with a message, in the card of their bubble | Native |
 | Messages, Notes, sharing to chats | Native |
+| New messages at once, "typing…" and who is active now | Native, through the website's own connection. The website tells and shows typing only in chats with one person |
+| Pinning chats, marking them as unread, their themes, and their photos and videos | Native. Instagram has no list of a chat's photos, so the app reads its messages, 20 at a time |
+| Drafts of posts and stories | Native, only on this PC. Instagram's website has no drafts |
+| Adding a post to the own story | Native, as an ordinary story with the picture and the author's name. The website has nothing of its own for it |
+| The page of a song, saving songs, and the list of saved ones | Native |
+| Archiving an own post | Instagram's web page "Your activity". No way to do it from the post was found |
 | Reacting to messages with six emojis of the user's choice, or any other | Native |
 | Sending stickers, GIFs and music in chats, and saving songs | Native |
 | Notes with words, a song from the lists or the search, or both | Native |
@@ -49,6 +55,8 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 - Answering polls, questions, quizzes and sliders in stories: the website can't do it either.
 - Adding music to an own post, mentions as stickers, and stories for close friends only.
 - Name and username (Accounts Center) and profile links (phone app).
+- Turning on disappearing messages. The website can't do it, and shows such messages only as a notice, like the app.
+- Words on a story that is a video, so a video from a post goes on a story as a still picture.
 - Photos in comments: Instagram tells websites that there is one, but answers "Photo unavailable" instead of its address. Only imitating the phone app would get further, which this app does not do.
 - Opening a photo or video that can be seen once or replayed once. Instagram sends websites only what it is ("photo", "seen once") and leaves the address of the picture empty. The website has no way either to tell the sender that it was opened. Only imitating the phone app would get further, which this app does not do. Those that the sender let stay in the chat do have a picture, and are shown.
 - A list of recently used songs: Instagram gives websites only For you, Trending and Saved.
@@ -134,6 +142,20 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.10.0
+
+- Live messages in the chat with oneself: heard about 0.6 seconds after sending. Pinning, unpinning and marking as unread there, for real
+- Typing, the green dot and "Active now" with invented people only
+- The page with photos and videos of a chat, by counting and with invented pictures. After 200 messages without a find it asks before it goes on
+- Themes with a gradient and with a picture, in light and dark, on invented chats. One was used for real in the chat with oneself, and set back
+- "Not interested" and its undo, for real on one post
+- A post of two photos and a video and a story with words and a drawing, saved as drafts: the same after a restart, with the original files moved away. Saving again keeps one draft, and deleting or sharing it (pretended) removes its files
+- A post on a story: a photo, the cover of a video, a picture that can't be loaded, and none of it offered for private accounts. Every list of posts says which authors are private
+- A published song and somebody's own sound, opened from Reels: cover, sample, 96 reels while scrolling, saving and taking out for real, and a refusal. The sample stops when the page is covered. The saved list over two pages
+- The song page in light and dark and in the smallest window
+
+Not checked: "typing…" and "Active now" with a real person, the song of a story, the page for archiving with a post on it, logging out with drafts, and sharing a story made of a post for real.
 
 ## Checked for version 1.9.0
 
@@ -247,12 +269,12 @@ Not checked: a note with a chosen part that is really shared.
 - Jumping to a post from code many times a second (`ScrollIntoView`) can close the app inside WinUI. Home never does this; a chat does it once per new message.
 - The setup file is not signed, so Windows may warn about it on another PC.
 - The Python service only answers its health check and a list of features. Nothing in the app depends on it.
-- SQLite is not used. Settings are a small file, the last visit and the pinned people are two encrypted files, and the login stays in WebView2's protected profile.
+- SQLite is not used. Settings are a small file, the last visit, the pinned people and the drafts are three encrypted files, and the login stays in WebView2's protected profile.
 - Likes, comments and followers can be told up to 5 minutes late, because the website only counts them when it is asked. At most 3 are told at a time.
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
-- After the first message, the app looks for more every 20 seconds for 10 minutes, because Instagram only counts conversations.
+- Without the live connection, the app looks for more every 20 seconds for 10 minutes after the first message, because Instagram only counts conversations.
 
-244 automated tests pass (232 xUnit, 12 pytest).
+294 automated tests pass (282 xUnit, 12 pytest).
 
 ## Integration limits
 

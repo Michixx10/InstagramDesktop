@@ -23,16 +23,21 @@ public sealed class PrivateStore<T>(string path)
         }
     }
 
-    public void Save(T content)
+    /// <returns>Whether it is kept. If not, what was saved before is still there.</returns>
+    public bool Save(T content)
     {
         try
         {
+            // Written in place, a full disk would also cost what was there before.
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllBytes(path, Dpapi.Protect(JsonSerializer.SerializeToUtf8Bytes(content)));
+            File.WriteAllBytes(path + ".new", Dpapi.Protect(JsonSerializer.SerializeToUtf8Bytes(content)));
+            File.Move(path + ".new", path, overwrite: true);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
         {
             Trace.TraceWarning($"{Path.GetFileName(path)} could not be kept: {ex.GetType().Name}");
+            return false;
         }
     }
 
@@ -41,6 +46,7 @@ public sealed class PrivateStore<T>(string path)
         try
         {
             File.Delete(path);
+            File.Delete(path + ".new");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

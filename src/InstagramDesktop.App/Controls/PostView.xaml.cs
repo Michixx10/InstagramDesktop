@@ -25,6 +25,7 @@ public sealed partial class PostView : UserControl
     public PostView()
     {
         InitializeComponent();
+        Bar.MediaIndex = () => Media.Index;
         Bar.Changed += () =>
         {
             var likes = FeedText.Likes(_actions.Likes(Bar.Post!));
@@ -58,7 +59,7 @@ public sealed partial class PostView : UserControl
         Verified.Visibility = Show.When(post.IsVerified);
         Show.Text(Age, $"• {FeedText.Age(post.TakenAt, DateTimeOffset.Now)}");
         Show.Text(Note, post.Note);
-        Show.Text(Sound, post.Sound.Length > 0 ? $"♫ {post.Sound}" : "");
+        Sound.Set(post.Sound, post.SongId);
 
         // Only someone the user does not follow yet, or the feed would be full of these.
         Follow.Set(post.AuthorId, post.Username, post.IsFollowingAuthor == false ? false : null, hasRequested: false, post.ReadAt);

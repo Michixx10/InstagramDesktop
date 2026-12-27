@@ -1,13 +1,17 @@
+using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using InstagramDesktop.Core.Creation;
 using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Interfaces;
 using InstagramDesktop.Core.Models;
+using InstagramDesktop.Infrastructure.Settings;
+using Microsoft.UI.Xaml.Media;
 
 namespace InstagramDesktop.App.Services;
 
-/// <summary>Keeps the draft, uploads it and shares it. Use this class on the UI thread only.</summary>
+/// <summary>Keeps the draft and those that were put aside, uploads it and shares it. Use this class on the UI thread only.</summary>
 public sealed partial class Publisher : ObservableObject
 {
     // What makes the website load its code for new posts.
@@ -21,31 +25,153 @@ public sealed partial class Publisher : ObservableObject
     private readonly Profiles _profiles;
     private readonly HomeFeed _home;
     private readonly FeatureLog _features;
+    private readonly DraftStore _drafts;
 
-    public Publisher(InstagramApi api, PostActions actions, Profiles profiles, HomeFeed home, FeatureLog features, WebSession session)
+    public Publisher(InstagramApi api, PostActions actions, Profiles profiles, HomeFeed home, FeatureLog features, DraftStore drafts, WebSession session)
     {
         _api = api;
         _actions = actions;
         _profiles = profiles;
         _home = home;
         _features = features;
+        _drafts = drafts;
+        drafts.CleanUp();
+        Saved = drafts.Load();
         session.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(WebSession.State) && session.State == SessionState.SignedOut)
+            if (e.PropertyName != nameof(WebSession.State))
+            {
+                return;
+            }
+
+            if (session.State == SessionState.SignedOut)
             {
                 Draft = new Draft();
+                Saved = [];
+            }
+            else if (session.State == SessionState.SignedIn)
+            {
+                // Instagram sometimes ends a session by itself. That must not cost the user their work.
+                // shortcut: another account that logs in then sees the drafts too, keep the owner with each draft if people share the app.
+                Saved = drafts.Load();
             }
         };
+        session.LoggedOut += drafts.Clear;
     }
 
     [ObservableProperty]
     public partial Draft Draft { get; private set; } = new();
 
-    /// <summary>What is going on, or empty while nothing is shared.</summary>
+    /// <summary>The drafts that were put aside, newest first.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<SavedDraft> Saved { get; private set; }
+
+    /// <summary>What is going on, or empty while the draft can be changed.</summary>
     [ObservableProperty]
     public partial string Progress { get; private set; } = "";
 
     public void StartOver() => Draft = new Draft();
+
+    /// <summary>Puts a photo of a post on a new story, with its author's name. It takes the place of the draft once the photo is there.</summary>
+    public async Task StartStoryAsync(FeedPost post, PostMedia media)
+    {
+        var before = Draft;
+        Progress = "Getting the picture\u2026";
+        try
+        {
+            // shortcut: a video goes on the story as its cover, because words can't stand on a video yet and the author has to be named. Change it when the app can draw on videos.
+            var item = await Pictures.ReadAsync(await MediaSaver.DownloadAsync(media.Video is null ? media.Largest : media.Image, FilePicker.NewFile("")));
+            (item.StoryScale, var nameY) = PostOnStory.Place(item.Width, item.Height);
+
+            // Without the @ it is no mention, so nobody is told about the story unless the user wants that.
+            item.Texts.Add(new StoryText { Text = post.Username, Color = Microsoft.UI.Colors.White, Size = 48, Y = nameY });
+
+            // Logging out in the meantime starts a new draft, which stays empty.
+            if (Draft == before)
+            {
+                Draft = new Draft { IsStory = true, Items = { item } };
+                if (media.Video is not null)
+                {
+                    _actions.Report("The video goes on your story as a still picture.");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is InstagramException or HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException)
+        {
+            _actions.Report("The picture could not be loaded. Refresh and try again.");
+        }
+        finally
+        {
+            Progress = "";
+        }
+    }
+
+    /// <summary>Puts the draft aside for later. One that can't be saved stays open.</summary>
+    public async Task SaveDraftAsync()
+    {
+        var draft = Draft;
+        Progress = "Saving your draft\u2026";
+        var isSaved = await _drafts.SaveAsync(Drafts.Pack(draft));
+        if (isSaved)
+        {
+            Saved = _drafts.Load();
+            if (Draft == draft)
+            {
+                Draft = new Draft();
+            }
+        }
+
+        Progress = "";
+        if (isSaved)
+        {
+            _actions.Report("Your draft is saved.");
+        }
+        else if (Draft == draft)
+        {
+            // Otherwise the user has logged out meanwhile.
+            _actions.Report("Your draft could not be saved, so it stays open. Are its files still there, and is there enough space on this PC?");
+        }
+    }
+
+    /// <summary>Goes on with a draft that was put aside. It stays saved until it is shared.</summary>
+    public async Task OpenDraftAsync(SavedDraft saved)
+    {
+        if (Progress.Length > 0)
+        {
+            return;
+        }
+
+        var before = Draft;
+        Progress = "Opening your draft\u2026";
+        var draft = await Drafts.OpenAsync(saved, _drafts, Pictures.SmallSide);
+        var lost = saved.Items.Count - draft.Items.Count;
+        if (Draft == before && draft.Items.Count > 0)
+        {
+            Draft = draft;
+        }
+
+        Progress = "";
+        if (lost > 0)
+        {
+            _actions.Report(draft.Items.Count == 0
+                ? "The files of this draft can't be read any more, so it can't be opened."
+                : $"{(lost == 1 ? "One photo or video" : $"{lost} photos or videos")} of this draft can't be read any more. The rest is here.");
+        }
+    }
+
+    public void DeleteDraft(SavedDraft saved)
+    {
+        if (!_drafts.Delete(saved.Id))
+        {
+            _actions.Report("This draft could not be deleted. Try again in a moment.");
+        }
+
+        Saved = _drafts.Load();
+    }
+
+    /// <summary>The first picture of a saved draft, with its look. Null if it can't be read any more.</summary>
+    public async Task<ImageSource?> PreviewAsync(SavedDraft saved) =>
+        (await Drafts.OpenAsync(saved with { Items = [.. saved.Items.Take(1)] }, _drafts, side: 320)).Items.FirstOrDefault()?.Picture;
 
     /// <exception cref="InstagramException" />
     public async Task<IReadOnlyList<Place>> FindPlacesAsync(string words) =>
@@ -69,6 +195,11 @@ public sealed partial class Publisher : ObservableObject
                     Progress = draft.Items.Count > 1 ? $"Sharing your story, {draft.Items.Count} to go\u2026" : "Sharing your story\u2026";
                     await ShareStoryAsync(item, draft.IsAi, stories!.GetValueOrDefault(item));
                     draft.Items.Remove(item);
+                    if (draft.SavedAs is { } story)
+                    {
+                        _drafts.Remove(story, item.File);
+                        Saved = _drafts.Load();
+                    }
                 }
             }
             else
@@ -77,6 +208,12 @@ public sealed partial class Publisher : ObservableObject
             }
 
             _features.Worked("uploads");
+            if (draft.SavedAs is { } id)
+            {
+                _drafts.Delete(id);
+                Saved = _drafts.Load();
+            }
+
             if (Draft == draft)
             {
                 Draft = new Draft();

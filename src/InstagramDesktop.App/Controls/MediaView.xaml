@@ -77,19 +77,12 @@
         <Border
             x:Name="SongMark"
             Margin="12,12,72,12"
-            Padding="10,4"
             HorizontalAlignment="Left"
             VerticalAlignment="Top"
             Background="{ThemeResource IgOverlayBrush}"
             CornerRadius="13"
-            IsHitTestVisible="False"
             Visibility="Collapsed">
-            <TextBlock
-                x:Name="SongName"
-                FontSize="12"
-                Foreground="{ThemeResource IgOverlayTextBrush}"
-                TextTrimming="CharacterEllipsis"
-                TextWrapping="NoWrap" />
+            <controls:SongLink x:Name="SongName" Padding="10,4" Foreground="{ThemeResource IgOverlayTextBrush}" />
         </Border>
         <StackPanel
             x:Name="Dots"

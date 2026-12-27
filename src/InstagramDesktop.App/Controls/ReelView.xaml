@@ -58,11 +58,7 @@
                                 IsCaption="True"
                                 Style="{StaticResource PlainButtonStyle}"
                                 Toggled="OnTranslationToggled" />
-                            <TextBlock
-                                x:Name="Sound"
-                                FontSize="12"
-                                Foreground="White"
-                                TextTrimming="CharacterEllipsis" />
+                            <controls:SongLink x:Name="Sound" Foreground="White" />
                         </StackPanel>
                     </controls:MediaView.Overlay>
                 </controls:MediaView>

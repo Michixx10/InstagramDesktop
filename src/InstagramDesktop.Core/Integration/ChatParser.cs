@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using InstagramDesktop.Core.Models;
 using static InstagramDesktop.Core.Integration.InstagramJson;
@@ -72,6 +73,127 @@ public static class ChatParser
             return true;
         }));
         return new ChatBatch([.. messages.DistinctBy(message => message.Id).OrderBy(message => message.SentAt)], thread, next);
+    }
+
+    /// <summary>Reads the theme of a conversation, or one that the user looks at. Null for Instagram's own look.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static ChatTheme? ParseTheme(string text)
+    {
+        ChatTheme? theme = null;
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            if ((Get(element, "theme_data") ?? Get(element, "direct_theme_preview")) is not { ValueKind: JsonValueKind.Object } data)
+            {
+                return false;
+            }
+
+            var dark = Items(data, "alternative_themes").Where(other => Text(other, "app_color_mode") == "DARK").Cast<JsonElement?>().FirstOrDefault();
+            theme ??= new ChatTheme(Text(data, "theme_id"), ToColors(data), ToColors(dark ?? data));
+            return true;
+        }));
+        return theme is { Id: ChatThemeOffer.DefaultId } ? null : theme;
+    }
+
+    /// <summary>Reads the themes that the user can choose, with Instagram's own look first.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static IReadOnlyList<ChatThemeOffer> ParseThemes(string text)
+    {
+        var offers = new List<ChatThemeOffer>();
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            offers.AddRange(Items(element, "direct_selectable_themes").Where(theme => !IsTrue(theme, "is_deprecated")).Select(theme => new ChatThemeOffer(
+                Text(theme, "id"), Text(theme, "name"), Text(theme, "subtitle"), ToGradient(theme), PictureOf(theme),
+                PictureOf(Items(theme, "alternative_themes").Cast<JsonElement?>().FirstOrDefault()) ?? PictureOf(theme))));
+            return false;
+        }));
+        return [.. offers.Where(offer => offer.Id.Length > 0).OrderByDescending(offer => offer.Id == ChatThemeOffer.DefaultId)];
+
+        static Uri? PictureOf(JsonElement? theme) => Address(theme, "background_asset", "url_1024") ?? Address(theme, "icon_url");
+    }
+
+    /// <summary>Whether a conversation has the theme now that the user chose.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static bool HasNewTheme(string answer)
+    {
+        var isNew = false;
+        ForEachDocument(answer, document => isNew |= Get(document, "data", "direct_update_chat_theme") is { ValueKind: JsonValueKind.Object });
+        return isNew;
+    }
+
+    private static ChatColors ToColors(JsonElement theme) => new(
+        ToGradient(theme) is { Count: > 0 } gradient ? gradient : [.. new[] { ToColor(Text(theme, "fallback_color")) }.OfType<uint>()],
+        ToColor(Text(theme, "outbound_message_text_color")),
+        ToColor(Text(theme, "incoming_message_bubble_color")),
+        ToColor(Text(theme, "inbound_message_text_color")),
+        ToColor(Text(theme, "secondary_text_color")),
+        ToColor(Text(theme, "navigation_bar_color")),
+        ToColor(Text(theme, "thread_background_color")),
+        Address(theme, "thread_background_asset", "url_1024"));
+
+    private static IReadOnlyList<uint> ToGradient(JsonElement theme) => [.. Items(theme, "gradient_colors").Select(color => ToColor(color.ToString())).OfType<uint>()];
+
+    private static uint? ToColor(string text) => text.Length == 8 && uint.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var color) ? color : null;
+
+    /// <summary>Reads what the app's own script in the website has heard.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static LiveNews ParseLive(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+        var news = Items(document.RootElement, "news").ToArray();
+        return new LiveNews(
+            IsTrue(document.RootElement, "isConnected"),
+            [.. news.Select(item => Text(item, "thread")).Where(id => id.Length > 0).Distinct()],
+            news.Any(item => Text(item, "kind").EndsWith("NewMessage", StringComparison.Ordinal)),
+            [.. news.Where(item => Text(item, "chat").Length > 0).Select(item => new TypingSign(Text(item, "chat"), Text(item, "person"), IsTrue(item, "isTyping")))]);
+    }
+
+    /// <summary>Whether the user lets others see when they are active. Only then does Instagram say it about others.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static bool ParseShowsActive(string text)
+    {
+        var isOn = false;
+        ForEachDocument(text, document => Walk(document, element =>
+        {
+            isOn |= Flag(element, "disabled") == false;
+            return false;
+        }));
+        return isOn;
+    }
+
+    /// <summary>Reads who is active from the app's own script in the website.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static IReadOnlyList<ActiveSign> ParseActive(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+        return [.. document.RootElement.EnumerateArray().Select(item => new ActiveSign(
+            Text(item, "id"), IsTrue(item, "isActive"), LongNumber(item, "lastAt") is > 0 and var last ? DateTimeOffset.FromUnixTimeSeconds(last) : null))];
+    }
+
+    /// <summary>Such as "typing…" or, where several could be meant, "anna is typing…".</summary>
+    public static string DescribeTyping(IReadOnlyList<string> names, bool isGroup) => names switch
+    {
+        [] => "",
+        _ when !isGroup => "typing\u2026",
+        [var one] => $"{one} is typing\u2026",
+        [var one, var other] => $"{one} and {other} are typing\u2026",
+        _ => $"{names.Count} people are typing\u2026",
+    };
+
+    /// <summary>What stands under the name of a conversation, such as "Active 5m ago". Empty if nobody shows it.</summary>
+    public static string DescribeActive(IReadOnlyList<ActiveSign> signs, bool isGroup, DateTimeOffset now)
+    {
+        // Like on the website, someone who was away for longer is not worth a line.
+        bool IsRecent(ActiveSign sign, int days) => sign.LastAt is { } last && now - last < TimeSpan.FromDays(days);
+        var active = signs.Count(sign => sign.IsActive);
+        if (isGroup)
+        {
+            var today = signs.Count(sign => sign.IsActive || IsRecent(sign, 1));
+            return active > 0 ? $"{active} active now" : today > 0 ? $"{today} active today" : "";
+        }
+
+        return active > 0 ? "Active now"
+            : signs is [var only] && IsRecent(only, 2) ? $"Active {(now - only.LastAt!.Value < TimeSpan.FromMinutes(1) ? "1m" : FeedText.Age(only.LastAt.Value, now))} ago"
+            : "";
     }
 
     /// <summary>The id of a conversation that was just opened, or empty.</summary>
@@ -387,7 +509,7 @@ public static class ChatParser
         // In a conversation with oneself, nobody else is there.
         Uri?[] avatars = people.Length > 0 ? [.. people.Select(person => person.Avatar)] : [Address(thread, "viewer", "profile_pic_url")];
         var isOwnLast = Text(last, "sender_fbid") == ownId;
-        var preview = Text(last, "igd_snippet") is { Length: > 0 } snippet ? snippet : Text(last, "text_body");
+        var preview = Disappears(last) ? "Disappearing message" : Text(last, "igd_snippet") is { Length: > 0 } snippet ? snippet : Text(last, "text_body");
         return new ChatThread(
             id,
             Text(thread, "thread_id"),
@@ -404,10 +526,19 @@ public static class ChatParser
             othersRead > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(othersRead) : null,
             [.. Items(thread, "adminUserIds").Concat(Items(thread, "admin_user_ids")).Select(id => id.ToString())])
         {
+            ContactIds = [.. Items(thread, "users")
+                .Select(user => (IsOwn: Id(user) == ownNumber, Number: LongNumber(user, "interop_messaging_user_fbid")))
+                .Where(user => !user.IsOwn && user.Number > 0)
+                .Select(user => $"{user.Number}")],
+            IsPinned = IsTrue(thread, "is_pin"),
+
             // Calls in encrypted conversations need more than the number.
             CallId = Text(thread, "instamadillo_cutover") is "CUTOVER" or "DEFAULT_E2EE" ? "" : Text(thread, "id"),
         };
     }
+
+    /// <summary>Whether a message goes away some time after it was sent or seen.</summary>
+    private static bool Disappears(JsonElement? message) => LongNumber(message, "expiration_timestamp_ms") > 0 || LongNumber(message, "view_expiration_timestamp_ms") > 0;
 
     private static ChatMessage? ToMessage(JsonElement? node, string ownId)
     {
@@ -417,11 +548,13 @@ public static class ChatParser
             return null;
         }
 
-        var content = Get(node, "content");
+        // Its sender trusts that it is gone after a while. Instagram's website leaves it out for that reason, and this app does not keep it either.
+        var isPassing = Disappears(node);
+        var content = isPassing ? null : Get(node, "content");
         var isNotice = Text(content, "__typename") == "SlideMessageAdminText";
         var text = isNotice
             ? string.Concat(Items(content, "text_fragments").Select(part => Text(part, "plaintext")))
-            : Text(content, "text_body") is { Length: > 0 } body ? body : Text(content, "xma_text_body") is { Length: > 0 } answer ? answer : Text(node, "text_body");
+            : Text(content, "text_body") is { Length: > 0 } body ? body : Text(content, "xma_text_body") is { Length: > 0 } answer ? answer : isPassing ? "" : Text(node, "text_body");
         Attachment[] attachments = [.. ToAttachments(content)];
         if (text.Length == 0 && attachments.Length == 0)
         {
@@ -431,7 +564,8 @@ public static class ChatParser
             }
 
             var type = Text(content, "__typename");
-            text = type.Contains("Raven", StringComparison.Ordinal)
+            text = isPassing ? "This is a disappearing message. Open it in the Instagram app on your phone."
+                : type.Contains("Raven", StringComparison.Ordinal)
                 ? $"This {(type.Contains("Video", StringComparison.Ordinal) ? "video" : "photo")} can only be {(LongNumber(content, "view_mode") == 1 ? "replayed" : "viewed")} once. Open it in the Instagram app on your phone."
                 : "This message can only be seen in the Instagram app.";
         }

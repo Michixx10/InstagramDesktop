@@ -1,6 +1,8 @@
+using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
 using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -14,7 +16,13 @@ public sealed partial class ThreadView : UserControl
     public static readonly DependencyProperty ThreadProperty = DependencyProperty.Register(
         nameof(Thread), typeof(ChatThread), typeof(ThreadView), new PropertyMetadata(null, (view, _) => ((ThreadView)view).Update()));
 
-    public ThreadView() => InitializeComponent();
+    private readonly InboxFeed _inbox = App.Services.GetRequiredService<InboxFeed>();
+
+    public ThreadView()
+    {
+        InitializeComponent();
+        Show.WhileLoaded(this, () => _inbox.ActiveChanged += UpdateActive, () => _inbox.ActiveChanged -= UpdateActive);
+    }
 
     public ChatThread? Thread
     {
@@ -35,13 +43,17 @@ public sealed partial class ThreadView : UserControl
         Preview.Opacity = thread.IsUnread ? 1 : 0.65;
         Title.FontWeight = Preview.FontWeight = thread.IsUnread ? FontWeights.SemiBold : FontWeights.Normal;
         Age.Text = thread.LastAt > DateTimeOffset.UnixEpoch ? $"· {FeedText.Age(thread.LastAt, DateTimeOffset.Now)}" : "";
+        Pinned.Visibility = Show.When(thread.IsPinned);
         Muted.Visibility = Show.When(thread.IsMuted);
         Dot.Visibility = Show.When(thread.IsUnread);
+        UpdateActive();
 
         // The list reads this for the whole row.
         AutomationProperties.SetName(this, Describe(thread));
     }
 
+    private void UpdateActive() => ActiveDot.Visibility = Show.When(Thread is { } thread && _inbox.IsActive(thread));
+
     public static string Describe(ChatThread thread) =>
-        $"{thread.Title}{(thread.IsUnread ? ", unread" : "")}{(thread.IsMuted ? ", muted" : "")}, {thread.Preview}, {FeedText.Age(thread.LastAt, DateTimeOffset.Now)}";
+        $"{thread.Title}{(App.Services.GetRequiredService<InboxFeed>().IsActive(thread) ? ", active now" : "")}{(thread.IsUnread ? ", unread" : "")}{(thread.IsPinned ? ", pinned" : "")}{(thread.IsMuted ? ", muted" : "")}, {thread.Preview}, {FeedText.Age(thread.LastAt, DateTimeOffset.Now)}";
 }

@@ -293,4 +293,106 @@ public sealed class ChatTests
         Assert.Equal(("1", "c1", 4000, "s1", true, "\u2197 Singer \u2022 1.3K reels \u2022 3:05"), (song.Id, song.GroupId, song.Start, song.Search, song.IsSaved, song.Details));
         Assert.Equal(next, songs.Next);
     }
+
+    [Fact]
+    public void ReadsWhatInstagramTells()
+    {
+        var news = ChatParser.ParseLive("""
+            {"isConnected":true,"news":[{"kind":"SlideUQPPNewMessage","thread":"555"},{"kind":"SlideUQPPReadReceipt","thread":"555"},{"chat":"340","person":"2","isTyping":true}]}
+            """);
+
+        Assert.True(news is { IsConnected: true, HasMessage: true });
+        Assert.Equal(["555"], news.ThreadIds);
+        Assert.Equal([new TypingSign("340", "2", true)], news.Typing);
+        Assert.False(ChatParser.ParseLive("""{"isConnected":false,"news":[]}""") is { IsConnected: true } or { HasMessage: true });
+    }
+
+    [Fact]
+    public void DescribesWhoIsTyping()
+    {
+        Assert.Equal("", ChatParser.DescribeTyping([], false));
+        Assert.Equal("typing\u2026", ChatParser.DescribeTyping(["anna"], false));
+        Assert.Equal("anna is typing\u2026", ChatParser.DescribeTyping(["anna"], true));
+        Assert.Equal("3 people are typing\u2026", ChatParser.DescribeTyping(["anna", "ben", "cleo"], true));
+    }
+
+    [Fact]
+    public void DescribesWhoIsActive()
+    {
+        var now = DateTimeOffset.FromUnixTimeSeconds(1_000_000);
+        var signs = ChatParser.ParseActive("""[{"id":"7","isActive":true,"lastAt":1000000},{"id":"8","isActive":false,"lastAt":999700},{"id":"9","isActive":false,"lastAt":0}]""");
+
+        Assert.Equal("Active now", ChatParser.DescribeActive([signs[0]], false, now));
+        Assert.Equal("Active 5m ago", ChatParser.DescribeActive([signs[1]], false, now));
+        Assert.Equal("", ChatParser.DescribeActive([signs[1]], false, now.AddDays(3)));
+        Assert.Equal("", ChatParser.DescribeActive([signs[2]], false, now));
+        Assert.Equal("1 active now", ChatParser.DescribeActive(signs, true, now));
+    }
+
+    [Theory]
+    [InlineData("""{"data":{"presence":{"disabled":false}}}""", true)]
+    [InlineData("""{"data":{"presence":{"disabled":true}}}""", false)]
+    [InlineData("""{"data":{}}""", false)]
+    public void KnowsWhetherTheUserShowsWhenTheyAreActive(string answer, bool expected) =>
+        Assert.Equal(expected, ChatParser.ParseShowsActive(answer));
+
+    [Fact]
+    public void KnowsPinnedConversationsAndTheNumbersOfTheOthers()
+    {
+        var thread = Only(Thread(""","is_pin":true""").Replace("""{"id":"2",""", """{"id":"2","interop_messaging_user_fbid":"200",""").Replace("""{"id":"1",""", """{"id":"1","interop_messaging_user_fbid":"100","""));
+
+        Assert.True(thread.IsPinned);
+        Assert.Equal(["200"], thread.ContactIds);
+        Assert.False(Only(Thread()).IsPinned);
+    }
+
+    [Fact]
+    public void DoesNotKeepWhatADisappearingMessageSays()
+    {
+        const string Passing = """
+            ,"expiration_timestamp_ms":"5000","igd_snippet":"A secret","text_body":"A secret"
+            """;
+        var text = Thread(messages: Message("m1", "200", Words("A secret"), 1000, Passing));
+
+        var message = Assert.Single(ChatParser.ParseThread(text).Messages);
+        Assert.StartsWith("This is a disappearing message", message.Text, StringComparison.Ordinal);
+        Assert.Empty(message.Attachments);
+        Assert.Equal("Disappearing message", Only(text).Preview);
+    }
+
+    [Fact]
+    public void ReadsTheThemeOfAConversation()
+    {
+        var theme = ChatParser.ParseTheme("""
+            {"data":{"thread":{"theme_data":{"theme_id":"7","app_color_mode":"NORMAL","gradient_colors":["FF005FFF","FFFF2E19"],"outbound_message_text_color":null,"incoming_message_bubble_color":"FFFFF3DD",
+            "thread_background_asset":{"url_1024":"https://x.fbcdn.net/light.jpg"},"alternative_themes":[{"app_color_mode":"DARK","gradient_colors":[],"fallback_color":"FF0DFF8A","thread_background_color":"FF002E47"}]}}}}
+            """.ReplaceLineEndings(""))!;
+
+        Assert.Equal("7", theme.Id);
+        Assert.Equal([0xFF005FFFu, 0xFFFF2E19u], theme.Light.Own);
+        Assert.Equal((null, 0xFFFFF3DDu, "/light.jpg"), (theme.Light.OwnText, theme.Light.Other, theme.Light.Picture?.AbsolutePath));
+        Assert.Equal([0xFF0DFF8Au], theme.Dark.Own);
+        Assert.Equal((0xFF002E47u, null), (theme.Dark.Background, theme.Dark.Picture));
+        Assert.Null(ChatParser.ParseTheme("""{"data":{"thread":{"theme_data":null}}}"""));
+    }
+
+    [Fact]
+    public void ReadsTheThemesToChooseFrom()
+    {
+        var offers = ChatParser.ParseThemes($$$"""
+            {"data":{"direct_selectable_themes":[
+            {"id":"7","name":"Meadow","gradient_colors":["FF005FFF"],"background_asset":{"url_1024":"https://x.fbcdn.net/light.jpg"},"alternative_themes":[{"background_asset":{"url_1024":"https://x.fbcdn.net/dark.jpg"}}]},
+            {"id":"8","name":"Old","is_deprecated":true},
+            {"id":"{{{ChatThemeOffer.DefaultId}}}","name":"Default","gradient_colors":["FF005FFF"]}]}}
+            """.ReplaceLineEndings(""));
+
+        Assert.Equal(["Default", "Meadow"], offers.Select(offer => offer.Name));
+        Assert.Equal(("/light.jpg", "/dark.jpg"), (offers[1].LightPicture?.AbsolutePath, offers[1].DarkPicture?.AbsolutePath));
+        Assert.Null(offers[0].LightPicture);
+    }
+
+    [Theory]
+    [InlineData("""{"data":{"direct_update_chat_theme":{"id":"7"}}}""", true)]
+    [InlineData("""{"data":{"direct_update_chat_theme":null}}""", false)]
+    public void KnowsWhetherAThemeWasTaken(string answer, bool expected) => Assert.Equal(expected, ChatParser.HasNewTheme(answer));
 }

@@ -39,7 +39,7 @@ public sealed partial class SettingsPage : Page
 
     private async void OnLogOutClick(object sender, RoutedEventArgs e)
     {
-        if (await Show.ConfirmAsync(this, "Log out of Instagram?", "This removes your session and everything Instagram stored on this PC.", "Log out"))
+        if (await Show.ConfirmAsync(this, "Log out of Instagram?", "This removes your session, your saved drafts and everything Instagram stored on this PC.", "Log out"))
         {
             await ViewModel.Integration.SignOutAsync();
         }

@@ -158,6 +158,88 @@ internal static class InstagramPage
         })()
         """;
 
+    /// <summary>
+    /// Waits until Instagram tells the website something about the user's conversations, or half a minute. Returns the same as <see cref="Call"/>.
+    /// The first call answers at once, to say whether it works.
+    /// What happens between two calls is kept for the next one.
+    /// </summary>
+    public const string Listen = $$"""
+        (async () => {
+            {{Find}}
+            {{UntilReady}}
+            const processor = find('IGDSlideDeltaProcessor');
+            const typing = find('IGDTypingIndicatorClientSubscription.graphql');
+            const reader = find('IGDTypingIndicatorTransformer');
+            if (!processor || !typing || !reader) return JSON.stringify({ state: 'missing', text: '' });
+            const heard = window.desktopHeard ??= { news: [], wake: () => { } };
+            const tell = items => {
+                heard.news.push(...items);
+                heard.wake();
+            };
+            const isFirst = !heard.isOn;
+            if (isFirst) {
+                heard.isOn = true;
+
+                // The website uses one or the other. Its own work comes first, and goes on whatever happens here.
+                for (const name of ['IGDSlideDeltaProcessor', 'IGDSlideProcessMutation']) {
+                    const process = processor[name];
+                    processor[name] = function (_, change) {
+                        const result = process.apply(this, arguments);
+                        try {
+                            tell((change.slide_delta_processor ?? [change]).filter(one => one.thread_fbid).map(one => ({ kind: one.__typename, thread: String(one.thread_fbid) })));
+                        } catch { }
+                        return result;
+                    };
+                }
+
+                find('CometRelay').requestSubscription(find('PolarisRelayEnvironment'), {
+                    subscription: typing,
+                    variables: { input_data: { user_id: find('PolarisViewer').id } },
+                    onNext: answer => {
+                        const sign = reader.transformIGDTypingPayload(answer);
+                        if (sign) tell([{ chat: String(sign.threadIgId), person: String(sign.senderIgId), isTyping: sign.activityStatus === 1 }]);
+                    },
+                });
+            }
+
+            if (heard.news.length === 0 && !isFirst) await Promise.race([new Promise(done => heard.wake = done), pause(25000)]);
+            let isConnected = false;
+            try {
+                const platform = find('WmiIgdAppPlatform').getInstance();
+                isConnected = platform.ignition(platform.openDeviceId()).getSubscription().subscriptionStatus === 'SUBSCRIBED';
+            } catch { }
+            return JSON.stringify({ state: 'ok', text: JSON.stringify({ isConnected, news: heard.news.splice(0) }) });
+        })()
+        """;
+
+    /// <summary>Who of these people is active, as a list. The first call only starts to ask, so its answer can be empty. Returns the same as <see cref="Call"/>.</summary>
+    /// <param name="ids">A JSON list.</param>
+    public static string ReadActive(string ids) => $$"""
+        (async () => {
+            {{Find}}
+            {{UntilReady}}
+            const client = find('IGDDesktopPresenceUnifiedClientSingleton')?.IGDDesktopPresenceUnifiedClientSingleton;
+            const active = find('PresenceCommonPresenceCommonTypes')?.PresenceStatus.Active;
+            if (!client || active === undefined) return JSON.stringify({ state: 'missing', text: '' });
+            const ids = {{ids}};
+            const asked = window.desktopAsked ??= new Set();
+            if (asked.size === 0) {
+                await client.startStream();
+                client.startAdditionalContactsPolling();
+            }
+            const added = ids.filter(id => !asked.has(id));
+            if (added.length > 0) {
+                added.forEach(id => asked.add(id));
+                client.addAdditionalContacts(added);
+            }
+            const known = client.getPresenceMap();
+            return JSON.stringify({ state: 'ok', text: JSON.stringify(ids.filter(id => known.has(id)).map(id => {
+                const { presenceStatus, lastActiveTimeSeconds } = known.get(id);
+                return { id, isActive: presenceStatus === active, lastAt: Number(lastActiveTimeSeconds) || 0 };
+            })) });
+        })()
+        """;
+
     /// <summary>A function for a file input. It uploads the chosen file for a message, and returns the same as <see cref="Call"/>.</summary>
     /// <param name="waveform">JSON that describes how loud a recording is, or null for a photo or video.</param>
     public static string UploadForMessage(string? waveform) => $$"""

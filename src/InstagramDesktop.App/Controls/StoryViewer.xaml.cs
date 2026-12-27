@@ -240,7 +240,8 @@ public sealed partial class StoryViewer : UserControl
         }
 
         Show.Text(Age, $"• {FeedText.Age(story.TakenAt, DateTimeOffset.Now)}");
-        Show.Text(Sound, story.Sound.Length > 0 ? $"♫ {story.Sound}" : "");
+        Sound.Set(story.Sound, story.SongId);
+        SoundRoom.Visibility = Sound.Visibility;
         AutomationProperties.SetName(this, $"Story {index + 1} of {reel.Stories.Count} by {reel.Username}. {story.Media.Description}");
         PreviousButton.Visibility = Show.When(index > 0 || _reelIndex > 0);
         var isOwn = reel.Username == _actions.OwnUsername;

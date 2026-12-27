@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
+using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
 using Microsoft.UI.Xaml;
 
@@ -10,23 +11,52 @@ namespace InstagramDesktop.App.Services;
 /// <summary>The user's conversations, requests and the notes of others. It keeps itself fresh while someone looks at it. Use this class on the UI thread only.</summary>
 public sealed partial class InboxFeed : ObservableObject, IPagedList
 {
+    // Instagram allows no more.
+    private const int MostPinned = 3;
+
     private static readonly TimeSpan BetweenReads = TimeSpan.FromSeconds(20);
 
+    // With a live connection, it only looks now and then for what was missed.
+    private const int LiveTicks = 9;
+    private const int ActiveTicks = 3;
+
+    // Several things often happen at once, such as a message and that it was read.
+    private static readonly TimeSpan Soon = TimeSpan.FromMilliseconds(200);
+
     private readonly Chats _chats;
+    private readonly LiveChats _live;
     private readonly PostActions _actions;
     private readonly FeatureLog _features;
     private readonly DispatcherTimer _timer = new() { Interval = BetweenReads };
+    private readonly DispatcherTimer _soon = new() { Interval = Soon };
     private readonly Dictionary<string, ChatFeed> _open = [];
+    private IReadOnlyDictionary<string, ActiveSign> _active = new Dictionary<string, ActiveSign>();
+    private int _ticks;
     private string _mailbox = "";
     private string? _next;
     private int _version;
 
-    public InboxFeed(Chats chats, PostActions actions, FeatureLog features, WebSession session)
+    public InboxFeed(Chats chats, LiveChats live, PostActions actions, FeatureLog features, WebSession session)
     {
         _chats = chats;
+        _live = live;
         _actions = actions;
         _features = features;
-        _timer.Tick += (_, _) => _ = RefreshAsync();
+        _timer.Tick += (_, _) =>
+        {
+            _ticks++;
+            _ = !live.IsOn || _ticks % LiveTicks == 0 ? RefreshAsync() : null;
+            _ = _ticks % ActiveTicks == 0 ? ReadActiveAsync() : null;
+        };
+        _soon.Tick += (_, _) =>
+        {
+            if (!IsLoading)
+            {
+                _soon.Stop();
+                _ = RefreshAsync();
+            }
+        };
+        live.Heard += OnHeard;
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(WebSession.State) && session.State == SessionState.SignedOut)
@@ -34,6 +64,7 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
                 _version++;
                 Selected = null;
                 _open.Clear();
+                _active = new Dictionary<string, ActiveSign>();
                 Threads.Clear();
                 Requests.Clear();
                 Notes.Clear();
@@ -43,6 +74,12 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
             }
         };
     }
+
+    /// <summary>The newest conversations were read.</summary>
+    public event Action? Refreshed;
+
+    /// <summary>Someone has become active, or has left.</summary>
+    public event Action? ActiveChanged;
 
     public ObservableCollection<ChatThread> Threads { get; } = [];
 
@@ -83,6 +120,7 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
                 _timer.Start();
                 _ = RefreshAsync();
                 _ = ReadExtrasAsync();
+                _ = ReadActiveAsync();
             }
             else
             {
@@ -107,7 +145,7 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
     {
         if (!_open.TryGetValue(thread.Id, out var chat))
         {
-            _open[thread.Id] = chat = new ChatFeed(_chats, _actions, thread) { IsRequest = isRequest };
+            _open[thread.Id] = chat = new ChatFeed(_chats, _live, _actions, thread) { IsRequest = isRequest };
             chat.Sent += () => _ = RefreshAsync();
         }
 
@@ -216,10 +254,35 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
             if (Threads.ToList().FindIndex(other => other.Id == thread.Id) is >= 0 and var index)
             {
                 Threads[index] = thread;
+                this.Show([.. Threads]);
             }
 
             _open.GetValueOrDefault(thread.Id)?.Change(thread);
         }
+    }
+
+    /// <summary>Keeps a conversation above all others, or lets it go.</summary>
+    public async Task SetPinnedAsync(ChatThread thread, bool isOn)
+    {
+        if (isOn && Threads.Count(other => other.IsPinned) >= MostPinned)
+        {
+            _actions.Report($"You can only pin {MostPinned} conversations. Unpin another one first.");
+            return;
+        }
+
+        await ChangeAsync(thread, thread with { IsPinned = isOn }, chats => chats.SetPinnedAsync(thread, isOn), $"This conversation could not be {(isOn ? "pinned" : "unpinned")}.");
+        await RefreshAsync();
+    }
+
+    public Task MarkUnreadAsync(ChatThread thread)
+    {
+        if (Selected?.Thread.Id == thread.Id)
+        {
+            // Whoever looks at it reads it again.
+            Selected = null;
+        }
+
+        return ChangeAsync(thread, thread with { IsUnread = true }, chats => chats.MarkUnreadAsync(thread), "This conversation could not be marked as unread.");
     }
 
     public Task ShareNoteAsync(string text, bool isForCloseFriends, Song? song) => TryAsync(async () =>
@@ -258,16 +321,19 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
         var batch = await _chats.ReadInboxAsync();
         return () =>
         {
-            // Older ones that were loaded before stay below the new first page.
+            // Older ones that were loaded before stay below the new first page. All pinned ones are on it, however old they are.
             var ids = batch.Threads.Select(thread => thread.Id).ToHashSet();
             var isFirst = _mailbox.Length == 0;
-            var oldest = batch.Threads.Count > 0 ? batch.Threads.Min(thread => thread.LastAt) : DateTimeOffset.MinValue;
-            Show([.. batch.Threads, .. Threads.Where(thread => !ids.Contains(thread.Id) && thread.LastAt < oldest)]);
+            var oldest = batch.Threads.Where(thread => !thread.IsPinned).Select(thread => thread.LastAt).DefaultIfEmpty(DateTimeOffset.MinValue).Min();
+            var older = Threads.Where(thread => !ids.Contains(thread.Id) && thread.LastAt < oldest).OrderByDescending(thread => thread.LastAt);
+            Show([.. batch.Threads, .. older.Select(thread => thread with { IsPinned = false })]);
             if (isFirst)
             {
                 (_mailbox, _next) = (batch.MailboxId, batch.Next);
                 HasMore = _next is not null;
             }
+
+            Refreshed?.Invoke();
         };
     });
 
@@ -283,6 +349,49 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
         catch (Exception ex) when (ex is InstagramException or JsonException)
         {
             Trace.TraceWarning($"Notes or requests could not be loaded: {ex.GetType().Name}");
+        }
+    }
+
+    /// <summary>What a conversation says about who is active, such as "Active now", or empty.</summary>
+    public string DescribeActive(ChatThread thread) => ChatParser.DescribeActive(SignsOf(thread), thread.IsGroup, DateTimeOffset.Now);
+
+    public bool IsActive(ChatThread thread) => SignsOf(thread).Any(sign => sign.IsActive);
+
+    private ActiveSign[] SignsOf(ChatThread thread) => [.. thread.ContactIds.Where(_active.ContainsKey).Select(id => _active[id])];
+
+    private async Task ReadActiveAsync()
+    {
+        try
+        {
+            var signs = await _chats.ReadActiveAsync(Threads.Append(Selected?.Thread).OfType<ChatThread>().SelectMany(thread => thread.ContactIds).Distinct()) ?? [];
+            _active = signs.ToDictionary(sign => sign.ContactId);
+            ActiveChanged?.Invoke();
+        }
+        catch (Exception ex) when (ex is InstagramException or JsonException)
+        {
+            Trace.TraceWarning($"Who is active could not be read: {ex.GetType().Name}");
+        }
+    }
+
+    private void OnHeard(LiveNews news)
+    {
+        foreach (var chat in _open.Values.Where(chat => chat.IsWatched).ToArray())
+        {
+            if (news.ThreadIds.Contains(chat.Thread.Id))
+            {
+                chat.OnNews();
+            }
+
+            foreach (var sign in news.Typing.Where(sign => sign.ReadId == chat.Thread.ReadId))
+            {
+                chat.OnTyping(sign);
+            }
+        }
+
+        // Nobody has to know in the background that something was read or liked.
+        if (news.HasMessage || (news.ThreadIds.Count > 0 && _timer.IsEnabled))
+        {
+            _soon.Start();
         }
     }
 
@@ -362,8 +471,8 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
         }
     }
 
-    private void Show(IReadOnlyList<ChatThread> threads) => threads.DistinctBy(thread => thread.Id).Select(WithPicture).ToArray().MergeInto(
-        Threads, thread => thread.Id, thread => $"{thread.Title}|{thread.Preview}|{thread.LastAt}|{thread.IsUnread}|{thread.IsMuted}|{thread.Avatars.Count}");
+    private void Show(IReadOnlyList<ChatThread> threads) => threads.DistinctBy(thread => thread.Id).OrderByDescending(thread => thread.IsPinned).Select(WithPicture).ToArray().MergeInto(
+        Threads, thread => thread.Id, thread => $"{thread.Title}|{thread.Preview}|{thread.LastAt}|{thread.IsUnread}|{thread.IsMuted}|{thread.IsPinned}|{thread.Avatars.Count}");
 
     // The list leaves out the picture of the user, who is alone in a conversation with oneself.
     private ChatThread WithPicture(ChatThread thread) =>

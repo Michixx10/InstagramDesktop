@@ -40,12 +40,22 @@ public sealed class InstagramApi(WebSession session)
     public async Task<int> CountNotificationsAsync() =>
         int.TryParse(await AskAsync("the notification count", InstagramPage.CountNotifications, null, attempts: 1), out var count) ? count : 0;
 
+    /// <summary>Waits for news about conversations. See <see cref="InstagramPage.Listen"/>.</summary>
+    /// <exception cref="InstagramException" />
+    public Task<string> ListenAsync(string partOf) => AskAsync("IGDTypingIndicatorClientSubscription", InstagramPage.Listen, partOf, attempts: 1);
+
+    /// <summary>See <see cref="InstagramPage.ReadActive"/>.</summary>
+    /// <exception cref="InstagramException" />
+    public Task<string> ReadActiveAsync(IEnumerable<string> ids, string partOf) =>
+        AskAsync("IGDDesktopPresenceUnifiedClientSingleton", InstagramPage.ReadActive(JsonSerializer.Serialize(ids)), partOf, attempts: 1);
+
     /// <summary>For the newer addresses, which the website asks in another way.</summary>
     /// <param name="question">For addresses that take their question separately. This only reads too.</param>
+    /// <param name="isPost">How the address takes its question.</param>
     /// <exception cref="InstagramException" />
-    public Task<string> GetNewAsync(string address, object? question = null) => AskAsync(
+    public Task<string> GetNewAsync(string address, object? question = null, bool isPost = true) => AskAsync(
         address,
-        InstagramPage.Run("cometAsyncFetch", "call", JsonSerializer.Serialize(new object?[] { null, address, new { data = question ?? new { }, method = question is null ? "GET" : "POST" } })),
+        InstagramPage.Run("cometAsyncFetch", "call", JsonSerializer.Serialize(new object?[] { null, address, new { data = question ?? new { }, method = question is null || !isPost ? "GET" : "POST" } })),
         null,
         MostAttempts);
 

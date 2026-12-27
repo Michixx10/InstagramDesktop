@@ -24,6 +24,9 @@ public enum SitePage
     Hashtag,
     Keyword,
     Location,
+
+    /// <summary>A song or someone's own sound, with the reels that use it.</summary>
+    Song,
     Conversation,
 }
 
@@ -67,6 +70,7 @@ public static partial class InstagramSite
             (SitePage.Hashtag, HashtagPath()),
             (SitePage.Keyword, KeywordPath()),
             (SitePage.Location, LocationPath()),
+            (SitePage.Song, SongPath()),
             (SitePage.Conversation, ConversationPath()),
         })
         {
@@ -81,6 +85,8 @@ public static partial class InstagramSite
 
     /// <summary>The app's own path to a story of a group. The website has none for the user's old stories.</summary>
     public static string StoryPath(string reelId, string storyId) => $"/stories/in/{reelId}/{storyId}/";
+
+    public static string SongPath(string songId) => $"/reels/audio/{songId}/";
 
     /// <summary>The path if this is a page of Instagram's website that the app can open, or null.</summary>
     public static string? PathOf(Uri address) =>
@@ -144,6 +150,9 @@ public static partial class InstagramSite
 
     [GeneratedRegex(@"^/explore/locations/([0-9]+)(?:/.*)?\z")]
     private static partial Regex LocationPath();
+
+    [GeneratedRegex(@"^/reels/audio/([0-9]+)/?(?:\?.*)?\z")]
+    private static partial Regex SongPath();
 
     [GeneratedRegex(@"^/direct/t/([0-9]+)/?(?:\?.*)?\z")]
     private static partial Regex ConversationPath();

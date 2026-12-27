@@ -22,10 +22,16 @@ internal static class PostMenu
         Add(menu, "Copy link", "\uE71B", () => Show.Copy(InstagramSite.Origin + post.Path));
         if (!isOwn)
         {
-            Add(menu, "Not interested", "\uED1A", () => _ = actions.HideAsync(post));
+            var isHidden = actions.IsHidden(post);
+            Add(menu, isHidden ? "Undo \u201cNot interested\u201d" : "Not interested", isHidden ? "\uE7A7" : "\uED1A", () => _ = actions.SetHiddenAsync(post, !isHidden));
         }
 
         Add(menu, "Save to collection…", "\uE8B7", () => Show.Window.OpenSide("Save to collection", new CollectionsBody(post)));
+        if (CanAddToStory(post))
+        {
+            Add(menu, "Add to your story", "\uECC8", () => _ = AddToStoryAsync(post, index));
+        }
+
         var saver = App.Services.GetRequiredService<MediaSaver>();
         var files = post.Media.Select((media, i) => (FileName(post, i), media)).ToArray();
         Add(menu, files.Length > 1 ? "Save this one to PC" : "Save to PC", "\uE896", () => _ = saver.SaveAsync([files[index]]));
@@ -45,6 +51,9 @@ internal static class PostMenu
                     Show.Window.OpenPost(post with { Caption = caption });
                 }
             });
+
+            // The website archives posts only on this page, not from the post itself.
+            Add(menu, "Archive on the website…", "\uE7B8", () => Show.Window.OpenWebPage("/your_activity/photos_and_videos/"));
             Add(menu, "Delete…", "\uE74D", async () =>
             {
                 if (await Show.ConfirmAsync(owner, "Delete this post?", "It disappears for everyone, together with its likes and comments.", "Delete") && await own.DeleteAsync(post))
@@ -56,6 +65,33 @@ internal static class PostMenu
 
         // Reporting has several questions that Instagram changes often. Tags, places and descriptions of a shared post are rare to change.
         Add(menu, isOwn ? "Change tags or place on the website" : "Report on website", "\uE774", () => Show.Window.OpenWebPage(post.Path));
+    }
+
+    /// <summary>Not if the author does not want the post passed on, or shows it to followers only.</summary>
+    public static bool CanAddToStory(FeedPost post) =>
+        post.Username == App.Services.GetRequiredService<PostActions>().OwnUsername || (post.CanShare && !post.IsAuthorPrivate);
+
+    /// <summary>Makes a story out of a post and opens it. The user can change it there, and only they can share it.</summary>
+    /// <param name="index">Which photo or video of the post.</param>
+    public static async Task AddToStoryAsync(FeedPost post, int index)
+    {
+        var publisher = App.Services.GetRequiredService<Publisher>();
+        if (publisher.Progress.Length > 0)
+        {
+            App.Services.GetRequiredService<PostActions>().Report("Something of yours is still on its way. Try again in a moment.");
+            return;
+        }
+
+        var draft = publisher.Draft;
+        var kind = draft.IsStory ? "story" : "post";
+        if ((draft.Items.Count > 0 || draft.Caption.Length > 0)
+            && !await Show.ConfirmAsync((FrameworkElement)Show.Window.Content, $"Replace your unfinished {kind}?", $"You have not shared the {kind} you are making. This throws it away, with its words and changes. Your own files stay.", "Replace"))
+        {
+            return;
+        }
+
+        Show.Window.OpenCreate();
+        await publisher.StartStoryAsync(post, post.Media[index]);
     }
 
     /// <summary>What a photo or video of a post is called on this PC.</summary>

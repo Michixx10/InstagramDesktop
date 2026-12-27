@@ -26,14 +26,52 @@ public sealed record ChatThread(
     /// <summary>What Instagram calls it in a call. Empty if only Instagram's own page can call here.</summary>
     public string CallId { get; init; } = "";
 
+    /// <summary>What Instagram calls the others when it says who is active.</summary>
+    public IReadOnlyList<string> ContactIds { get; init; } = [];
+
+    /// <summary>Whether the user keeps it above all others.</summary>
+    public bool IsPinned { get; init; }
+
     public bool IsAdmin => Admins.Contains(OwnId) || Admins.Contains(OwnNumber);
 }
+
+/// <summary>How a conversation looks to everyone in it. Each colour is ARGB, and null where the app's own fits.</summary>
+/// <param name="Own">The colours of the user's own messages, from the top of the window to its end.</param>
+/// <param name="Details">Small words between the messages.</param>
+public sealed record ChatColors(IReadOnlyList<uint> Own, uint? OwnText, uint? Other, uint? OtherText, uint? Details, uint? Header, uint? Background, Uri? Picture);
+
+/// <param name="Id">Empty if Instagram does not say it.</param>
+public sealed record ChatTheme(string Id, ChatColors Light, ChatColors Dark);
+
+/// <summary>A theme that the user can choose.</summary>
+/// <param name="LightPicture">Null for a theme that is only made of colours.</param>
+public sealed record ChatThemeOffer(string Id, string Name, string Details, IReadOnlyList<uint> Colors, Uri? LightPicture, Uri? DarkPicture)
+{
+    /// <summary>What Instagram calls the look of a conversation without a theme.</summary>
+    public const string DefaultId = "3259963564026002";
+}
+
+/// <summary>What Instagram told the website by itself.</summary>
+/// <param name="IsConnected">Whether it goes on telling. Otherwise, whoever needs news has to ask.</param>
+/// <param name="ThreadIds">The conversations that have changed, as in <see cref="ChatThread.Id"/>.</param>
+public sealed record LiveNews(bool IsConnected, IReadOnlyList<string> ThreadIds, bool HasMessage, IReadOnlyList<TypingSign> Typing);
+
+/// <summary>Someone has started or stopped typing.</summary>
+/// <param name="ReadId">The conversation, as in <see cref="ChatThread.ReadId"/>.</param>
+public sealed record TypingSign(string ReadId, string UserId, bool IsTyping);
+
+/// <summary>When someone used Instagram last, for those who show it.</summary>
+/// <param name="ContactId">As in <see cref="ChatThread.ContactIds"/>.</param>
+public sealed record ActiveSign(string ContactId, bool IsActive, DateTimeOffset? LastAt);
 
 /// <param name="MailboxId">What Instagram needs to continue the list.</param>
 public sealed record InboxBatch(IReadOnlyList<ChatThread> Threads, string? Next, string MailboxId);
 
-/// <summary>Music that the user can send or put on a note.</summary>
-/// <param name="Sound">Half a minute of it.</param>
+/// <summary>Music that the user can send, save or put on a note, or someone's own sound that reels use.</summary>
+/// <param name="GroupId">Leads to its page. All versions of a song share it.</param>
+/// <param name="Artist">Whose it is. For someone's own sound, this is their username.</param>
+/// <param name="Cover">For someone's own sound, this is their picture.</param>
+/// <param name="Sound">Half a minute of it, or all of someone's own sound.</param>
 /// <param name="Start">Where the part for a note starts, in milliseconds. At first, this is the part that Instagram suggests.</param>
 /// <param name="Search">What Instagram calls the search that found it.</param>
 public sealed record Song(string Id, string GroupId, string Title, string Artist, Uri? Cover, Uri? Sound, long Start, string Search)
@@ -50,12 +88,26 @@ public sealed record Song(string Id, string GroupId, string Title, string Artist
 
     public bool IsSaved { get; init; }
 
+    /// <summary>Someone's own sound, not published music.</summary>
+    public bool IsOriginal { get; init; }
+
+    /// <summary>The artist's account, or empty if Instagram does not name one.</summary>
+    public string Username { get; init; } = "";
+
+    /// <summary>When this was read, to tell whether it knows of a change the user made.</summary>
+    public DateTimeOffset ReadAt { get; } = DateTimeOffset.Now;
+
     /// <summary>The part for a note, such as 0:56 – 1:26.</summary>
     public string Part => $"{TimeSpan.FromMilliseconds(Start):m\\:ss} \u2013 {TimeSpan.FromMilliseconds(Start + (PartSeconds * 1000)):m\\:ss}";
 
     public string Details => (IsTrending ? "\u2197 " : "")
         + string.Join(" \u2022 ", new[] { Artist, Reels, Seconds > 0 ? $"{TimeSpan.FromSeconds(Seconds):m\\:ss}" : "" }.Where(part => part.Length > 0));
 }
+
+/// <summary>What Instagram says about a song next to the reels that use it.</summary>
+/// <param name="Song">Null if it says nothing.</param>
+/// <param name="IsRestricted">Whether Instagram holds something back there.</param>
+public sealed record SongPage(Song? Song, bool IsRestricted);
 
 /// <summary>A moving picture that the user can send.</summary>
 public sealed record Gif(string Id, string Description, Uri Video, double Ratio);

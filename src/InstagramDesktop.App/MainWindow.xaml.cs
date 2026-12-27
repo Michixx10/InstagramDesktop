@@ -35,7 +35,8 @@ public sealed partial class MainWindow : Window
     private readonly InboxFeed _inbox;
     private Frame _frame = null!;
     private readonly TaskbarCount _taskbarCount;
-    private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly DispatcherTimer _noticeTimer = new();
+    private Action? _undo;
     private readonly List<NavigationViewItem> _items = [];
     private NavigationViewItem? _current;
     private Destination? _shown;
@@ -173,6 +174,11 @@ public sealed partial class MainWindow : Window
             case SitePage.Location:
                 Push(typeof(GridPage), new PostGrid("Location", _lists.At(value)));
                 break;
+            case SitePage.Song:
+                // A reel that was opened from the page of its song names that song too. Pressing it leads back to that page.
+                var song = new SongFeed(_lists, value);
+                Push(typeof(GridPage), _inFrame?.Parameter is PostGrid { Song.Id: var shownId } same && shownId == value ? same : new PostGrid("Song", song.Reels) { Song = song });
+                break;
             default:
                 if (_items.FirstOrDefault(item => (item.Tag as Destination)?.WebTarget == path.Split('?')[0]) is { } section)
                 {
@@ -271,6 +277,9 @@ public sealed partial class MainWindow : Window
 
     private void OpenMessages() =>
         Push(typeof(MessagesPage), _items.Select(item => (Destination)item.Tag).Single(destination => destination.WebTarget == "/direct/inbox/"));
+
+    /// <summary>Shows the page for new posts and stories, with whatever the user has there.</summary>
+    public void OpenCreate() => Push(typeof(CreatePage), Destination.All.Single(destination => destination.WebTarget == InstagramPage.Create));
 
     /// <summary>Calls everyone in a conversation, in a window of its own.</summary>
     public void Call(ChatThread thread, bool withVideo)
@@ -587,12 +596,25 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void ShowNotice(string message)
+    /// <param name="undo">Takes back what it tells. Without it, clicks go through to what is behind.</param>
+    private void ShowNotice(string message, Action? undo)
     {
+        _undo = undo;
+        NoticeUndo.Visibility = Show.WhenSet(undo);
+        Notice.IsHitTestVisible = undo is not null;
+        _noticeTimer.Interval = TimeSpan.FromSeconds(undo is null ? 5 : 10);
         NoticeText.Text = message;
         Notice.Visibility = Visibility.Visible;
         Motion.Enter(Notice, from: new Vector3(0, 12, 0));
         _noticeTimer.Start();
+    }
+
+    private void OnUndoClick(object sender, RoutedEventArgs e)
+    {
+        // It can be pressed again while the message fades away.
+        NoticeUndo.Visibility = Visibility.Collapsed;
+        _undo?.Invoke();
+        _undo = null;
     }
 
     private void SetBadge(string webTarget, InfoBadge? badge) =>

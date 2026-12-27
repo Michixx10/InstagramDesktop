@@ -11,6 +11,8 @@ public sealed class Chats(InstagramApi api)
     // What makes the website load the parts it only needs inside its inbox.
     private const string Inbox = "PolarisDirectInboxRoot.entrypoint PolarisDirectInbox.react";
     private const string Info = Inbox + " IGDInboxInfoWrapper.react";
+    private const string Themes = Info + " IGDInboxInfoThemesDialog.react";
+    private const string ThreadMenu = Inbox + " IGDThreadListActionsButtonOffMsys.react IGDThreadListActionsPopoverOffMsys.react";
     private const string MessageMenu = Inbox + " IGDUserMessageRowMoreActionsMenuOffMsys.react";
 
     private const string NoteMenu = Inbox + " IGDInboxTray.react PolarisInboxTrayItemPopover.react";
@@ -121,6 +123,21 @@ public sealed class Chats(InstagramApi api)
         return await Task.Run(() => ChatParser.ParseFoundMessages(text, thread, ownPicture));
     }, hit => hit.MessageId);
 
+    /// <summary>Waits until something happens in a conversation, or half a minute.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task<LiveNews> ListenAsync() => ChatParser.ParseLive(await api.ListenAsync(Inbox));
+
+    /// <summary>Tells the other person that the user is typing, or has stopped. It ends by itself after a few seconds.</summary>
+    /// <exception cref="InstagramException" />
+    public Task TellTypingAsync(ChatThread thread, bool isTyping) => api.RunAsync("IGDMAPISendTypingIndicator", "call", [null, thread.ReadId, isTyping], partOf: Inbox);
+
+    /// <summary>Who of these people is active. Null if the user does not show it either, because then Instagram tells nobody.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task<IReadOnlyList<ActiveSign>?> ReadActiveAsync(IEnumerable<string> contactIds) =>
+        ChatParser.ParseShowsActive(await api.QueryAsync("IGPresenceUnifiedSetupQuery", new { }, partOf: Inbox))
+            ? ChatParser.ParseActive(await api.ReadActiveAsync(contactIds, Inbox))
+            : null;
+
     /// <exception cref="InstagramException" />
     public Task MarkReadAsync(ChatThread thread, string lastMessageId) => api.SendAsync(
         "useIGDMarkThreadAsReadMutation", new { data = new { item_id = "", message_id = lastMessageId }, metadata = new { ig_thread_igid = thread.ReadId } }, partOf: Inbox);
@@ -145,6 +162,39 @@ public sealed class Chats(InstagramApi api)
     /// <exception cref="InstagramException" />
     public Task UnsendAsync(ChatThread thread, string messageId) => api.SendAsync(
         "IGDMessageUnsendDialogOffMsysMutation", new { message_id = messageId, send_data = new { thread_id = thread.ReadId } }, partOf: MessageMenu + " IGDMessageUnsendDialogOffMsys.react");
+
+    /// <summary>What a conversation looks like, and what it could look like.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task<(ChatTheme? Theme, IReadOnlyList<ChatThemeOffer> Offers)> ReadThemesAsync(ChatThread thread)
+    {
+        var text = await api.QueryAsync("IGDInboxInfoThemesDialogQuery", new { threadId = thread.Id }, partOf: Themes);
+        return await Task.Run(() => (ChatParser.ParseTheme(text), ChatParser.ParseThemes(text)));
+    }
+
+    /// <summary>What a theme looks like, before anyone else sees it.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task<ChatTheme?> ReadThemeAsync(ChatThemeOffer offer) =>
+        ChatParser.ParseTheme(await api.QueryAsync("IGDThemePreviewWithDataQuery", new { themeId = offer.Id }, partOf: Themes)) is { } theme ? theme with { Id = offer.Id } : null;
+
+    /// <summary>Changes the look of a conversation for everyone in it.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task SetThemeAsync(ChatThread thread, ChatThemeOffer offer)
+    {
+        if (!ChatParser.HasNewTheme(await api.SendAsync("useIGDUpdateChatThemeOffMsysMutation", new { ig_thread_igid = thread.ReadId, theme_id = offer.Id }, partOf: Themes)))
+        {
+            throw new InstagramException("The theme could not be changed.");
+        }
+    }
+
+    /// <summary>Keeps a conversation above all others, or lets it go.</summary>
+    /// <exception cref="InstagramException" />
+    public Task SetPinnedAsync(ChatThread thread, bool isOn) => api.SendAsync(
+        isOn ? "useIGDPinThreadMutation" : "useIGDUnpinThreadMutation", new { pin = isOn, thread_fbid = thread.Id }, partOf: ThreadMenu);
+
+    /// <summary>Nobody else is told.</summary>
+    /// <exception cref="InstagramException" />
+    public Task MarkUnreadAsync(ChatThread thread) => api.SendAsync(
+        "IGDThreadListActionsMarkUnreadOptionOffMsysMutation", new { marked = true, thread_fbid = thread.Id }, partOf: ThreadMenu);
 
     /// <summary>Stops or restarts Windows and phone notifications for a conversation.</summary>
     /// <exception cref="InstagramException" />

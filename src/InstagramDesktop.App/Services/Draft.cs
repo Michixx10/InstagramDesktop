@@ -8,7 +8,7 @@ using Windows.UI;
 
 namespace InstagramDesktop.App.Services;
 
-/// <summary>A post or story the user is making. It stays until it is shared or thrown away, or the app closes.</summary>
+/// <summary>A post or story the user is making. It stays until it is shared, saved for later or thrown away, or the app closes.</summary>
 public sealed class Draft
 {
     public const int MostItems = 20;
@@ -34,15 +34,15 @@ public sealed class Draft
     /// <summary>Whether the user says that it was made or changed with AI.</summary>
     public bool IsAi { get; set; }
 
+    /// <summary>The id of the saved draft that this one was opened from.</summary>
+    public string? SavedAs { get; init; }
+
     /// <summary>Every part of a post has the same shape.</summary>
     public double ActualRatio => Ratio > 0 ? Ratio
         : Items is [var only] ? CropArea.ClosestRatio(only.Width, only.Height, only.IsVideo)
         : Items is [var first, ..] ? CropArea.ClosestRatio(first.Width, first.Height, isVideo: false)
         : 1;
 }
-
-/// <param name="X">Where it is on the picture as it is shared, from 0 to 1.</param>
-public sealed record PersonTag(Person Person, double X, double Y);
 
 /// <summary>Words on a story.</summary>
 public sealed class StoryText

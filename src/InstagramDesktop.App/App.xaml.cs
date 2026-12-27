@@ -29,6 +29,7 @@ public partial class App : Application
         .AddSingleton(new SettingsStore(AppPaths.Settings))
         .AddSingleton(new PrivateStore<LastVisit>(AppPaths.LastVisit))
         .AddSingleton(new PrivateStore<Recipient[]>(AppPaths.Pinned))
+        .AddSingleton(new DraftStore(AppPaths.Drafts, AppPaths.DraftFiles))
         .AddSingleton(IntegrationServiceOptions.FindFrom(AppContext.BaseDirectory))
         .AddSingleton<IIntegrationService, IntegrationService>()
         .AddSingleton<WebSession>()
@@ -37,6 +38,7 @@ public partial class App : Application
         .AddSingleton<InstagramLists>()
         .AddSingleton<Stories>()
         .AddSingleton<Chats>()
+        .AddSingleton<LiveChats>()
         .AddSingleton<Pins>()
         .AddSingleton<HomeFeed>()
         .AddSingleton<Profiles>()
@@ -85,6 +87,11 @@ public partial class App : Application
 
         Services.GetRequiredService<Background>().Attach(window);
         Services.GetRequiredService<Notifier>().Attach(window);
+        _ = Services.GetRequiredService<LiveChats>().ListenAsync();
+
+        // They delete what they keep when the user logs out, also if nothing has used them before.
+        _ = Services.GetRequiredService<Publisher>();
+        _ = Services.GetRequiredService<Pins>();
         ListenForQuit(window);
 
         // A call window alone would keep the app running without the window that a second start brings back.

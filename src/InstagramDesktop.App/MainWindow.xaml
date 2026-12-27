@@ -111,14 +111,31 @@
                     VerticalAlignment="Bottom"
                     Background="{ThemeResource IgTextBrush}"
                     CornerRadius="8"
-                    IsHitTestVisible="False"
                     Visibility="Collapsed">
-                    <TextBlock
-                        x:Name="NoticeText"
-                        AutomationProperties.LiveSetting="Assertive"
-                        FontSize="14"
-                        Foreground="{ThemeResource IgBackgroundBrush}"
-                        TextWrapping="Wrap" />
+                    <Grid ColumnSpacing="20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            x:Name="NoticeText"
+                            VerticalAlignment="Center"
+                            AutomationProperties.LiveSetting="Assertive"
+                            FontSize="14"
+                            Foreground="{ThemeResource IgBackgroundBrush}"
+                            TextWrapping="Wrap" />
+                        <Button
+                            x:Name="NoticeUndo"
+                            Grid.Column="1"
+                            Margin="-8,-6"
+                            Padding="8,6"
+                            VerticalAlignment="Center"
+                            Click="OnUndoClick"
+                            Content="Undo"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource IgBackgroundBrush}"
+                            Style="{StaticResource PlainButtonStyle}" />
+                    </Grid>
                 </Border>
             </Grid>
         </NavigationView>

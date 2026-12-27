@@ -44,6 +44,14 @@ public sealed class StoryTests
     }
 
     [Fact]
+    public void ReadsTheSongOfAStory()
+    {
+        var story = StoryParser.Parse(Reel("""{"id":"1_7",PICTURE,"story_music_stickers":[{"music_asset_info":{"audio_cluster_id":"700","title":"Song","display_artist":"Singer"}}]}""")).Single().Stories.Single();
+
+        Assert.Equal(("Song \u2022 Singer", "700"), (story.Sound, story.SongId));
+    }
+
+    [Fact]
     public void LeavesOutReelsWithoutStories() => Assert.Empty(StoryParser.Parse(Reel("")));
 
     [Fact]

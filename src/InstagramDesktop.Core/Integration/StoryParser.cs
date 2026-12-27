@@ -56,7 +56,7 @@ public static class StoryParser
             IsTrue(item, "has_liked"),
             IsTrue(item, "can_reply"),
             string.Join(" • ", new[] { Text(song, "title"), Text(song, "display_artist") }.Where(text => text.Length > 0)),
-            [.. Links(item)]);
+            [.. Links(item)]) { SongId = LongId(song, "audio_cluster_id") };
     }
 
     private static IEnumerable<StoryLink> Links(JsonElement item)

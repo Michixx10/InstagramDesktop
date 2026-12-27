@@ -65,7 +65,7 @@
         <StackPanel Grid.Row="2" Margin="14,8,14,16" Spacing="6">
             <controls:PostBar x:Name="Bar" Margin="-4,0" />
             <Button x:Name="Likes" Click="OnLikesClick" FontWeight="SemiBold" Style="{StaticResource PlainButtonStyle}" />
-            <TextBlock x:Name="Sound" FontSize="12" Style="{StaticResource SecondaryTextStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+            <controls:SongLink x:Name="Sound" Foreground="{ThemeResource IgSecondaryTextBrush}" />
             <TextBlock
                 x:Name="Caption"
                 IsTextTrimmedChanged="OnCaptionTrimmed"

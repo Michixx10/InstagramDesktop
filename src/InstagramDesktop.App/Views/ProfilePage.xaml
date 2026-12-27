@@ -20,14 +20,16 @@
                         Visibility="{x:Bind local:Show.WhenAny(Feed.Highlights.Count), Mode=OneWay}" />
                     <Border Height="1" Margin="0,20,0,0" Background="{ThemeResource IgBorderBrush}" />
                     <SelectorBar x:Name="Tabs" AutomationProperties.Name="Parts of the profile" Margin="0,4,0,8" HorizontalAlignment="Center" SelectionChanged="OnTabChanged" />
-                    <Button
-                        x:Name="CollectionsButton"
+                    <StackPanel
+                        x:Name="SavedParts"
                         Margin="0,0,0,12"
                         HorizontalAlignment="Center"
-                        Click="OnCollectionsClick"
-                        Content="Collections"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        Visibility="Collapsed" />
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        Visibility="Collapsed">
+                        <Button Click="OnCollectionsClick" Content="Collections" Style="{StaticResource SecondaryButtonStyle}" />
+                        <Button Click="OnMusicClick" Content="Music" Style="{StaticResource SecondaryButtonStyle}" />
+                    </StackPanel>
                     <controls:MediaGrid x:Name="Posts" />
                     <StackPanel x:Name="Locked" Margin="0,48" HorizontalAlignment="Center" Spacing="8" Visibility="Collapsed">
                         <FontIcon FontSize="40" Glyph="&#xE72E;" />

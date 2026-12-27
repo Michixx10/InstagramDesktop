@@ -41,6 +41,7 @@
                 x:Name="List"
                 Grid.Row="2"
                 AutomationProperties.Name="Conversations"
+                ContextRequested="OnMenuRequested"
                 ItemContainerStyle="{StaticResource BareRowStyle}"
                 SelectionChanged="OnSelectionChanged"
                 SelectionMode="Single">

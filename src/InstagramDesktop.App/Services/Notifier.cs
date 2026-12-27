@@ -13,7 +13,7 @@ using ActivityKind = InstagramDesktop.Core.Models.ActivityKind;
 namespace InstagramDesktop.App.Services;
 
 /// <summary>Lets Windows say that someone has written, is calling, or did something with the user's posts, and takes the answer. Use this class on the UI thread only.</summary>
-public sealed class Notifier(WebSession session, InboxFeed inbox, ActivityFeed activity, SettingsStore settings)
+public sealed class Notifier(WebSession session, InboxFeed inbox, LiveChats live, ActivityFeed activity, SettingsStore settings)
 {
     private const string Thread = "thread";
     private const string Reply = "reply";
@@ -21,7 +21,8 @@ public sealed class Notifier(WebSession session, InboxFeed inbox, ActivityFeed a
     private const string Path = "path";
     private const string Notifications = "/notifications/";
 
-    // Instagram counts conversations, not messages. So after the first message, the app looks for more of them itself for a while.
+    // Without a live connection there is only the website's badge, which counts conversations, not messages.
+    // So after the first message, the app looks for more of them itself for a while.
     private static readonly TimeSpan BetweenLooks = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan Listening = TimeSpan.FromMinutes(10);
 
@@ -44,7 +45,7 @@ public sealed class Notifier(WebSession session, InboxFeed inbox, ActivityFeed a
     {
         _window = window;
         window.Activated += (_, e) => _isInFront = e.WindowActivationState != WindowActivationState.Deactivated;
-        _timer.Tick += (_, _) => _ = LookAgainAsync();
+        _timer.Tick += (_, _) => LookAgain();
         _activityTimer.Tick += (_, _) => _ = TellAboutActivityAsync();
         _activityTimer.Start();
         try
@@ -61,6 +62,7 @@ public sealed class Notifier(WebSession session, InboxFeed inbox, ActivityFeed a
         }
 
         session.PropertyChanged += OnSessionChanged;
+        inbox.Refreshed += TellAboutMessages;
 
         // The press that has started the app is not reported above.
         if (AppInstance.GetCurrent().GetActivatedEventArgs() is { Kind: ExtendedActivationKind.AppNotification, Data: AppNotificationActivatedEventArgs pressed })
@@ -69,7 +71,7 @@ public sealed class Notifier(WebSession session, InboxFeed inbox, ActivityFeed a
         }
     }
 
-    private async void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
     {
         switch (e.PropertyName)
         {
@@ -78,7 +80,7 @@ public sealed class Notifier(WebSession session, InboxFeed inbox, ActivityFeed a
                 _unread = session.UnreadMessages;
                 if (hasMore)
                 {
-                    await TellAboutMessagesAsync();
+                    _ = inbox.RefreshAsync();
                 }
 
                 break;
@@ -99,21 +101,19 @@ public sealed class Notifier(WebSession session, InboxFeed inbox, ActivityFeed a
         }
     }
 
-    private async Task LookAgainAsync()
+    private void LookAgain()
     {
-        if (IsWatched || DateTimeOffset.Now > _listensUntil)
+        if (IsWatched || live.IsOn || DateTimeOffset.Now > _listensUntil)
         {
             _timer.Stop();
             return;
         }
 
-        await TellAboutMessagesAsync();
+        _ = inbox.RefreshAsync();
     }
 
-    private async Task TellAboutMessagesAsync()
+    private void TellAboutMessages()
     {
-        await inbox.RefreshAsync();
-
         // What came before the app started is not news.
         foreach (var thread in inbox.Threads.Where(thread => thread is { IsUnread: true, IsMuted: false } && thread.LastAt > _startedAt).Take(3).ToArray())
         {

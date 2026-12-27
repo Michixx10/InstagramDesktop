@@ -80,11 +80,13 @@ internal static partial class InstagramJson
         {
             TranslationId = IsTrue(media, "caption", "has_translation") ? Text(media, "caption", "pk") : "",
             AuthorId = Id(Get(media, "user")),
+            IsAuthorPrivate = IsTrue(media, "user", "is_private"),
             IsSaved = IsTrue(media, "has_viewer_saved"),
             IsReel = Text(media, "product_type") == "clips",
             IsFollowingAuthor = Flag(media, "user", "friendship_status", "following"),
             Plays = Number(media, "play_count") ?? Number(media, "view_count"),
             Sound = Sound(Get(media, "clips_metadata")),
+            SongId = SongId(Get(media, "clips_metadata")),
             Song = ToSong(Get(media, "music_metadata")),
             CanShare = !IsTrue(media, "ig_media_sharing_disabled"),
             Friends = [.. Items(media, "floating_context_items").Select(ToFriendAction).OfType<FriendAction>()],
@@ -148,9 +150,14 @@ internal static partial class InstagramJson
                 Sound(music),
                 sound,
                 (Number(part, "audio_asset_start_time_in_ms") ?? 0) / 1000d,
-                (Number(part, "overlap_duration_in_ms") is > 0 and var length ? length : 30_000) / 1000d)
+                (Number(part, "overlap_duration_in_ms") is > 0 and var length ? length : 30_000) / 1000d) { Id = SongId(music) }
             : null;
     }
+
+    /// <summary>What leads to the page of the song or sound of a post, or empty.</summary>
+    private static string SongId(JsonElement? music) => LongId(Get(music, "music_info", "music_asset_info"), "audio_cluster_id") is { Length: > 0 } song
+        ? song
+        : LongId(Get(music, "original_sound_info"), "audio_asset_id");
 
     public static PostMedia? ToMedia(JsonElement? media)
     {
@@ -228,6 +235,9 @@ internal static partial class InstagramJson
     /// <summary>A number that may be written as text, or 0.</summary>
     public static long LongNumber(JsonElement? element, string name) =>
         Number(element, name) ?? (long.TryParse(Text(element, name), out var value) ? value : 0);
+
+    /// <summary>The number of something, however Instagram writes it, or empty. It is safe to put into an address.</summary>
+    public static string LongId(JsonElement? element, string name) => LongNumber(element, name) is > 0 and var id ? $"{id}" : "";
 
     public static bool IsTrue(JsonElement? element, params ReadOnlySpan<string> path) =>
         Get(element, path) is { ValueKind: JsonValueKind.True };

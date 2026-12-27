@@ -188,6 +188,26 @@ internal static class Motion
         element.StartAnimation(fade);
     }
 
+    /// <summary>Lets dots light up one after the other, for as long as they are on screen.</summary>
+    public static void Pulse(params ReadOnlySpan<UIElement> dots)
+    {
+        var time = TimeSpan.FromMilliseconds(1200);
+        for (var i = 0; i < dots.Length; i++)
+        {
+            var pulse = Compositor.CreateScalarKeyFrameAnimation();
+            pulse.Target = "Opacity";
+            pulse.Duration = time;
+            pulse.DelayTime = i * time / 6;
+            pulse.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+            pulse.IterationBehavior = AnimationIterationBehavior.Forever;
+            pulse.InsertKeyFrame(0, 0.3f);
+            pulse.InsertKeyFrame(0.3f, 1, EaseInOut);
+            pulse.InsertKeyFrame(0.7f, 0.3f, EaseInOut);
+            pulse.InsertKeyFrame(1, 0.3f);
+            dots[i].StartAnimation(pulse);
+        }
+    }
+
     /// <summary>Spins around the element's CenterPoint until <see cref="StopSpin"/>.</summary>
     public static void Spin(UIElement element)
     {

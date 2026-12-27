@@ -37,6 +37,17 @@ public sealed class FeedTests
         Assert.Equal(id, FeedParser.Parse(OneLine(Timeline($"{{\"media\":{media}}}"))).Posts[0].TranslationId);
     }
 
+    [Theory]
+    [InlineData(",\"is_private\":true", true)]
+    [InlineData(",\"is_private\":false", false)]
+    [InlineData("", false)]
+    public void KnowsWhichAuthorsArePrivate(string extra, bool isPrivate)
+    {
+        var media = Media("1").Replace("\"is_verified\":true", "\"is_verified\":true" + extra);
+
+        Assert.Equal(isPrivate, FeedParser.Parse(OneLine(Timeline($"{{\"media\":{media}}}"))).Posts[0].IsAuthorPrivate);
+    }
+
     [Fact]
     public void KnowsWhatFriendsDidWithAPost()
     {

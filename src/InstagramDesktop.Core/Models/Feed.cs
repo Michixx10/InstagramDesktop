@@ -38,6 +38,9 @@ public sealed record FeedPost(
     /// <summary>The author's number on Instagram, or empty.</summary>
     public string AuthorId { get; init; } = "";
 
+    /// <summary>Whether only followers can see the author's posts. False also if this data does not say.</summary>
+    public bool IsAuthorPrivate { get; init; }
+
     public bool IsSaved { get; init; }
 
     public bool IsReel { get; init; }
@@ -50,6 +53,9 @@ public sealed record FeedPost(
 
     /// <summary>The song or sound of a video, or empty.</summary>
     public string Sound { get; init; } = "";
+
+    /// <summary>Leads to the page of that song or sound, or empty.</summary>
+    public string SongId { get; init; } = "";
 
     /// <summary>What plays while the user looks at its photos, or null. Only some lists of posts say it.</summary>
     public PostSong? Song { get; init; }
@@ -68,7 +74,11 @@ public sealed record FeedPost(
 /// <param name="Sound">All of the song.</param>
 /// <param name="Start">Where the part that the author chose starts, in seconds.</param>
 /// <param name="Seconds">How long that part is.</param>
-public sealed record PostSong(string Name, Uri Sound, double Start, double Seconds);
+public sealed record PostSong(string Name, Uri Sound, double Start, double Seconds)
+{
+    /// <summary>Leads to the page of the song, or empty.</summary>
+    public string Id { get; init; } = "";
+}
 
 /// <summary>A round picture that opens stories.</summary>
 public interface IStoryBubble

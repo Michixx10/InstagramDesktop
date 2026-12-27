@@ -55,6 +55,8 @@ public class InstagramSiteTests
     [InlineData("/explore/tags/%E6%9D%B1%E4%BA%AC/", SitePage.Hashtag, "東京")]
     [InlineData("/explore/search/keyword/?q=blue+car", SitePage.Keyword, "blue car")]
     [InlineData("/explore/locations/42/old-mill/", SitePage.Location, "42")]
+    [InlineData("/reels/audio/700/", SitePage.Song, "700")]
+    [InlineData("/reels/audio/700/?igsh=1", SitePage.Song, "700")]
     [InlineData("/direct/t/17/", SitePage.Conversation, "17")]
     [InlineData("/direct/inbox/", SitePage.Other, "")]
     public void Paths_open_the_right_page(string path, SitePage kind, string value) => Assert.Equal((kind, value), InstagramSite.Page(path));

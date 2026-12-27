@@ -20,11 +20,18 @@ public sealed partial class ShareBody : UserControl
     private IReadOnlyList<Recipient> _found = [];
     private readonly DispatcherTimer _typing = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly FeedPost? _post;
+    private readonly int _index;
     private readonly Action<IReadOnlyList<Recipient>>? _picked;
 
     /// <summary>Sends a post to the people the user picks.</summary>
-    public ShareBody(FeedPost post)
-        : this() => _post = post;
+    /// <param name="index">Which photo or video of the post is on screen.</param>
+    public ShareBody(FeedPost post, int index)
+        : this()
+    {
+        _post = post;
+        _index = index;
+        StoryButton.Visibility = Show.When(PostMenu.CanAddToStory(post));
+    }
 
     /// <summary>Only picks people.</summary>
     public ShareBody(string button, Action<IReadOnlyList<Recipient>> picked)
@@ -149,6 +156,8 @@ public sealed partial class ShareBody : UserControl
         SendButton.IsEnabled = List.SelectedItems.Count > 0;
         Message.Visibility = Show.When(_post is not null && List.SelectedItems.Count > 0);
     }
+
+    private void OnStoryClick(object sender, RoutedEventArgs e) => _ = PostMenu.AddToStoryAsync(_post!, _index);
 
     private void OnCopyClick(object sender, RoutedEventArgs e)
     {

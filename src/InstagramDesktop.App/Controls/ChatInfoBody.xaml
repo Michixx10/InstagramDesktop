@@ -14,9 +14,23 @@
                 Style="{StaticResource SectionTitleStyle}"
                 TextWrapping="Wrap" />
             <ToggleSwitch
+                x:Name="Pin"
+                Header="Keep at the top"
+                Toggled="OnPinToggled" />
+            <ToggleSwitch
                 x:Name="Mute"
                 Header="Mute messages"
                 Toggled="OnMuteToggled" />
+            <Button
+                HorizontalAlignment="Stretch"
+                Click="OnMediaClick"
+                Content="Photos and videos"
+                Style="{StaticResource SecondaryButtonStyle}" />
+            <Button
+                HorizontalAlignment="Stretch"
+                Click="OnThemeClick"
+                Content="Theme"
+                Style="{StaticResource SecondaryButtonStyle}" />
             <StackPanel x:Name="GroupActions" Spacing="8">
                 <Button
                     HorizontalAlignment="Stretch"

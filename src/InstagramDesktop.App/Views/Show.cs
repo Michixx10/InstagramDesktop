@@ -171,6 +171,26 @@ public static class Show
 
     public static Visibility Unless(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
+    public static bool IsDark => ((FrameworkElement)Window.Content).ActualTheme == ElementTheme.Dark;
+
+    /// <param name="color">ARGB.</param>
+    public static Windows.UI.Color Color(uint color) => Windows.UI.Color.FromArgb((byte)(color >> 24), (byte)(color >> 16), (byte)(color >> 8), (byte)color);
+
+    /// <summary>Gives a part of the page its own brush, or the one from its style for null.</summary>
+    public static void Paint(DependencyObject element, DependencyProperty property, Brush? brush)
+    {
+        if (brush is null)
+        {
+            element.ClearValue(property);
+        }
+        else
+        {
+            element.SetValue(property, brush);
+        }
+    }
+
+    public static void Paint(DependencyObject element, DependencyProperty property, uint? color) => Paint(element, property, color is { } value ? new SolidColorBrush(Color(value)) : null);
+
     /// <summary>A picture that is decoded no larger than it is shown.</summary>
     public static BitmapImage? Picture(Uri? address, int width)
     {

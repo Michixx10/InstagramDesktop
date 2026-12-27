@@ -17,6 +17,9 @@ public sealed record PostGrid(string Title, PagedList<FeedPost> Posts)
     /// <summary>Set if these are the posts of one of the user's collections.</summary>
     public PostCollection? Collection { get; init; }
 
+    /// <summary>Set if these are the reels that use a song. It then stands above them.</summary>
+    public SongFeed? Song { get; init; }
+
     /// <summary>Whether the page has a box to search for posts.</summary>
     public bool CanSearch { get; init; }
 
@@ -42,7 +45,19 @@ public sealed partial class GridPage : Page, INativePage
 
     private PostGrid Shown => _grid.Found ?? _grid;
 
-    public bool IsOnScreen { get; set; }
+    public bool IsOnScreen
+    {
+        get;
+        set
+        {
+            field = value;
+            if (!value)
+            {
+                // The sample of a song must not play on under a reel or story that covers this page.
+                VoiceView.StopAny();
+            }
+        }
+    }
 
     public void GoToTopOrRefresh() => Show.TopOrRefresh(Scroller, Shown.Posts);
 
@@ -62,6 +77,7 @@ public sealed partial class GridPage : Page, INativePage
     {
         _grid = (PostGrid)e.Parameter;
         Heading.Text = _grid.Title;
+        Song.Feed = _grid.Song;
         RenameButton.Visibility = Show.WhenSet(_grid.Collection);
         SearchColumn.Width = new GridLength(_grid.CanSearch ? 1.5 : 0, GridUnitType.Star);
         Box.Visibility = BoxIcon.Visibility = Show.When(_grid.CanSearch);
@@ -97,7 +113,7 @@ public sealed partial class GridPage : Page, INativePage
 
     private void ShowPosts()
     {
-        Posts.EmptyTitle = _grid.Found is { } found ? $"Nothing found for “{found.Title}”" : "No posts yet";
+        Posts.EmptyTitle = _grid.Found is { } found ? $"Nothing found for “{found.Title}”" : _grid.Song is null ? "No posts yet" : "No reels to show";
         Posts.SetSource(Shown.Posts);
     }
 

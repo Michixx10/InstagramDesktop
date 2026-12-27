@@ -60,7 +60,7 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
     public event Action<string>? Changed;
 
     /// <summary>Something finished or failed in the background. Has a message for the user.</summary>
-    public event Action<string>? Reported;
+    public event Action<string, Action?>? Reported;
 
     [ObservableProperty]
     public partial bool IsReady { get; private set; }
@@ -69,7 +69,8 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
 
     public Uri? OwnPicture => _home.OwnPicture;
 
-    public void Report(string message) => Reported?.Invoke(message);
+    /// <param name="undo">Takes back what the message tells, or null if that is not possible.</param>
+    public void Report(string message, Action? undo = null) => Reported?.Invoke(message, undo);
 
     public bool IsLiked(FeedPost post) => IsOn("like", post.Id, post.IsLiked, post.ReadAt);
 
@@ -115,6 +116,28 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
         ? _api.SendAsync("usePolarisSaveMediaSaveMutation", new { input = new { container_module = "feed_timeline", media_id = post.Id } })
         : _api.SendAsync("usePolarisSaveMediaUnsaveMutation", new { input = new { media_id = post.Id } }),
         "This post could not be saved.", "This post is still saved. Try again.");
+
+    /// <summary>Whether a song or someone's own sound is in the user's saved music.</summary>
+    public bool IsSaved(Song song) => IsOn("song", song.GroupId, song.IsSaved, song.ReadAt);
+
+    public void ToggleSave(Song song) => Set("song", song.GroupId, !IsSaved(song), async isOn =>
+    {
+        const string Place = "audio_page";
+        var data = new
+        {
+            audio_asset_id = song.Id,
+            surface_requested_from = Place,
+            audio_cluster_id = song.IsOriginal ? null : song.GroupId,
+            original_audio_id = song.IsOriginal ? song.GroupId : null,
+        };
+        var answer = await _api.RunAsync(
+            "cometAsyncFetch", "call", [null, $"/api/v1/music/{(isOn ? "bookmark" : "unbookmark")}_music/?surface_requested_from={Place}", new { data, method = "POST" }]);
+        if (answer.Contains("\"success\":false", StringComparison.Ordinal))
+        {
+            throw new InstagramException("Instagram did not accept it.");
+        }
+    },
+        "This song could not be saved.", "This song is still saved. Try again.");
 
     // shortcut: a repost from before this session shows only after the app has asked who did something with the post, because Instagram's lists do not say it.
     public bool IsReposted(FeedPost post) => IsOn("repost", post.Id, _reposts.ContainsKey(post.Id), DateTimeOffset.MinValue);
@@ -194,10 +217,22 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
     },
         "Your like could not be sent.", "Your like could not be removed.");
 
-    /// <summary>Tells Instagram to show fewer posts like this one.</summary>
-    public Task HideAsync(FeedPost post) => TryAsync(
-        () => _api.SendAsync("usePolarisHidePostHideMutation", new { inputData = new { container_module = "feed_timeline", m_pk = post.Id, sfplt_source = "sfplt_in_menu" } }),
-        "Instagram will show you fewer posts like this.");
+    /// <summary>Whether the user has said that they are not interested in a post or reel.</summary>
+    public bool IsHidden(FeedPost post) => IsOn("hidden", post.Id, false, DateTimeOffset.MinValue);
+
+    /// <summary>Tells Instagram to show fewer posts like this one, or takes that back.</summary>
+    public async Task SetHiddenAsync(FeedPost post, bool isOn)
+    {
+        if (await TryAsync(
+            () => _api.SendAsync(
+                isOn ? "usePolarisHidePostHideMutation" : "usePolarisHidePostUnhideMutation",
+                new { inputData = new { container_module = "feed_timeline", m_pk = post.Id, sfplt_source = "sfplt_in_menu" } }),
+            isOn ? "Instagram will show you fewer posts like this." : "Undone. Posts like this can show up again.",
+            isOn ? () => _ = SetHiddenAsync(post, false) : null))
+        {
+            _own[$"hidden {post.Id}"] = (isOn, DateTimeOffset.Now);
+        }
+    }
 
     public bool IsLiked(Comment comment) => IsOn("comment", comment.Id, comment.IsLiked, comment.ReadAt);
 
@@ -288,12 +323,12 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
         Task.FromResult<IReadOnlyList<FeatureCapability>>(IsReady ? [new FeatureCapability("interactions", CapabilityStatus.Native)] : []);
 
     /// <summary>Does something and says how it went.</summary>
-    internal async Task<bool> TryAsync(Func<Task> action, string done)
+    internal async Task<bool> TryAsync(Func<Task> action, string done, Action? undo = null)
     {
         try
         {
             await action();
-            Report(done);
+            Report(done, undo);
             return true;
         }
         catch (InstagramException)

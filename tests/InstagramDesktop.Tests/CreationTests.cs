@@ -22,6 +22,18 @@ public sealed class CreationTests
     public void OriginalShapeIsKeptIfInstagramTakesIt(double width, double height, bool isVideo, double expected) =>
         Assert.Equal(expected, CropArea.ClosestRatio(width, height, isVideo), 6);
 
+    [Theory]
+    [InlineData(1080, 1350, 0.8, 1572)] // Portrait.
+    [InlineData(3000, 3000, 0.8, 1464)]
+    [InlineData(320, 180, 0.8, 1275)] // Wide, and smaller than the story.
+    [InlineData(1080, 1920, 0.667, 1672)] // A full screen has to leave room for the name.
+    public void AuthorOfAPostStandsBelowItsPictureOnAStory(double width, double height, double scale, double nameY)
+    {
+        var place = PostOnStory.Place(width, height);
+        Assert.Equal(scale, place.Scale, 3);
+        Assert.Equal(nameY, place.NameY, 0);
+    }
+
     [Fact]
     public void VideoCropsAreEven() =>
         Assert.Equal((10, 21, 606, 1078), new CropArea(10.9, 21.2, 607.5, 1079.4).ForVideo());

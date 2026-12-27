@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.SongLink"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontSize="12"
+    Visibility="Collapsed">
+    <Grid>
+        <Button
+            x:Name="Open"
+            Padding="{x:Bind Padding}"
+            Click="OnClick"
+            FontSize="{x:Bind FontSize}"
+            Foreground="{x:Bind Foreground, Mode=OneWay}"
+            Style="{StaticResource PlainButtonStyle}"
+            ToolTipService.ToolTip="See this song and who used it">
+            <TextBlock x:Name="Link" TextTrimming="CharacterEllipsis" />
+        </Button>
+        <TextBlock x:Name="Plain" Padding="{x:Bind Padding}" TextTrimming="CharacterEllipsis" />
+    </Grid>
+</UserControl>

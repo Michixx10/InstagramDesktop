@@ -14,7 +14,11 @@ public sealed record Story(
     bool IsLiked,
     bool CanReply,
     string Sound,
-    IReadOnlyList<StoryLink> Links);
+    IReadOnlyList<StoryLink> Links)
+{
+    /// <summary>Leads to the page of its song, or empty.</summary>
+    public string SongId { get; init; } = "";
+}
 
 /// <summary>The stories of one person, or one highlight.</summary>
 /// <param name="Id">The author's number, or <c>highlight:</c> or <c>archiveDay:</c> and a number.</param>

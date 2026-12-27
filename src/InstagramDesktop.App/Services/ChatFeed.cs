@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
+using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
 using Microsoft.UI.Xaml;
 
@@ -21,14 +22,25 @@ public sealed record ChatRow(ChatMessage Message, string Time, bool IsFirst, boo
 /// <summary>One conversation. It keeps itself fresh while someone looks at it. Use this class on the UI thread only.</summary>
 public sealed partial class ChatFeed : ObservableObject
 {
-    // The website is told about new messages. The app asks for them instead.
-    // shortcut: a message can take this long to appear, listen to the website's own connection if that is too slow.
+    // Without a live connection, the app asks this often. With one, it only looks now and then for what was missed.
     private static readonly TimeSpan BetweenReads = TimeSpan.FromSeconds(5);
+    private const int LiveTicks = 12;
+
+    // Instagram does not always say that someone has stopped typing.
+    private static readonly TimeSpan LongestTyping = TimeSpan.FromSeconds(11);
+
+    // The other end forgets it after a while, so the app tells it again this often.
+    private static readonly TimeSpan BetweenTellings = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan Pause = TimeSpan.FromHours(1);
 
     private readonly Chats _chats;
     private readonly PostActions _actions;
     private readonly DispatcherTimer _timer = new() { Interval = BetweenReads };
+    private readonly DispatcherTimer _typingTimer = new() { Interval = LongestTyping };
+    private readonly HashSet<string> _typing = [];
+    private DateTimeOffset _toldTypingAt;
+    private int _ticks;
+    private int _posting;
     private readonly List<Waiting> _waiting = [];
     private SortedDictionary<(DateTimeOffset At, string Id), ChatMessage> _messages = [];
     private string? _next;
@@ -37,15 +49,26 @@ public sealed partial class ChatFeed : ObservableObject
     private (SortedDictionary<(DateTimeOffset At, string Id), ChatMessage> Messages, string? Next)? _newest;
     private string _readUpTo = "";
     private bool _isReading;
+    private bool _hasNews;
     private bool _isRead;
     private bool _isAnswering;
+    private bool _isThemeRead;
+    private ChatTheme? _theme;
+    private bool _isTryingTheme;
 
-    public ChatFeed(Chats chats, PostActions actions, ChatThread thread)
+    public ChatFeed(Chats chats, LiveChats live, PostActions actions, ChatThread thread)
     {
         _chats = chats;
         _actions = actions;
         Thread = thread;
-        _timer.Tick += (_, _) => _ = ReadNewAsync();
+        _timer.Tick += (_, _) =>
+        {
+            if (!live.IsOn || ++_ticks % LiveTicks == 0)
+            {
+                _ = ReadNewAsync();
+            }
+        };
+        _typingTimer.Tick += (_, _) => ForgetTyping();
     }
 
     /// <summary>Whether it waits for the user's OK. Until then, nobody is told that the user has seen it.</summary>
@@ -75,6 +98,14 @@ public sealed partial class ChatFeed : ObservableObject
 
     [ObservableProperty]
     public partial string Error { get; private set; } = "";
+
+    /// <summary>Who is typing right now, such as "typing…", or empty.</summary>
+    [ObservableProperty]
+    public partial string Typing { get; private set; } = "";
+
+    /// <summary>The look that everyone sees here, or one that the user tries out. Null for the app's own.</summary>
+    [ObservableProperty]
+    public partial ChatTheme? Theme { get; private set; }
 
     /// <summary>What the user has typed but not sent.</summary>
     public string Draft { get; set; } = "";
@@ -107,7 +138,63 @@ public sealed partial class ChatFeed : ObservableObject
             else
             {
                 _timer.Stop();
+                ForgetTyping();
             }
+        }
+    }
+
+    /// <summary>Instagram has told that something is new here.</summary>
+    public void OnNews()
+    {
+        // The user's own message is news too, and would stand next to its copy that is still being sent.
+        _hasNews = true;
+        if (!_isReading && _posting == 0)
+        {
+            _ = ReadNewAsync();
+        }
+    }
+
+    /// <summary>Instagram has told that someone started or stopped typing here.</summary>
+    public void OnTyping(TypingSign sign)
+    {
+        if (sign.IsTyping)
+        {
+            _typing.Add(sign.UserId);
+        }
+        else
+        {
+            _typing.Remove(sign.UserId);
+        }
+
+        _typingTimer.Stop();
+        _typingTimer.Start();
+        Typing = ChatParser.DescribeTyping([.. Thread.People.Where(person => _typing.Contains(person.Id)).Select(person => person.Username)], Thread.IsGroup);
+    }
+
+    private void ForgetTyping()
+    {
+        _typingTimer.Stop();
+        _typing.Clear();
+        Typing = "";
+    }
+
+    /// <summary>Lets the other person see that the user is typing, like Instagram's website. It does not tell groups either.</summary>
+    public async void TellTyping(bool isTyping)
+    {
+        var hasTold = DateTimeOffset.Now - _toldTypingAt < BetweenTellings;
+        if (hasTold == isTyping || Thread.IsGroup || Thread.People.Count == 0 || IsRequest)
+        {
+            return;
+        }
+
+        _toldTypingAt = isTyping ? DateTimeOffset.Now : default;
+        try
+        {
+            await _chats.TellTypingAsync(Thread, isTyping);
+        }
+        catch (InstagramException)
+        {
+            // The message itself matters, not this.
         }
     }
 
@@ -119,6 +206,7 @@ public sealed partial class ChatFeed : ObservableObject
         }
 
         _isReading = true;
+        _hasNews = false;
         IsLoading = !_isRead;
         try
         {
@@ -128,7 +216,8 @@ public sealed partial class ChatFeed : ObservableObject
                 return;
             }
 
-            Thread = batch.Thread ?? Thread;
+            // Only the inbox says whether it is pinned.
+            Thread = batch.Thread is { } read ? read with { IsPinned = Thread.IsPinned } : Thread;
 
             // After a long pause there can be more new messages than one answer holds. Then the ones between would be missing.
             if (_isRead && batch.Next is not null && !batch.Messages.Any(message => _messages.ContainsKey((message.SentAt, message.Id))))
@@ -146,6 +235,18 @@ public sealed partial class ChatFeed : ObservableObject
                 }
             }
 
+            if (batch.Messages is [.., var last] && !_messages.ContainsKey((last.SentAt, last.Id)))
+            {
+                if (!last.IsOwn)
+                {
+                    // This is what they were typing.
+                    ForgetTyping();
+                }
+
+                // A new theme leaves a notice.
+                _isThemeRead &= !last.IsNotice;
+            }
+
             Keep(batch.Messages);
             if (!_isRead)
             {
@@ -156,6 +257,7 @@ public sealed partial class ChatFeed : ObservableObject
 
             Error = "";
             Show();
+            _ = _isThemeRead ? null : ReadThemesAsync();
             await MarkReadAsync();
         }
         catch (Exception ex) when (ex is InstagramException or JsonException)
@@ -167,6 +269,57 @@ public sealed partial class ChatFeed : ObservableObject
         {
             _isReading = false;
             IsLoading = false;
+            if (_hasNews)
+            {
+                OnNews();
+            }
+        }
+    }
+
+    /// <summary>Reads the look of the conversation.</summary>
+    /// <returns>The themes that the user can choose. None if that did not work.</returns>
+    public async Task<IReadOnlyList<ChatThemeOffer>> ReadThemesAsync()
+    {
+        _isThemeRead = true;
+        try
+        {
+            (_theme, var offers) = await _chats.ReadThemesAsync(Thread);
+            Theme = _isTryingTheme ? Theme : _theme;
+            return offers;
+        }
+        catch (Exception ex) when (ex is InstagramException or JsonException)
+        {
+            Trace.TraceWarning($"The theme of a conversation could not be read: {ex.GetType().Name}");
+            return [];
+        }
+    }
+
+    /// <summary>Shows a theme to the user only, until they choose it or stop.</summary>
+    /// <param name="theme">Null for the app's own look.</param>
+    public void TryTheme(ChatTheme? theme, bool isOn)
+    {
+        _isTryingTheme = isOn;
+        Theme = isOn ? theme : _theme;
+    }
+
+    /// <summary>Shows the theme that is tried out to everyone.</summary>
+    /// <returns>Whether that worked.</returns>
+    public async Task<bool> SetThemeAsync(ChatThemeOffer offer)
+    {
+        var (before, theme) = (_theme, Theme);
+        _theme = theme;
+        try
+        {
+            await _chats.SetThemeAsync(Thread, offer);
+            Sent?.Invoke();
+            return true;
+        }
+        catch (InstagramException)
+        {
+            _theme = before;
+            TryTheme(null, isOn: false);
+            _actions.Report("The theme could not be changed.");
+            return false;
         }
     }
 
@@ -311,11 +464,13 @@ public sealed partial class ChatFeed : ObservableObject
             return ChangeAsync(edited, edited with { Text = text, IsEdited = true }, () => _chats.EditAsync(Thread, edited.Id, text), "This message could not be changed.");
         }
 
+        // The message ends the typing at the other end.
+        _toldTypingAt = default;
         var answered = ReplyingTo;
         ReplyingTo = null;
         return SendAsync(
             NewMessage(text, [], answered),
-            () => _chats.SendTextAsync(new Recipient("", Thread.Id, "", "", null), text, answered?.Id));
+            () => PostAsync(() => _chats.SendTextAsync(new Recipient("", Thread.Id, "", "", null), text, answered?.Id)));
     }
 
     /// <summary>Sends words from outside the conversation. Whoever answers has read what they answer.</summary>
@@ -324,7 +479,7 @@ public sealed partial class ChatFeed : ObservableObject
     {
         _isAnswering = true;
         var message = NewMessage(text, [], null);
-        await SendAsync(message, () => _chats.SendTextAsync(new Recipient("", Thread.Id, "", "", null), text, null));
+        await SendAsync(message, () => PostAsync(() => _chats.SendTextAsync(new Recipient("", Thread.Id, "", "", null), text, null)));
         _isAnswering = false;
         return !_waiting.Any(waiting => waiting.Message == message);
     }
@@ -337,19 +492,36 @@ public sealed partial class ChatFeed : ObservableObject
 
     /// <summary>Instagram cannot answer a message with a song.</summary>
     public Task SendSongAsync(Song song) => SendAsync(
-        NewMessage("", [new Attachment(AttachmentKind.Song, song.Cover, song.Sound, 1, song.Title, song.Artist)], null), () => _chats.SendSongAsync(Thread, song));
+        NewMessage("", [new Attachment(AttachmentKind.Song, song.Cover, song.Sound, 1, song.Title, song.Artist)], null), () => PostAsync(() => _chats.SendSongAsync(Thread, song)));
 
     /// <summary>Sends a photo or video from this PC.</summary>
     public Task SendFileAsync(string file, bool isVideo) => SendAsync(
         NewMessage("", [new Attachment(isVideo ? AttachmentKind.Video : AttachmentKind.Photo, isVideo ? null : new Uri(file), isVideo ? new Uri(file) : null, 1)], null),
-        async () => await _chats.SendFileAsync(Thread, await _chats.UploadAsync(file)));
+        async () =>
+        {
+            var id = await _chats.UploadAsync(file);
+            await PostAsync(() => _chats.SendFileAsync(Thread, id));
+        });
 
     public Task SendVoiceAsync(string file, double seconds, IReadOnlyList<double> loudness) => SendAsync(
         NewMessage("", [new Attachment(AttachmentKind.Voice, null, new Uri(file), 0, Seconds: seconds)], null),
-        async () => await _chats.SendFileAsync(Thread, await _chats.UploadVoiceAsync(file, loudness)));
+        async () =>
+        {
+            var id = await _chats.UploadVoiceAsync(file, loudness);
+            await PostAsync(() => _chats.SendFileAsync(Thread, id));
+        });
 
     /// <summary>Shows a change to the conversation itself at once.</summary>
-    public void Change(ChatThread thread) => Thread = thread;
+    public void Change(ChatThread thread)
+    {
+        if (thread.IsUnread)
+        {
+            // Opening it reads it again, although the last message is a known one.
+            _readUpTo = "";
+        }
+
+        Thread = thread;
+    }
 
     /// <summary>Tries a message again that could not be sent.</summary>
     public Task RetryAsync(ChatMessage message) => _waiting.FirstOrDefault(waiting => waiting.Message.Id == message.Id) is { } failed ? SendAsync(failed) : Task.CompletedTask;
@@ -412,7 +584,7 @@ public sealed partial class ChatFeed : ObservableObject
     {
         var answered = ReplyingTo;
         ReplyingTo = null;
-        return SendAsync(NewMessage("", [attachment], answered), () => send(answered?.Id));
+        return SendAsync(NewMessage("", [attachment], answered), () => PostAsync(() => send(answered?.Id)));
     }
 
     private Task SendAsync(ChatMessage message, Func<Task> send)
@@ -450,9 +622,22 @@ public sealed partial class ChatFeed : ObservableObject
         }
     }
 
+    private async Task PostAsync(Func<Task> post)
+    {
+        _posting++;
+        try
+        {
+            await post();
+        }
+        finally
+        {
+            _posting--;
+        }
+    }
+
     private async Task MarkReadAsync()
     {
-        if (!(IsWatched || _isAnswering) || IsRequest || _messages.Count == 0 || _messages.Values.LastOrDefault(message => !message.IsOwn) is not { } last || last.Id == _readUpTo || !Thread.IsUnread)
+        if (!(IsWatched || _isAnswering) || IsRequest || _messages.Count == 0 || (_messages.Values.LastOrDefault(message => !message.IsOwn) ?? _messages.Values.Last()) is not { } last || last.Id == _readUpTo || !Thread.IsUnread)
         {
             return;
         }

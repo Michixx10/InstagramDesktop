@@ -52,6 +52,12 @@ public sealed partial class ListState : UserControl
 
     public string Text { get; set; } = "";
 
+    /// <summary>What the button below an error says.</summary>
+    public string RetryText
+    {
+        set => Retry.Content = value;
+    }
+
     private void Watch(IPagedList? source)
     {
         source?.PropertyChanged -= OnSourceChanged;

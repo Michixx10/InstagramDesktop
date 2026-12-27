@@ -297,7 +297,7 @@ public sealed partial class MediaView : UserControl
         player.IsMutedChanged += (_, _) => DispatcherQueue.TryEnqueue(Follow);
         player.MediaFailed += (_, e) => Trace.TraceWarning($"A song could not be played: {e.Error}");
         DispatcherQueue.TryEnqueue(Follow);
-        SongName.Text = $"♫ {song.Name}";
+        SongName.Set(song.Name, song.Id);
         SongMark.Visibility = Visibility.Visible;
         Motion.FadeIn(SongMark);
 

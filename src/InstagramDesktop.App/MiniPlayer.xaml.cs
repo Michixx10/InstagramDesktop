@@ -113,6 +113,7 @@ public sealed partial class MiniPlayer : Window
         else
         {
             MediaView.StopAny();
+            VoiceView.StopAny();
             _player?.Play();
         }
 

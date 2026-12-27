@@ -23,6 +23,9 @@ public sealed partial class CreatePage : Page, INativePage
 {
     // Narrower than this, the tools stand under the picture.
     private const double RoomForBoth = 820;
+
+    // Narrower than this, the buttons at the top get a line of their own.
+    private const double RoomForActions = 640;
     private const int MostCollaborators = 5;
     private const int LookSide = 60;
 
@@ -190,7 +193,8 @@ public sealed partial class CreatePage : Page, INativePage
         Hint.Text = Draft.IsStory
             ? "Each photo or video becomes a story of its own. Photos can have words and drawings."
             : "Up to 20 photos and videos make one post. A single video becomes a reel.";
-        StartOverButton.Visibility = ShareButton.Visibility = Show.When(hasItems && !isBusy);
+        SavedDrafts.Visibility = Show.When(!hasItems && !isBusy && _publisher.Saved.Count > 0);
+        Actions.Visibility = Show.When(hasItems && !isBusy);
         Kinds.IsEnabled = !isBusy;
         AddButton.Visibility = Show.When(Draft.Items.Count < Draft.MostItems);
         Crop.Visibility = Show.When(!Draft.IsStory);
@@ -208,6 +212,11 @@ public sealed partial class CreatePage : Page, INativePage
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
         var hasRoom = e.NewSize.Width >= RoomForBoth;
+        var isOneLine = e.NewSize.Width >= RoomForActions;
+        Grid.SetRow(Actions, isOneLine ? 0 : 1);
+        Grid.SetColumn(Actions, isOneLine ? 2 : 0);
+        Grid.SetColumnSpan(Actions, isOneLine ? 1 : 3);
+        Actions.Margin = new Thickness(0, isOneLine ? 0 : 8, 0, 0);
         PanelColumn.Width = new GridLength(hasRoom ? 380 : 0);
         PanelRow.Height = hasRoom ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         Grid.SetColumn(Panel, hasRoom ? 1 : 0);
@@ -687,10 +696,22 @@ public sealed partial class CreatePage : Page, INativePage
 
     private async void OnStartOverClick(object sender, RoutedEventArgs e)
     {
-        if (await Show.ConfirmAsync(this, "Start over?", "This throws away what you have made here. Your own files stay.", "Start over"))
+        if (await Show.ConfirmAsync(this, "Start over?", Draft.SavedAs is null ? "This throws away what you have made here. Your own files stay." : "This throws away what you have changed since you saved this draft. The saved draft stays.", "Start over"))
         {
             _publisher.StartOver();
         }
+    }
+
+    private async void OnSaveDraftClick(object sender, RoutedEventArgs e)
+    {
+        if (_isReading)
+        {
+            // The files that are still read would be missing.
+            _actions.Report("Your files are still being read. Try again in a moment.");
+            return;
+        }
+
+        await _publisher.SaveDraftAsync();
     }
 
     private async void OnShareClick(object sender, RoutedEventArgs e)

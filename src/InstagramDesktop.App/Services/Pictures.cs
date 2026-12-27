@@ -24,15 +24,19 @@ internal static class Pictures
     public static readonly IReadOnlyList<string> PhotoTypes = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".avif", ".bmp", ".tif", ".tiff"];
     public static readonly IReadOnlyList<string> VideoTypes = [".mp4", ".mov", ".m4v"];
 
+    /// <summary>How large the page shows a picture.</summary>
+    public const int SmallSide = 1080;
+
     // Instagram keeps no more than this.
     private const int LargestWidth = 1440;
-    private const int SmallSide = 1080;
 
     // Of a longer sticker some frames are left out, so it takes no more memory than others.
     private const uint MostFrames = 60;
 
+    /// <param name="side">How large the picture for the page is at most.</param>
+    /// <param name="cover">Of a video, the second whose frame is its picture.</param>
     /// <exception cref="InstagramException">The file is no photo or video that this PC can read.</exception>
-    public static async Task<DraftItem> ReadAsync(string file)
+    public static async Task<DraftItem> ReadAsync(string file, int side = SmallSide, double cover = 0)
     {
         var name = Path.GetFileName(file);
         var type = Path.GetExtension(file).ToLowerInvariant();
@@ -43,7 +47,7 @@ internal static class Pictures
                 using var stream = File.OpenRead(file).AsRandomAccessStream();
                 var decoder = await BitmapDecoder.CreateAsync(stream);
                 var (width, height) = ((int)decoder.OrientedPixelWidth, (int)decoder.OrientedPixelHeight);
-                var small = await DecodeAsync(decoder, Math.Min(1, (double)SmallSide / Math.Max(width, height)));
+                var small = await DecodeAsync(decoder, Math.Min(1, (double)side / Math.Max(width, height)));
                 return new DraftItem(file, isVideo: false, width, height, 0) { Small = small, Picture = ToBitmap(small) };
             }
 
@@ -58,8 +62,8 @@ internal static class Pictures
                     throw new InstagramException($"\u201c{name}\u201d is too short or can't be read.");
                 }
 
-                var item = new DraftItem(file, isVideo: true, width, height, video.Duration.TotalSeconds);
-                await UpdateCoverAsync(item);
+                var item = new DraftItem(file, isVideo: true, width, height, video.Duration.TotalSeconds) { Cover = cover };
+                await UpdateCoverAsync(item, side);
                 return item;
             }
         }
@@ -156,9 +160,9 @@ internal static class Pictures
     }
 
     /// <summary>Shows the frame of a video that the user picked as its cover.</summary>
-    public static async Task UpdateCoverAsync(DraftItem item)
+    public static async Task UpdateCoverAsync(DraftItem item, int side = SmallSide)
     {
-        using var frame = await FrameAsync(item, SmallSide);
+        using var frame = await FrameAsync(item, side);
         var picture = new BitmapImage();
         await picture.SetSourceAsync(frame);
         item.Picture = picture;
