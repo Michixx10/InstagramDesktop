@@ -63,6 +63,9 @@ public sealed partial class MediaView : UserControl
         Unloaded += (_, _) => Stop();
     }
 
+    /// <summary>A video has taken the place of its still picture, or is gone again.</summary>
+    public event Action<bool>? VideoShown;
+
     /// <summary>Whether this post is the one the user looks at. Its video plays, others do not.</summary>
     public bool IsActive
     {
@@ -326,9 +329,18 @@ public sealed partial class MediaView : UserControl
         };
         var slide = (Grid)Track.Children[_index];
         slide.Children.Add(screen);
-        _ = Motion.MeltIntoVideoAsync((Image)slide.Children[0], screen, player);
         _player = Sound.Player = player;
         _screen = screen;
+        _ = ShowVideoAsync();
+
+        async Task ShowVideoAsync()
+        {
+            await Motion.MeltIntoVideoAsync((Image)slide.Children[0], screen, player);
+            if (_screen == screen)
+            {
+                VideoShown?.Invoke(true);
+            }
+        }
     }
 
     private void Stop()
@@ -353,6 +365,7 @@ public sealed partial class MediaView : UserControl
         _screen?.SetMediaPlayer(null);
         _player = Sound.Player = null;
         _screen = null;
+        VideoShown?.Invoke(false);
         if (s_playing == this)
         {
             s_playing = null;

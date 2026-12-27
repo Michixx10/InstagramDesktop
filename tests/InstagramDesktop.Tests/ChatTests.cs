@@ -28,6 +28,43 @@ public sealed class ChatTests
         Assert.Equal(["friend"], thread.People.Select(person => person.Username));
     }
 
+    [Fact]
+    public void ShowsTheUsersOwnPictureInAConversationWithOneself()
+    {
+        var thread = Only("""
+            {"data":{"thread":{"as_ig_direct_thread":{"thread_fbid":"555","viewer_id":"1","thread_title":"Me","users":[],
+            "viewer":{"interop_messaging_user_fbid":"100","profile_pic_url":"https://x.cdninstagram.com/me.jpg"}}}}}
+            """.ReplaceLineEndings(""));
+
+        Assert.Equal("https://x.cdninstagram.com/me.jpg", Assert.Single(thread.Avatars).AbsoluteUri);
+        Assert.Empty(thread.People);
+    }
+
+    [Theory]
+    [InlineData("""{"__typename":"SlideMessageNoteXMA","title_icon_type":"MUSIC","title_text":"Song","subtitle_text":"Singer","caption_body_text":""}""", "", "♫ Song • Singer")]
+    [InlineData("""{"__typename":"SlideMessageNoteXMA","title_icon_type":"MUSIC","title_text":"Song","subtitle_text":"Singer","caption_body_text":"Words"}""", "", "Words\n♫ Song • Singer")]
+    [InlineData("""{"__typename":"SlideMessageNoteXMA","caption_body_text":"Words"}""", "", "Words")]
+    [InlineData("""{"__typename":"SlideMessageExpiredPlaceholderXMA","caption_body_text":"Gone","eyebrow_text":"Replied to a note"}""", "Replied to a note", "Gone")]
+    public void QuotesTheNoteThatAMessageAnswers(string note, string title, string quote)
+    {
+        var content = $$"""{"__typename":"SlideMessageXMAContent","xma_text_body":"Nice","xma":{{note}}}""";
+
+        var message = Assert.Single(ChatParser.ParseThread(Thread(messages: Message("m1", "200", content))).Messages);
+
+        var quoted = Assert.Single(message.Attachments);
+        Assert.Equal(("Nice", AttachmentKind.Quote, title, quote), (message.Text, quoted.Kind, quoted.Title, quoted.Text));
+    }
+
+    [Fact]
+    public void ShowsThePictureOfACardWithoutWords()
+    {
+        var content = """{"__typename":"SlideMessageXMAContent","xma":{"__typename":"SlideMessageStandardXMA","xmaPreviewImage":{"url":"https://x.cdninstagram.com/card.jpg"}}}""";
+
+        var message = Assert.Single(ChatParser.ParseThread(Thread(messages: Message("m1", "200", content))).Messages);
+
+        Assert.Equal("https://x.cdninstagram.com/card.jpg", Assert.Single(message.Attachments).Preview?.AbsoluteUri);
+    }
+
     [Theory]
     [InlineData("200", 500, true)]
     [InlineData("200", 1000, false)]

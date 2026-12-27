@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.Core.Configuration;
+using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Infrastructure.Settings;
 
 namespace InstagramDesktop.App.ViewModels;
@@ -81,6 +82,23 @@ public sealed class SettingsViewModel(ThemeService themes, IntegrationStatusView
                 OnPropertyChanged();
             }
         }
+    }
+
+    /// <summary>The emojis that stand ready to react to a message.</summary>
+    public string[] Reactions => FeedText.Symbols(store.Current.Reactions);
+
+    public bool HasOwnReactions => store.Current.Reactions != AppSettings.UsualReactions;
+
+    public void UpdateReactions()
+    {
+        OnPropertyChanged(nameof(Reactions));
+        OnPropertyChanged(nameof(HasOwnReactions));
+    }
+
+    public void ResetReactions()
+    {
+        store.Current = store.Current with { Reactions = AppSettings.UsualReactions };
+        UpdateReactions();
     }
 
     public bool CanShowWords => ShowsMessages || ShowsComments;

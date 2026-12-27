@@ -317,6 +317,8 @@ public static class ChatParser
             }
         }
 
+        // In a conversation with oneself, nobody else is there.
+        Uri?[] avatars = people.Length > 0 ? [.. people.Select(person => person.Avatar)] : [Address(thread, "viewer", "profile_pic_url")];
         var isOwnLast = Text(last, "sender_fbid") == ownId;
         var preview = Text(last, "igd_snippet") is { Length: > 0 } snippet ? snippet : Text(last, "text_body");
         return new ChatThread(
@@ -325,7 +327,7 @@ public static class ChatParser
             ownId,
             ownNumber,
             Text(thread, "thread_title") is { Length: > 0 } title ? title : string.Join(", ", people.Select(person => person.FullName.Length > 0 ? person.FullName : person.Username)),
-            [.. people.Select(person => person.Avatar).OfType<Uri>()],
+            [.. avatars.OfType<Uri>()],
             people,
             IsTrue(thread, "is_group"),
             IsTrue(thread, "is_muted"),
@@ -352,7 +354,7 @@ public static class ChatParser
         var isNotice = Text(content, "__typename") == "SlideMessageAdminText";
         var text = isNotice
             ? string.Concat(Items(content, "text_fragments").Select(part => Text(part, "plaintext")))
-            : Text(content, "text_body") is { Length: > 0 } body ? body : Text(node, "text_body");
+            : Text(content, "text_body") is { Length: > 0 } body ? body : Text(content, "xma_text_body") is { Length: > 0 } answer ? answer : Text(node, "text_body");
         Attachment[] attachments = [.. ToAttachments(content)];
         if (text.Length == 0 && attachments.Length == 0)
         {
@@ -423,9 +425,19 @@ public static class ChatParser
 
         if (Get(content, "xma") is { } share)
         {
+            var shareType = Text(share, "__typename");
+            if (shareType is "SlideMessageNoteXMA" or "SlideMessageExpiredPlaceholderXMA")
+            {
+                var isMusic = Text(share, "title_icon_type") == "MUSIC";
+                var song = string.Join(" • ", new[] { Text(share, "title_text"), Text(share, "subtitle_text") }.Where(part => part.Length > 0));
+                string[] lines = [Text(share, "caption_body_text"), isMusic && song.Length > 0 ? $"♫ {song}" : song];
+                yield return new Attachment(AttachmentKind.Quote, null, null, 0, Text(share, "eyebrow_text"), string.Join('\n', lines.Where(line => line.Length > 0)));
+                yield break;
+            }
+
             var target = Uri.TryCreate(Text(share, "target_url"), UriKind.Absolute, out var address) ? address : null;
             var path = target is null ? null : InstagramSite.PathOf(target);
-            var preview = Get(share, "preview_image");
+            var preview = Get(share, "preview_image") ?? Get(share, "xmaPreviewImage");
             yield return new Attachment(
                 AttachmentKind.Share,
                 Address(preview, "url") ?? Address(preview, "fallback_url"),

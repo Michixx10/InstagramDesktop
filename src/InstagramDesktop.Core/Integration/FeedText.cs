@@ -47,6 +47,18 @@ public static partial class FeedText
         && new StringInfo(text).LengthInTextElements <= 3
         && text.EnumerateRunes().All(rune => rune.Value is 0x200D or 0xFE0F or (>= 0x1F3FB and <= 0x1F3FF) || Rune.GetUnicodeCategory(rune) == UnicodeCategory.OtherSymbol);
 
+    /// <summary>What the user sees as single signs. One emoji can be several characters.</summary>
+    public static string[] Symbols(string text)
+    {
+        List<string> symbols = [];
+        for (var parts = StringInfo.GetTextElementEnumerator(text); parts.MoveNext();)
+        {
+            symbols.Add(parts.GetTextElement());
+        }
+
+        return [.. symbols];
+    }
+
     /// <summary>Short from ten thousand on, and never rounded up.</summary>
     public static string Count(long number)
     {

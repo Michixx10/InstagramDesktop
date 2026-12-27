@@ -4,7 +4,7 @@ Last updated: 2026-12-27
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.5.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.5.1 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -18,6 +18,7 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | The user's own repost with a comment of up to 80 letters, written and changed on the post itself, and who reacted to it | Native, wherever a post or reel is shown |
 | Liking a friend's repost, or answering it with a message, in the card of their bubble | Native |
 | Messages, Notes, sharing to chats | Native |
+| Reacting to messages with six emojis of the user's choice, or any other | Native |
 | Searching the words of all chats or of one, and jumping to an old message | Native |
 | Number of unread chats on the app's icon in the taskbar | Native |
 | Looking closely at photos of posts and chats: up to 8 times larger | Native |
@@ -126,6 +127,15 @@ Sending was pretended for these, because they reach people or can't be undone:
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
 
+## Checked for version 1.5.1
+
+- The glass Follow button on playing reels: at rest, under the mouse, pressed, Following and Requested, in light and dark. These states were set from inside the app, and nobody was followed. 12 reels in a row, and leaving Reels and coming back 5 times, without a crash and without growing memory
+- Three crashes were found and solved on the way, see "Glass" in `docs/architecture.md`
+- In an invented conversation: the bar for replies and edits over messages, a photo and coloured bubbles, a new message while it is open, scrolling up, the Send button, answers to notes with and without a song, notes that are gone, Arabic, and a shared post that is gone. In dark and light, and the bar also in the smallest window
+- The row of emojis: choosing one, taking the own one away, changing one with a right-click, and choosing from all. Nothing was sent
+- 278 real messages were read and only counted: the three answers to notes among them have the note and the answer, and no shared thing is empty
+- The chat with oneself has its picture
+
 ## Checked for version 1.5.0
 
 - The volume slider with a real mouse in Reels: it comes out, stays while it is dragged, even with the pointer above it, and goes away after. The video plays on. Pulling it to 0 turns the sound off, and turning it on again brings the level back
@@ -157,6 +167,8 @@ Sending was pretended for these, because they reach people or can't be undone:
 
 ## Not checked
 
+- Sending a reaction from the new row to a real person. It goes the same way as before
+- The Follow button with a real mouse, on a reel that is a photo, over a very bright video, and with transparency effects turned off in Windows
 - The volume slider with a finger, and with a real mouse in stories and the mini player
 - Pinning a group. It was only tried with an invented one
 - That logging out deletes the pinned people. The deletion itself has a test
@@ -192,7 +204,7 @@ Sending was pretended for these, because they reach people or can't be undone:
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - After the first message, the app looks for more every 20 seconds for 10 minutes, because Instagram only counts conversations.
 
-206 automated tests pass (194 xUnit, 12 pytest).
+216 automated tests pass (204 xUnit, 12 pytest).
 
 ## Integration limits
 

@@ -32,6 +32,39 @@
                 </StackPanel>
 
                 <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Reactions" />
+                    <ItemsControl Margin="-8,0,0,0" IsTabStop="False" ItemsSource="{x:Bind ViewModel.Reactions, Mode=OneWay}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button
+                                    Width="48"
+                                    Height="48"
+                                    AutomationProperties.HelpText="Press to change it"
+                                    Click="OnReactionClick"
+                                    Content="{x:Bind}"
+                                    CornerRadius="24"
+                                    FontFamily="Segoe UI Emoji"
+                                    FontSize="26"
+                                    Style="{StaticResource IconButtonStyle}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="These stand ready when you react to a message. Press one to choose another." />
+                    <Button
+                        Click="OnReactionsResetClick"
+                        Content="Use the usual ones"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource AccentButtonBackground}"
+                        Style="{StaticResource PlainButtonStyle}"
+                        Visibility="{x:Bind ViewModel.HasOwnReactions, Mode=OneWay}" />
+                </StackPanel>
+
+                <StackPanel Spacing="8">
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Notifications" />
                     <ToggleSwitch AutomationProperties.Name="Windows notifications for new messages" IsOn="{x:Bind ViewModel.ShowsMessages, Mode=TwoWay}" OffContent="New messages and calls" OnContent="New messages and calls" />
                     <ToggleSwitch AutomationProperties.Name="Comments, mentions and tags" IsOn="{x:Bind ViewModel.ShowsComments, Mode=TwoWay}" OffContent="Comments, mentions and tags" OnContent="Comments, mentions and tags" />

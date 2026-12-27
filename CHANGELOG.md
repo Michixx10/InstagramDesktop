@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.5.1
+
+### Added
+
+- **Quick reactions.** Reacting to a message opens a row with ❤ 😂 😮 😢 😡 👍, and + for all others. Your own reaction is marked, and pressing it takes it away
+- The six emojis are yours to choose: right-click one in the row, or press one in Settings under Reactions
+
+### Changed
+
+- The Follow button on reels is smaller and made of glass: the video behind it is blurred
+- What you reply to or edit stands on a glass bar above the text box, with a small picture if there is one. The messages move up for it, and Esc closes it
+- Send is a round button in the middle of the text box's height
+- Quoted messages have a thin line beside them, and shared things without a picture are only as wide as their words
+
+### Fixed
+
+- An answer to a note looked like an empty card. It now shows the note, its song, and what was answered
+- The chat with yourself had no picture
+
 ## 1.5.0
 
 ### Added

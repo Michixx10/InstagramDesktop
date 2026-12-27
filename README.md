@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-4a5df9)
+![Version 1.5.1](https://img.shields.io/badge/version-1.5.1-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
@@ -56,7 +56,8 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 ### Messages
 
 - Text, emojis, GIFs, photos, videos, voice messages and hearts
-- Reply, react, forward, edit and unsend
+- Reply, forward, edit and unsend
+- React with one press on **your six favorite emojis**. Right-click one to put another in its place
 - Search people and words in all chats, or inside one, and jump to a message from long ago
 - Groups: name, people, nicknames, mute and leave
 - Message requests, which stay unread until you accept

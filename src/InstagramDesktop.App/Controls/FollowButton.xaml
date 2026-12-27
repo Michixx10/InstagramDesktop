@@ -2,8 +2,19 @@
 <UserControl
     x:Class="InstagramDesktop.App.Controls.FollowButton"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls">
     <Grid>
+        <!-- What glass buttons stand on. Which of the two depends on what is behind them. -->
+        <Border x:Name="PictureGlass" x:Load="False" Background="{ThemeResource IgGlassBrush}" CornerRadius="14" />
+        <Grid x:Name="VideoGlass" x:Load="False">
+            <SystemBackdropElement CornerRadius="14">
+                <SystemBackdropElement.SystemBackdrop>
+                    <controls:VideoBlur />
+                </SystemBackdropElement.SystemBackdrop>
+            </SystemBackdropElement>
+            <Border Background="{ThemeResource IgVideoGlassBrush}" CornerRadius="14" />
+        </Grid>
         <Button
             x:Name="Follow"
             HorizontalAlignment="Stretch"

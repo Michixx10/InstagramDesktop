@@ -12,10 +12,18 @@ public sealed class SettingsStoreTests : IDisposable
     [Fact]
     public void Saved_settings_are_loaded_again()
     {
-        var settings = new AppSettings(AppTheme.Dark) { Volume = 0.35 };
+        var settings = new AppSettings(AppTheme.Dark) { Volume = 0.35, Reactions = "🔥😂" };
         new SettingsStore(FilePath).Save(settings);
         Assert.Equal(settings, new SettingsStore(FilePath).Load());
     }
+
+    [Theory]
+    [InlineData("🔥", "❤🔥😮😢😡👍")]
+    [InlineData("👍", "❤👍😮😢😡😂")]
+    [InlineData("😂", "❤😂😮😢😡👍")]
+    [InlineData("✌🏽", "❤✌🏽😮😢😡👍")]
+    public void A_reaction_can_be_changed_but_never_stands_there_twice(string emoji, string expected) =>
+        Assert.Equal(expected, new AppSettings().WithReaction(1, emoji).Reactions);
 
     [Theory]
     [InlineData(null)]

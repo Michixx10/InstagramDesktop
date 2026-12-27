@@ -94,10 +94,14 @@ public sealed partial class MessageView : UserControl
         AvatarPicture.Source = row.IsLast && !isOwn ? Show.Picture(message.SenderAvatar, 28) : null;
         AutomationProperties.SetName(Avatar, message.SenderName);
         Show.Text(Sender, row.ShowsName ? message.SenderName : "");
-        Quote.Visibility = Show.WhenText(message.RepliedTo);
-        Quote.HorizontalAlignment = QuoteTitle.HorizontalAlignment = side;
-        QuoteTitle.Text = isOwn ? "You replied" : "Replied";
-        QuoteText.Text = message.RepliedTo;
+        var note = message.Attachments.FirstOrDefault(attachment => attachment.Kind == AttachmentKind.Quote);
+        Quote.Visibility = Show.WhenText(note?.Text ?? message.RepliedTo);
+        Quote.HorizontalAlignment = QuoteTitle.HorizontalAlignment = QuoteBody.HorizontalAlignment = side;
+        QuoteBody.FlowDirection = isOwn ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        QuoteTitle.Text = note is null ? (isOwn ? "You replied" : "Replied")
+            : note.Title.Length > 0 ? note.Title
+            : isOwn ? "You replied to their note" : "Replied to your note";
+        QuoteText.Text = note?.Text ?? message.RepliedTo;
 
         // The buttons stand on the inner side of the message.
         Beside.HorizontalAlignment = side;
@@ -164,7 +168,7 @@ public sealed partial class MessageView : UserControl
     private void ShowMedia(ChatMessage message, HorizontalAlignment side)
     {
         Media.Children.Clear();
-        foreach (var attachment in message.Attachments)
+        foreach (var attachment in message.Attachments.Where(attachment => attachment.Kind != AttachmentKind.Quote))
         {
             FrameworkElement view = attachment.Kind switch
             {
@@ -252,10 +256,11 @@ public sealed partial class MessageView : UserControl
 
     private static Button CreateShare(Attachment attachment)
     {
-        var card = new StackPanel { Width = MediaWidth };
+        // Without a picture it is only as wide as its words.
+        var card = new StackPanel { MaxWidth = MediaWidth };
         if (attachment.Preview is { } preview)
         {
-            card.Children.Add(new Image { Source = Show.Picture(preview, (int)MediaWidth), Height = Math.Min(MediaWidth * Math.Max(attachment.Ratio, 0.4), 320), Stretch = Stretch.UniformToFill });
+            card.Children.Add(new Image { Source = Show.Picture(preview, (int)MediaWidth), Width = MediaWidth, Height = Math.Min(MediaWidth * Math.Max(attachment.Ratio, 0.4), 320), Stretch = Stretch.UniformToFill });
         }
 
         var words = new StackPanel { Padding = new Thickness(12, 8, 12, 10), Spacing = 2 };
@@ -269,7 +274,12 @@ public sealed partial class MessageView : UserControl
             words.Children.Add(new TextBlock { MaxLines = 3, Style = (Style)Application.Current.Resources["SecondaryTextStyle"], Text = attachment.Text, TextTrimming = TextTrimming.CharacterEllipsis });
         }
 
-        if (words.Children.Count > 0 || card.Children.Count == 0)
+        if (words.Children.Count == 0 && card.Children.Count == 0)
+        {
+            words.Children.Add(new TextBlock { Style = (Style)Application.Current.Resources["SecondaryTextStyle"], Text = "This can only be seen in the Instagram app." });
+        }
+
+        if (words.Children.Count > 0)
         {
             card.Children.Add(words);
         }
@@ -353,7 +363,7 @@ public sealed partial class MessageView : UserControl
     private void React(FrameworkElement anchor)
     {
         var (chat, message) = (Chat, Message);
-        EmojiPicker.Open(anchor, emoji => _ = chat?.ReactAsync(message, emoji));
+        EmojiPicker.OpenReactions(anchor, message.OwnReaction, emoji => _ = chat?.ReactAsync(message, emoji));
     }
 
     private void OnReactClick(object sender, RoutedEventArgs e) => React(ReactButton);

@@ -37,6 +37,7 @@ public sealed partial class ChatView : UserControl
     public ChatView()
     {
         InitializeComponent();
+        Motion.FadeWithVisibility(Context);
         _clock.Tick += (_, _) => RecordingTime.Text = $"{_recorded.Elapsed:m\\:ss}";
         List.SizeChanged += (_, _) =>
         {
@@ -151,6 +152,11 @@ public sealed partial class ChatView : UserControl
     {
         FileScroller.Visibility = Show.WhenAny(_files.Count);
         var canSend = _files.Count > 0 || !string.IsNullOrWhiteSpace(Box.Text);
+        if (canSend && SendButton.Visibility == Visibility.Collapsed)
+        {
+            Motion.ScaleTo(SendButton, 1, from: 0.7f);
+        }
+
         SendButton.Visibility = Show.When(canSend);
         Extras.Visibility = Show.When(!canSend);
     }
@@ -201,9 +207,50 @@ public sealed partial class ChatView : UserControl
     private void UpdateContext()
     {
         var message = Chat!.Editing ?? Chat.ReplyingTo;
+        var wasOpen = Context.Visibility == Visibility.Visible;
         Context.Visibility = Show.WhenSet(message);
-        ContextTitle.Text = Chat.Editing is not null ? "Editing message" : $"Replying to {(message?.IsOwn == true ? "yourself" : message?.SenderName)}";
-        ContextText.Text = message?.Text.Length > 0 ? message.Text : "Attachment";
+        if (message is null)
+        {
+            // Its words stay while it fades away.
+            MakeRoom(0);
+            return;
+        }
+
+        ContextTitle.Text = Chat.Editing is not null ? "Editing message" : $"Replying to {(message.IsOwn ? "yourself" : message.SenderName)}";
+        ContextText.Text = message.Text.Length > 0 ? message.Text.ReplaceLineEndings(" ") : message.Attachments.FirstOrDefault()?.Kind switch
+        {
+            AttachmentKind.Photo => "Photo",
+            AttachmentKind.Video => "Video",
+            AttachmentKind.Voice => "Voice message",
+            AttachmentKind.Sticker => "Sticker",
+            _ => "Attachment",
+        };
+        var picture = message.Attachments.Select(attachment => attachment.Preview).FirstOrDefault(preview => preview is not null);
+        ContextThumb.Visibility = Show.WhenSet(picture);
+        ContextPicture.Source = Show.Picture(picture, 36);
+        Context.UpdateLayout();
+        MakeRoom(Context.ActualHeight + 8);
+        if (!wasOpen)
+        {
+            Motion.SlideVertically(Context, 0, from: 16);
+        }
+    }
+
+    /// <summary>Lets the last message come out from under the glass that lies over the end of the list.</summary>
+    private void MakeRoom(double height)
+    {
+        var isAtEnd = _scroller is { } list && list.ScrollableHeight - list.VerticalOffset < 8;
+
+        // The list ends behind the glass. Otherwise, messages would look out from under its round corners.
+        var hidden = height > 0 ? 10 : 0;
+        List.Margin = new Thickness(0, 0, 0, hidden);
+        Room.Height = height - hidden;
+        NewestButton.Margin = new Thickness(0, 0, 0, 12 + height);
+        if (isAtEnd)
+        {
+            List.UpdateLayout();
+            _scroller!.ChangeView(null, _scroller.ScrollableHeight, null, disableAnimation: !Motion.CanMove);
+        }
     }
 
     private void ReadMoreIfNear()

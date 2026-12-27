@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace InstagramDesktop.App.Controls;
 
@@ -21,6 +22,44 @@ public sealed partial class FollowButton : UserControl
     {
         InitializeComponent();
         Show.WhileLoaded(this, () => { _actions.Changed += OnChanged; Update(); }, () => _actions.Changed -= OnChanged);
+    }
+
+    /// <summary>Makes it small and see-through, so it does not cover the picture it stands on.</summary>
+    public bool IsGlass
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value)
+            {
+                Follow.Style = Following.Style = (Style)Application.Current.Resources["GlassButtonStyle"];
+                FindName(nameof(PictureGlass));
+                foreach (var button in new[] { Follow, Following })
+                {
+                    // The whole control, because the pressed button makes room for the other one halfway through.
+                    button.RegisterPropertyChangedCallback(ButtonBase.IsPressedProperty, (_, _) => Motion.ScaleTo(this, button.IsPressed ? 0.94f : 1));
+                }
+            }
+        }
+    }
+
+    /// <summary>Whether a video is behind it right now, which takes another kind of glass than a picture.</summary>
+    public bool IsOverVideo
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            FindName(nameof(VideoGlass));
+            VideoGlass.Visibility = Show.When(value);
+            PictureGlass.Visibility = Show.Unless(value);
+        }
     }
 
     /// <summary>Hides itself if this data does not say whether the user follows them, or if it is the user.</summary>

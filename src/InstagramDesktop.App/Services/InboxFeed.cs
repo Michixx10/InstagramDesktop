@@ -362,6 +362,10 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
         }
     }
 
-    private void Show(IReadOnlyList<ChatThread> threads) => threads.DistinctBy(thread => thread.Id).ToArray().MergeInto(
-        Threads, thread => thread.Id, thread => $"{thread.Title}|{thread.Preview}|{thread.LastAt}|{thread.IsUnread}|{thread.IsMuted}");
+    private void Show(IReadOnlyList<ChatThread> threads) => threads.DistinctBy(thread => thread.Id).Select(WithPicture).ToArray().MergeInto(
+        Threads, thread => thread.Id, thread => $"{thread.Title}|{thread.Preview}|{thread.LastAt}|{thread.IsUnread}|{thread.IsMuted}|{thread.Avatars.Count}");
+
+    // The list leaves out the picture of the user, who is alone in a conversation with oneself.
+    private ChatThread WithPicture(ChatThread thread) =>
+        thread.People.Count == 0 && thread.Avatars.Count == 0 && _actions.OwnPicture is { } picture ? thread with { Avatars = [picture] } : thread;
 }

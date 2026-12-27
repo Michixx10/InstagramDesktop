@@ -25,6 +25,10 @@
             <SolidColorBrush x:Key="IgOverlayTextBrush" Color="White" />
             <SolidColorBrush x:Key="IgLikedBrush" Color="#FF3040" />
             <SolidColorBrush x:Key="IgShadeBrush" Color="#66000000" />
+            <!-- The first blurs what the app shows. The second only tints, above a VideoBlur. -->
+            <AcrylicBrush x:Key="IgGlassBrush" FallbackColor="#F2FFFFFF" TintColor="#FFFFFF" TintLuminosityOpacity="0.7" TintOpacity="0.2" />
+            <SolidColorBrush x:Key="IgVideoGlassBrush" Color="#94FFFFFF" />
+            <SolidColorBrush x:Key="IgGlassBorderBrush" Color="#1F0C1014" />
             <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="#4A5DF9" />
             <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="White" />
             <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="IgBackgroundBrush" />
@@ -70,6 +74,9 @@
             <SolidColorBrush x:Key="IgOverlayTextBrush" Color="White" />
             <SolidColorBrush x:Key="IgLikedBrush" Color="#FF3040" />
             <SolidColorBrush x:Key="IgShadeBrush" Color="#66000000" />
+            <AcrylicBrush x:Key="IgGlassBrush" FallbackColor="#F21C2026" TintColor="#1C2026" TintLuminosityOpacity="0.5" TintOpacity="0.3" />
+            <SolidColorBrush x:Key="IgVideoGlassBrush" Color="#940C1014" />
+            <SolidColorBrush x:Key="IgGlassBorderBrush" Color="#33FFFFFF" />
             <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="#4A5DF9" />
             <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="White" />
             <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="IgBackgroundBrush" />
@@ -109,6 +116,9 @@
             <SolidColorBrush x:Key="IgOverlayTextBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
             <SolidColorBrush x:Key="IgLikedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="IgShadeBrush" Color="#66000000" />
+            <SolidColorBrush x:Key="IgGlassBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="IgVideoGlassBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="IgGlassBorderBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
             <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
         </ResourceDictionary>
@@ -211,12 +221,83 @@
     </Style>
 
     <!-- A small round button with only an icon. -->
+    <!-- For buttons with words that stand on glass. -->
+    <Style x:Key="GlassButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="13,0" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="BorderBrush" Value="{ThemeResource IgGlassBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FocusVisualMargin" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                        <Border x:Name="Glow" Background="{TemplateBinding Foreground}" Opacity="0" />
+                        <ContentPresenter
+                            Padding="{TemplateBinding Padding}"
+                            VerticalContentAlignment="Center"
+                            Content="{TemplateBinding Content}"
+                            FontSize="{TemplateBinding FontSize}"
+                            FontWeight="{TemplateBinding FontWeight}"
+                            Foreground="{TemplateBinding Foreground}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <!-- Not an OpacityTransition: on an inner part of a button, WinUI crashes when a state changes it. -->
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="0:0:0.15" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0.16" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0.08" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- A small bar that floats above what it belongs to. -->
+    <Style x:Key="GlassFlyoutStyle" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}" TargetType="FlyoutPresenter">
+        <Setter Property="Background" Value="{ThemeResource IgGlassBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource IgGlassBorderBrush}" />
+        <Setter Property="CornerRadius" Value="26" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="3" />
+    </Style>
+
     <Style x:Key="IconButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
         <Setter Property="Width" Value="36" />
         <Setter Property="Height" Value="36" />
         <Setter Property="CornerRadius" Value="18" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="FocusVisualMargin" Value="0" />
+    </Style>
+
+    <Style x:Key="SendButtonStyle" BasedOn="{StaticResource IconButtonStyle}" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource AccentButtonBackground}" />
+        <Setter Property="Foreground" Value="{ThemeResource AccentButtonForeground}" />
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <FontIcon FontSize="16" Glyph="&#xE724;" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style x:Key="OwnBubbleStyle" TargetType="Border">

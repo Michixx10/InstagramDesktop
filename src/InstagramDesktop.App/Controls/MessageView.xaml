@@ -42,14 +42,24 @@
                         Style="{StaticResource SecondaryTextStyle}" />
                     <StackPanel x:Name="Quote" Margin="0,4,0,4" Spacing="4">
                         <TextBlock x:Name="QuoteTitle" FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                        <Border Padding="12,8" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
-                            <TextBlock
-                                x:Name="QuoteText"
-                                FontSize="13"
-                                MaxLines="2"
-                                Style="{StaticResource SecondaryTextStyle}"
-                                TextTrimming="CharacterEllipsis" />
-                        </Border>
+                        <!-- The line stands on the outer side. For that, the whole row is mirrored, but not the words. -->
+                        <Grid x:Name="QuoteBody" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="3" Background="{ThemeResource IgBorderBrush}" CornerRadius="1.5" />
+                            <Border Grid.Column="1" Padding="12,8" Background="{ThemeResource IgHoverBrush}" CornerRadius="16" FlowDirection="LeftToRight">
+                                <TextBlock
+                                    x:Name="QuoteText"
+                                    FontSize="13"
+                                    MaxLines="3"
+                                    Style="{StaticResource SecondaryTextStyle}"
+                                    TextAlignment="DetectFromContent"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="Wrap" />
+                            </Border>
+                        </Grid>
                     </StackPanel>
                     <StackPanel x:Name="Beside" Orientation="Horizontal" Spacing="4">
                         <StackPanel x:Name="Body" DoubleTapped="OnDoubleTapped" Spacing="4">

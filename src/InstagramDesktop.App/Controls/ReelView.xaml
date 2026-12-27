@@ -18,7 +18,7 @@
                 Background="Black"
                 CornerRadius="12"
                 RequestedTheme="Dark">
-                <controls:MediaView x:Name="Media" DoubleTapped="OnMediaDoubleTapped" IsWhole="True">
+                <controls:MediaView x:Name="Media" DoubleTapped="OnMediaDoubleTapped" IsWhole="True" VideoShown="OnVideoShown">
                     <controls:MediaView.Overlay>
                         <!-- The round buttons of the video stand to the right of this. -->
                         <StackPanel Margin="16,16,60,16" VerticalAlignment="Bottom" Spacing="8">
@@ -39,7 +39,7 @@
                                         <controls:VerifiedMark x:Name="Verified" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
-                                <controls:FollowButton x:Name="Follow" VerticalAlignment="Center" />
+                                <controls:FollowButton x:Name="Follow" VerticalAlignment="Center" IsGlass="True" />
                             </StackPanel>
                             <Button x:Name="CaptionButton" Click="OnCaptionClick" Style="{StaticResource PlainButtonStyle}">
                                 <TextBlock

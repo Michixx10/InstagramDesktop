@@ -102,6 +102,9 @@
             <ListView.Header>
                 <controls:StoryRing x:Name="OlderRing" Width="32" Height="32" Margin="0,8" Visibility="Collapsed" />
             </ListView.Header>
+            <ListView.Footer>
+                <Border x:Name="Room" Height="0" />
+            </ListView.Footer>
             <ListView.ItemsPanel>
                 <ItemsPanelTemplate>
                     <ItemsStackPanel ItemsUpdatingScrollMode="KeepLastItemInView" VerticalAlignment="Bottom" />
@@ -127,6 +130,42 @@
             Content="Newest messages"
             Style="{StaticResource PrimaryButtonStyle}"
             Visibility="Collapsed" />
+        <!-- What the user answers or changes. It lies over the messages, which shine through. -->
+        <Grid
+            x:Name="Context"
+            Grid.Row="1"
+            Margin="16,0"
+            Padding="12,8,6,8"
+            VerticalAlignment="Bottom"
+            Background="{ThemeResource IgGlassBrush}"
+            BorderBrush="{ThemeResource IgGlassBorderBrush}"
+            BorderThickness="1"
+            ColumnSpacing="10"
+            CornerRadius="18"
+            Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border Width="3" Background="{ThemeResource AccentButtonBackground}" CornerRadius="1.5" />
+            <Border x:Name="ContextThumb" Grid.Column="1" Width="36" Height="36" CornerRadius="8">
+                <Image x:Name="ContextPicture" Stretch="UniformToFill" />
+            </Border>
+            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                <TextBlock x:Name="ContextTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="ContextText" FontSize="13" MaxLines="1" Opacity="0.8" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button
+                Grid.Column="3"
+                AutomationProperties.Name="Cancel"
+                Click="OnContextCloseClick"
+                Style="{StaticResource IconButtonStyle}"
+                ToolTipService.ToolTip="Cancel (Esc)">
+                <FontIcon FontSize="12" Glyph="&#xE711;" />
+            </Button>
+        </Grid>
         <controls:StoryRing x:Name="Ring" Grid.Row="1" Width="56" Height="56" Visibility="Collapsed" />
         <TextBlock
             x:Name="Problem"
@@ -149,19 +188,6 @@
         </StackPanel>
 
         <StackPanel x:Name="Composer" Grid.Row="2" Padding="16,8,16,16" Spacing="8">
-            <Grid x:Name="Context" Visibility="Collapsed">
-                <StackPanel Margin="0,0,40,0">
-                    <TextBlock x:Name="ContextTitle" FontSize="13" FontWeight="SemiBold" />
-                    <TextBlock x:Name="ContextText" FontSize="13" MaxLines="1" Style="{StaticResource SecondaryTextStyle}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-                <Button
-                    HorizontalAlignment="Right"
-                    AutomationProperties.Name="Cancel"
-                    Click="OnContextCloseClick"
-                    Style="{StaticResource IconButtonStyle}">
-                    <FontIcon FontSize="12" Glyph="&#xE711;" />
-                </Button>
-            </Grid>
             <ScrollViewer x:Name="FileScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" Visibility="Collapsed">
                 <StackPanel x:Name="Files" Orientation="Horizontal" Spacing="8" />
             </ScrollViewer>
@@ -239,12 +265,10 @@
                             </StackPanel>
                             <Button
                                 x:Name="SendButton"
-                                Margin="8,0,12,0"
+                                AutomationProperties.Name="Send"
                                 Click="OnSendClick"
-                                Content="Send"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource AccentButtonBackground}"
-                                Style="{StaticResource PlainButtonStyle}"
+                                Style="{StaticResource SendButtonStyle}"
+                                ToolTipService.ToolTip="Send"
                                 Visibility="Collapsed" />
                         </StackPanel>
                     </Grid>
@@ -262,12 +286,10 @@
                         <TextBlock x:Name="RecordingTime" Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="Recording" />
                         <Button
                             Grid.Column="3"
-                            Margin="0,0,12,0"
+                            AutomationProperties.Name="Send"
                             Click="OnVoiceSendClick"
-                            Content="Send"
-                            FontWeight="SemiBold"
-                            Foreground="{ThemeResource AccentButtonBackground}"
-                            Style="{StaticResource PlainButtonStyle}" />
+                            Style="{StaticResource SendButtonStyle}"
+                            ToolTipService.ToolTip="Send" />
                     </Grid>
                 </Grid>
             </Border>

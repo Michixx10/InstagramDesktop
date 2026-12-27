@@ -73,6 +73,8 @@ public sealed partial class ReelView : UserControl
         Bar.Like();
     }
 
+    private void OnVideoShown(bool isShown) => Follow.IsOverVideo = isShown;
+
     private void OnMenuOpening(object? sender, object e) => PostMenu.Fill((MenuFlyout)sender!, Post!, Media.Index);
 
     private void OnAuthorClick(object sender, RoutedEventArgs e) => Show.Window.Open($"/{Post!.Username}/");

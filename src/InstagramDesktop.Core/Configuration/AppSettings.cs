@@ -1,3 +1,4 @@
+using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
 
 namespace InstagramDesktop.Core.Configuration;
@@ -27,6 +28,24 @@ public sealed record AppSettings(
 
     /// <summary>How loud videos are while their sound is on, from 0 to 1.</summary>
     public double Volume { get; init; } = 1;
+
+    public const string UsualReactions = "❤😂😮😢😡👍";
+
+    /// <summary>The emojis that stand ready to react to a message.</summary>
+    public string Reactions { get; init; } = UsualReactions;
+
+    /// <summary>Puts another emoji in a place. If it stands there already, both change places.</summary>
+    public AppSettings WithReaction(int place, string emoji)
+    {
+        var emojis = FeedText.Symbols(Reactions);
+        if (Array.IndexOf(emojis, emoji) is >= 0 and var old)
+        {
+            emojis[old] = emojis[place];
+        }
+
+        emojis[place] = emoji;
+        return this with { Reactions = string.Concat(emojis) };
+    }
 
     /// <summary>Whether Windows says when this happens.</summary>
     public bool Shows(ActivityKind kind) => kind switch

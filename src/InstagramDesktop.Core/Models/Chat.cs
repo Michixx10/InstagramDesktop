@@ -50,6 +50,9 @@ public enum AttachmentKind
 
     /// <summary>A post, reel, story or link that was sent.</summary>
     Share,
+
+    /// <summary>What the message answers, such as a note. Its title is empty if Instagram does not say what it is.</summary>
+    Quote,
 }
 
 /// <param name="Address">The full version: what plays or opens. Null if there is only a preview.</param>

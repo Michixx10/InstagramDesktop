@@ -72,6 +72,19 @@ The setup and the removal can't close a hidden window. They end the app with the
 - Giving the player parts of a block did not work: some videos never started
 - The still picture stays until the video has its first picture, then a copy of it fades away above the video. Fading the video in would show black, because Windows mixes a see-through video with black instead of with what is behind it
 
+## Glass
+
+There are two kinds, because Windows draws videos in a layer of its own, after the app.
+
+- `IgGlassBrush` is an acrylic brush. It blurs what the app draws, such as messages and photos. A video is black to it
+- `VideoBlur` lets Windows' own compositor do the blur, behind a `SystemBackdropElement`. It sees only videos. `FollowButton` changes from one to the other when `MediaView.VideoShown` says so
+
+Three things crash the whole app here, without an exception:
+
+- `IGraphicsEffectD2D1Interop.GetSource` has to hand out the same object every time it is asked
+- The target of a `SystemBackdropElement` has to be closed when it is disconnected. Otherwise, .NET lets it go on another thread
+- An `OpacityTransition` on an inner part of a button's template, when a visual state changes that part. `GlassButtonStyle` uses storyboards
+
 ## Sound
 
 `SoundControl` is the sound button of every video, with the slider that comes out of it. The level and whether the sound is on are static, so all videos agree. Whoever shows a video hands its `MediaPlayer` to `Player`. The player gets the square of the level, because the ear hears half of an even scale as almost full. The level is saved once the slider has rested for half a second. The app always starts silent.
