@@ -6,6 +6,59 @@
     xmlns:controls="using:InstagramDesktop.App.Controls"
     xmlns:local="using:InstagramDesktop.App.Views"
     xmlns:m="using:InstagramDesktop.Core.Models">
+    <UserControl.Resources>
+        <!-- The thumb is the part that plays, so its Tag says how wide it is next to the whole song. -->
+        <Style x:Key="PartSliderStyle" TargetType="Slider">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="ManipulationMode" Value="None" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid x:Name="SliderContainer" Background="Transparent">
+                            <Grid x:Name="HorizontalTemplate">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Rectangle
+                                    x:Name="HorizontalTrackRect"
+                                    Grid.ColumnSpan="3"
+                                    Fill="{ThemeResource IgHoverBrush}"
+                                    RadiusX="8"
+                                    RadiusY="8" />
+                                <Rectangle x:Name="HorizontalDecreaseRect" />
+                                <Thumb
+                                    x:Name="HorizontalThumb"
+                                    Grid.Column="1"
+                                    Width="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                    AutomationProperties.AccessibilityView="Raw">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Grid>
+                                                <Rectangle
+                                                    Fill="{ThemeResource SystemAccentColor}"
+                                                    Opacity="0.35"
+                                                    RadiusX="8"
+                                                    RadiusY="8" />
+                                                <Rectangle
+                                                    RadiusX="8"
+                                                    RadiusY="8"
+                                                    Stroke="{ThemeResource IgTextBrush}"
+                                                    StrokeThickness="2" />
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Grid>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <Grid RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -89,6 +142,10 @@
             ColumnSpacing="12"
             CornerRadius="14"
             Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -107,6 +164,25 @@
                 VerticalAlignment="Center"
                 Click="OnPickClick"
                 Style="{StaticResource PrimaryButtonStyle}" />
+            <StackPanel
+                x:Name="Part"
+                Grid.Row="1"
+                Grid.ColumnSpan="2"
+                Margin="8,4,0,4"
+                Spacing="4"
+                Visibility="Collapsed">
+                <Slider
+                    x:Name="PartStart"
+                    Width="296"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.Name="Where the part starts, in seconds"
+                    LargeChange="10"
+                    SmallChange="1"
+                    StepFrequency="0.1"
+                    Style="{StaticResource PartSliderStyle}"
+                    ValueChanged="OnPartChanged" />
+                <TextBlock x:Name="PartText" FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
+            </StackPanel>
         </Grid>
     </Grid>
 </UserControl>

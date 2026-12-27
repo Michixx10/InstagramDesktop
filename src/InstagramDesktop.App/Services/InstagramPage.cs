@@ -96,8 +96,11 @@ internal static class InstagramPage
             : value;
         """;
 
+    // The page is hidden, and there Chromium lets a normal timer run once a second, later once a minute. This one stays on time.
     private const string UntilReady = """
-        for (let i = 0; i < 150 && !(find('PolarisRelayEnvironment') && find('PolarisInstapi')); i++) await new Promise(next => setTimeout(next, 100));
+        const clock = new Int32Array(new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true }).buffer);
+        const pause = time => Atomics.waitAsync(clock, 0, 0, time).value;
+        for (let i = 0; i < 300 && !(find('PolarisRelayEnvironment') && find('PolarisInstapi')); i++) await pause(100);
         """;
 
     /// <summary>Runs one of the website's named queries or changes, and returns <c>{ state, text }</c>. The text has one JSON document per line.</summary>
@@ -256,7 +259,6 @@ internal static class InstagramPage
             {{UntilReady}}
             const has = () => !!(find({{Quote(name)}}) ?? find({{Quote(name + ".graphql")}}) ?? find({{Quote(name + "$Parameters")}}));
             if (has()) return 'true';
-            const pause = time => new Promise(next => setTimeout(next, time));
             const load = step => {
                 const entry = step.endsWith('.entrypoint') ? find(step) : find('JSResourceForInteraction')?.(step);
                 return ((entry?.default ?? entry)?.root ?? entry)?.load();
@@ -274,7 +276,7 @@ internal static class InstagramPage
             }
 
             const isPassing = location.href !== start;
-            for (let i = 0; i < (isPassing ? 100 : 20) && !has(); i++) await pause(100);
+            for (let i = 0; i < (isPassing ? 200 : 50) && !has(); i++) await pause(100);
             if (isPassing) history.back();
             return String(has());
         })()

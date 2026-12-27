@@ -35,7 +35,7 @@ The web page stays loaded behind the native ones, hidden and muted. Everything n
 | `PostActions`, `Chats`, `Publisher`, `OwnContent` | What changes something on Instagram. They show the change at once and take it back if Instagram refuses it |
 | Parsers in Core | Turn the answers into models. They skip anything incomplete, and accept media only over https from Instagram's own servers |
 
-The website brings some of its code only when it is needed. `LoadPart` makes it load a part by name.
+The website brings some of its code only when it is needed. `LoadPart` makes it load a part by name. Scripts for that page wait with the `pause` from `UntilReady`, because Chromium slows `setTimeout` in a hidden page to once a second, and after five minutes to once a minute.
 
 `MainWindow` keeps the list of pages for Back. `Open(path)` shows a path natively if it can, and otherwise puts the website on top of the current page. Posts and stories open on top of the page, and comments and lists of people open beside it if there is room.
 

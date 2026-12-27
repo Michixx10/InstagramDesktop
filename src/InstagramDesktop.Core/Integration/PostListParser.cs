@@ -36,6 +36,7 @@ public static class PostListParser
     {
         var next = IsTrue(element, "page_info", "has_next_page") ? Text(element, "page_info", "end_cursor")
             : IsTrue(element, "more_available") || IsTrue(element, "has_more") ? Text(element, "next_max_id") is { Length: > 0 } id ? id : Text(element, "max_id")
+            : IsTrue(element, "repost_more_available") ? Text(element, "repost_next_max_id")
             : "";
         return next.Length > 0 ? next : null;
     }

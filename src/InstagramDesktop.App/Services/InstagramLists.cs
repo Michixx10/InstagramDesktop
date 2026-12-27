@@ -11,6 +11,10 @@ public sealed class InstagramLists(InstagramApi api, FeatureLog features)
 {
     // Any large account. Its page only serves to make the website load the code for profile tabs.
     private const string AnyProfile = "/instagram/";
+
+    // The website loads what continues these two tabs when they are opened, not with the profile.
+    private static string TabOf(string name) => $"{AnyProfile} PolarisProfile{name}TabRoot.react";
+
     internal const string CollectionPicker = "PolarisSavedCollectionPicker.react";
     private const string KeywordPage = "/explore/search/keyword/?q=instagram";
 
@@ -110,11 +114,11 @@ public sealed class InstagramLists(InstagramApi api, FeatureLog features)
 
     public PagedList<FeedPost> TaggedWith(string userId) => Posts("profiles", next => next is null
         ? api.QueryAsync("PolarisProfileTaggedTabContentQuery", new { count = 12, user_id = userId }, partOf: AnyProfile)
-        : api.QueryAsync("PolarisProfileTaggedTabContentQuery_connection", new { count = 12, first = 12, after = next, user_id = userId, before = (string?)null, last = (int?)null }, partOf: AnyProfile));
+        : api.QueryAsync("PolarisProfileTaggedTabContentQuery_connection", new { count = 12, first = 12, after = next, user_id = userId, before = (string?)null, last = (int?)null }, partOf: TabOf("Tagged")));
 
     public PagedList<FeedPost> RepostsOf(string userId) => Posts("profiles", next => next is null
         ? api.QueryAsync("PolarisProfileRepostsTabContentQuery", new { user_id = userId }, partOf: AnyProfile)
-        : api.QueryAsync("PolarisProfileRepostsTabContentRefetchQuery", new { id = userId, max_id = next }, partOf: AnyProfile));
+        : api.QueryAsync("PolarisProfileRepostsTabContentRefetchQuery", new { id = userId, max_id = next }, partOf: TabOf("Reposts")));
 
     public PagedList<Person> FollowersOf(string userId, string search = "") => Friends(userId, "followers", search);
 

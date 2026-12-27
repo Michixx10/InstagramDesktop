@@ -21,7 +21,7 @@ public static class OwnParser
                 var (id, name) = (Text(node, "collection_id"), Text(node, "collection_name"));
                 if (id.Length > 0 && id.All(char.IsAsciiDigit) && name.Length > 0)
                 {
-                    found.Add(new PostCollection(id, name, ToMedia(Get(node, "cover_media"))?.Image));
+                    found.Add(new PostCollection(id, name, Picture(Get(node, "cover_media"))));
                 }
             }
 

@@ -318,6 +318,14 @@ public sealed class Chats(InstagramApi api)
         return await Task.Run(() => ChatParser.ParseSongs(text));
     }
 
+    /// <summary>All of a song, to choose a part of it. Null if Instagram only has the sample.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task<Uri?> FindWholeSongAsync(Song song)
+    {
+        var text = await api.GetNewAsync("/api/v1/clips/music/", new { audio_cluster_id = song.GroupId, max_id = (string?)null, original_sound_audio_asset_id = song.GroupId });
+        return await Task.Run(() => ChatParser.ParseWholeSong(text));
+    }
+
     /// <summary>Keeps a song in the user's saved music, or takes it out.</summary>
     /// <exception cref="InstagramException" />
     public Task SaveSongAsync(Song song, bool isOn) => api.SendAsync(
@@ -344,7 +352,7 @@ public sealed class Chats(InstagramApi api)
                             audio_asset_id = song.Id,
                             audio_cluster_id = song.GroupId,
                             browse_session_id = _browsing,
-                            duration = 30000,
+                            duration = Song.PartSeconds * 1000,
                             start_time = song.Start,
                         },
                     },

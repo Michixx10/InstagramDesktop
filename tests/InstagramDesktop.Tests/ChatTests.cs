@@ -126,6 +126,27 @@ public sealed class ChatTests
         Assert.Equal([("a", "friend", "Hello")], notes.Select(note => (note.Id, note.Username, note.Text)));
     }
 
+    [Fact]
+    public void ReadsWhichPartOfASongANotePlays()
+    {
+        var note = Assert.Single(ChatParser.ParseNotes("""
+            {"inbox_tray_item_id":"a","note_dict":{"text":"","note_style":1,"note_response_info":{"music_note_response_info":{"music_info":{
+            "music_asset_info":{"title":"Song","display_artist":"Singer","progressive_download_url":"https://a.fbcdn.net/whole"},
+            "music_consumption_info":{"audio_asset_start_time_in_ms":56500}}}}},"pog_info":{"pog_users":[{"id":"2","username":"friend"}]}}
+            """.ReplaceLineEndings("")));
+
+        Assert.Equal(("Song \u2022 Singer", "https://a.fbcdn.net/whole", 56.5), (note.Song, note.Sound?.AbsoluteUri, note.SoundStart));
+    }
+
+    [Theory]
+    [InlineData("""{"metadata":{"music_info":{"music_asset_info":{"progressive_download_url":"https://a.fbcdn.net/whole"}}}}""", "https://a.fbcdn.net/whole")]
+    [InlineData("""{"metadata":{"music_info":null}}""", null)]
+    public void FindsAllOfASong(string text, string? address) => Assert.Equal(address, ChatParser.ParseWholeSong(text)?.AbsoluteUri);
+
+    [Fact]
+    public void SaysWhichPartOfASongIsChosen() =>
+        Assert.Equal("0:56 \u2013 1:26", new Song("1", "1", "Song", "Singer", null, null, 56500, "").Part);
+
     [Theory]
     [InlineData("slide_messages_after", "end")]
     [InlineData("slide_messages_before", "start")]

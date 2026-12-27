@@ -41,9 +41,13 @@ public sealed class InstagramApi(WebSession session)
         int.TryParse(await AskAsync("the notification count", InstagramPage.CountNotifications, null, attempts: 1), out var count) ? count : 0;
 
     /// <summary>For the newer addresses, which the website asks in another way.</summary>
+    /// <param name="question">For addresses that take their question separately. This only reads too.</param>
     /// <exception cref="InstagramException" />
-    public Task<string> GetNewAsync(string address) =>
-        AskAsync(address, InstagramPage.Run("cometAsyncFetch", "call", JsonSerializer.Serialize(new object?[] { null, address, new { data = new { }, method = "GET" } })), null, MostAttempts);
+    public Task<string> GetNewAsync(string address, object? question = null) => AskAsync(
+        address,
+        InstagramPage.Run("cometAsyncFetch", "call", JsonSerializer.Serialize(new object?[] { null, address, new { data = question ?? new { }, method = question is null ? "GET" : "POST" } })),
+        null,
+        MostAttempts);
 
     /// <summary>Reads something whose question is too long for an address. It changes nothing.</summary>
     /// <exception cref="InstagramException" />

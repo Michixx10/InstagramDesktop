@@ -100,7 +100,8 @@ public static class ChatParser
 
             var note = Get(element, "note_dict");
             var author = Items(Get(element, "pog_info"), "pog_users").Cast<JsonElement?>().FirstOrDefault();
-            var song = Get(note, "note_response_info", "music_note_response_info", "music_info", "music_asset_info");
+            var music = Get(note, "note_response_info", "music_note_response_info", "music_info");
+            var song = Get(music, "music_asset_info");
             var written = Text(note, "text");
             var username = Text(author, "username");
             if (note is not null && !NotesOfPosts.Contains(LongNumber(note, "note_style")) && Username().IsMatch(username) && (written.Length > 0 || song is not null))
@@ -113,7 +114,10 @@ public static class ChatParser
                     written,
                     string.Join(" • ", new[] { Text(song, "title"), Text(song, "display_artist") }.Where(part => part.Length > 0)),
                     Address(song, "progressive_download_url"),
-                    DateTimeOffset.FromUnixTimeSeconds(Number(note, "created_at") ?? 0)));
+                    DateTimeOffset.FromUnixTimeSeconds(Number(note, "created_at") ?? 0))
+                {
+                    SoundStart = (Number(Get(music, "music_consumption_info"), "audio_asset_start_time_in_ms") ?? 0) / 1000d,
+                });
             }
 
             return true;
@@ -164,6 +168,15 @@ public static class ChatParser
             return true;
         }));
         return new Batch<Song>(songs, next);
+    }
+
+    /// <summary>All of a song, from what Instagram says about it. Null if there is only a sample.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static Uri? ParseWholeSong(string text)
+    {
+        Uri? whole = null;
+        ForEachDocument(text, document => whole ??= Address(document, "metadata", "music_info", "music_asset_info", "progressive_download_url"));
+        return whole;
     }
 
     /// <exception cref="JsonException">The text is not JSON.</exception>

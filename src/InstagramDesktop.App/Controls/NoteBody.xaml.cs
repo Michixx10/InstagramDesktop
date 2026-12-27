@@ -48,7 +48,7 @@ public sealed partial class NoteBody : UserControl
             Show.Text(Words, note.Text);
             Show.Text(Song, note.Song.Length > 0 ? $"♫ {note.Song}" : "");
             NoteSound.Visibility = Show.WhenSet(note.Sound);
-            NoteSound.Set(note.Sound, 0);
+            NoteSound.Set(note.Sound, Core.Models.Song.PartSeconds, note.SoundStart);
         }
     }
 
@@ -62,6 +62,7 @@ public sealed partial class NoteBody : UserControl
         _song = song;
         Picked.Visibility = Show.WhenSet(song);
         PickedText.Text = $"♫ {song?.Title} • {song?.Artist}";
+        PickedPart.Text = song?.Part ?? "";
         Box.PlaceholderText = song is null ? OwnHint : "Say something about it, if you like";
         MusicButton.Visibility = Show.When(song is null);
         SendButton.IsEnabled = CanSend;

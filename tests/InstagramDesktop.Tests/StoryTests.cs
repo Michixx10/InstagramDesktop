@@ -63,11 +63,12 @@ public sealed class StoryTests
             {"data":{"viewer":{"media_collections":{"edges":[
             {"node":{"collection_id":"ALL_MEDIA_AUTO_COLLECTION","collection_name":"All posts"}},
             {"node":{"collection_id":"12","collection_name":"Trips","cover_media":{"id":"1",PICTURE}}},
-            {"node":{"collection_id":"13","collection_name":"Empty","cover_media":null}}],
+            {"node":{"collection_id":"13","collection_name":"Empty","cover_media":null}},
+            {"node":{"collection_id":"14","collection_name":"No size","cover_media":{"id":"2","image_versions2":{"candidates":[{"url":"https://a.fbcdn.net/cover"}]}}}}],
             "page_info":{"has_next_page":true,"end_cursor":"c"}}}}}
             """.Replace("PICTURE", Picture).ReplaceLineEndings(""));
 
-        Assert.Equal([("12", "Trips", true), ("13", "Empty", false)], found.Items.Select(collection => (collection.Id, collection.Name, collection.Cover is not null)));
+        Assert.Equal([("12", "Trips", true), ("13", "Empty", false), ("14", "No size", true)], found.Items.Select(collection => (collection.Id, collection.Name, collection.Cover is not null)));
         Assert.Equal("c", found.Next);
     }
 }

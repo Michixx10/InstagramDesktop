@@ -34,10 +34,13 @@ public sealed record InboxBatch(IReadOnlyList<ChatThread> Threads, string? Next,
 
 /// <summary>Music that the user can send or put on a note.</summary>
 /// <param name="Sound">Half a minute of it.</param>
-/// <param name="Start">Where the best part starts, in milliseconds.</param>
+/// <param name="Start">Where the part for a note starts, in milliseconds. At first, this is the part that Instagram suggests.</param>
 /// <param name="Search">What Instagram calls the search that found it.</param>
 public sealed record Song(string Id, string GroupId, string Title, string Artist, Uri? Cover, Uri? Sound, long Start, string Search)
 {
+    /// <summary>How much of a song a note plays.</summary>
+    public const int PartSeconds = 30;
+
     /// <summary>How many reels use it, in Instagram's words, or empty.</summary>
     public string Reels { get; init; } = "";
 
@@ -46,6 +49,9 @@ public sealed record Song(string Id, string GroupId, string Title, string Artist
     public bool IsTrending { get; init; }
 
     public bool IsSaved { get; init; }
+
+    /// <summary>The part for a note, such as 0:56 – 1:26.</summary>
+    public string Part => $"{TimeSpan.FromMilliseconds(Start):m\\:ss} \u2013 {TimeSpan.FromMilliseconds(Start + (PartSeconds * 1000)):m\\:ss}";
 
     public string Details => (IsTrending ? "\u2197 " : "")
         + string.Join(" \u2022 ", new[] { Artist, Reels, Seconds > 0 ? $"{TimeSpan.FromSeconds(Seconds):m\\:ss}" : "" }.Where(part => part.Length > 0));
@@ -114,8 +120,12 @@ public sealed record ChatMessage(
 
 /// <summary>A short note that someone shows for a day.</summary>
 /// <param name="Song">The title and artist of its music, or empty.</param>
-/// <param name="Sound">A preview of that music, or null.</param>
-public sealed record ChatNote(string Id, string AuthorId, string Username, Uri? Avatar, string Text, string Song, Uri? Sound, DateTimeOffset At);
+/// <param name="Sound">All of that music, or null.</param>
+public sealed record ChatNote(string Id, string AuthorId, string Username, Uri? Avatar, string Text, string Song, Uri? Sound, DateTimeOffset At)
+{
+    /// <summary>Where the part that the author chose starts, in seconds.</summary>
+    public double SoundStart { get; init; }
+}
 
 /// <param name="Next">Where the list goes on, or null at its end. For messages newer than a known one, that is towards today.</param>
 public sealed record ChatBatch(IReadOnlyList<ChatMessage> Messages, ChatThread? Thread, string? Next);

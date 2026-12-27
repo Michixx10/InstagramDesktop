@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.0
+
+### Added
+
+- **Choose the part of a song for a note.** Slide the window along the song and listen, then add it. It starts at the part that Instagram suggests
+
+### Fixed
+
+- Reposts on a profile go on to the last one. They stopped after 12, and so did Tagged
+- Collections show their pictures
+- A note with music plays the part that its author chose, not the beginning of the song
+- The first opening of something after a start is much quicker
+
 ## 1.7.0
 
 ### Added

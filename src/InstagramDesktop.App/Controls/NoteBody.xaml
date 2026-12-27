@@ -38,10 +38,17 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="PickedText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <Button
+                <TextBlock
+                    x:Name="PickedPart"
                     Grid.Column="1"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Style="{StaticResource SecondaryTextStyle}" />
+                <Button
+                    Grid.Column="2"
                     AutomationProperties.Name="Remove the music"
                     Click="OnRemoveSongClick"
                     Style="{StaticResource IconButtonStyle}">

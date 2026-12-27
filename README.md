@@ -62,7 +62,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - Search people and words in all chats, or inside one, and jump to a message from long ago
 - Groups: name, people, nicknames, mute and leave
 - Message requests, which stay unread until you accept
-- Notes: read them, answer them, and write your own with words, a song, or both
+- Notes: read them, answer them, and write your own with words, the part of a song you choose, or both
 - Voice and video calls open in their own window, with Instagram's page in it
 
 ### Sending posts and reels

@@ -156,6 +156,9 @@ internal static partial class InstagramJson
             : null;
     }
 
+    /// <summary>Only the picture, for places where Instagram leaves out its size.</summary>
+    public static Uri? Picture(JsonElement? media) => BestSize(Items(Get(media, "image_versions2"), "candidates"));
+
     /// <summary>True or false, or null if it is not there.</summary>
     public static bool? Flag(JsonElement? element, params ReadOnlySpan<string> path) => Get(element, path)?.ValueKind switch
     {

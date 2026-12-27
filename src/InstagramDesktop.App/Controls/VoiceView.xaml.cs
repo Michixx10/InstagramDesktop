@@ -18,6 +18,7 @@ public sealed partial class VoiceView : UserControl
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private Uri? _address;
     private double _seconds;
+    private double? _start;
     private MediaPlayer? _player;
 
     public VoiceView()
@@ -49,11 +50,14 @@ public sealed partial class VoiceView : UserControl
         }
     }
 
-    public void Set(Uri? address, double seconds)
+    /// <param name="seconds">How long it is, or 0 if that is not known yet.</param>
+    /// <param name="start">Where to start, in seconds, if only a part of the recording is to be played.</param>
+    public void Set(Uri? address, double seconds, double? start = null)
     {
         Stop();
         _address = address;
         _seconds = seconds;
+        _start = start;
         PlayButton.IsEnabled = address is not null;
         ShowPosition();
     }
@@ -107,7 +111,8 @@ public sealed partial class VoiceView : UserControl
         {
             s_playing?.Stop();
             s_playing = this;
-            var player = _player = new MediaPlayer { Source = MediaSource.CreateFromUri(_address) };
+            var source = MediaSource.CreateFromUri(_address);
+            var player = _player = new MediaPlayer { Source = _start is { } start ? new MediaPlaybackItem(source, TimeSpan.FromSeconds(start), TimeSpan.FromSeconds(_seconds)) : source };
             player.CommandManager.IsEnabled = false;
             player.MediaEnded += (_, _) => DispatcherQueue.TryEnqueue(() => StopIf(player));
             player.MediaFailed += (_, args) => DispatcherQueue.TryEnqueue(() =>

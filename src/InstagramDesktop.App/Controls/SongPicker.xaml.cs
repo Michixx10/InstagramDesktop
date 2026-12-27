@@ -5,10 +5,11 @@ using InstagramDesktop.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace InstagramDesktop.App.Controls;
 
-/// <summary>Finds a song for a message or a note. The first press plays it, and the button below takes it.</summary>
+/// <summary>Finds a song for a message or a note. The first press plays it, and the button below takes it. A note plays the part that the user chooses.</summary>
 public sealed partial class SongPicker : UserControl
 {
     private const string SavedList = "bookmarked";
@@ -16,10 +17,13 @@ public sealed partial class SongPicker : UserControl
     private readonly Chats _chats = App.Services.GetRequiredService<Chats>();
     private readonly PostActions _actions = App.Services.GetRequiredService<PostActions>();
     private readonly DispatcherTimer _typing = new() { Interval = TimeSpan.FromMilliseconds(300) };
+    private readonly DispatcherTimer _moving = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly Dictionary<string, PagedList<Song>> _lists = [];
     private readonly bool _isForNote;
     private PagedList<Song>? _shown;
     private Song? _picked;
+    private Uri? _whole;
+    private string _partState = "";
     private bool _hasSavedChanged;
 
     /// <param name="verb">What the button below says.</param>
@@ -33,7 +37,12 @@ public sealed partial class SongPicker : UserControl
             _typing.Stop();
             Update();
         };
-        Unloaded += (_, _) => _typing.Stop();
+        _moving.Tick += (_, _) => PlayPart();
+        Unloaded += (_, _) =>
+        {
+            _typing.Stop();
+            _moving.Stop();
+        };
         foreach (var (key, title) in Chats.SongLists)
         {
             Lists.Items.Add(new SelectorBarItem { Text = title, Tag = key, FontSize = 14 });
@@ -86,22 +95,93 @@ public sealed partial class SongPicker : UserControl
 
     private void OnListChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args) => Update();
 
-    private void OnSongClick(object sender, ItemClickEventArgs e)
+    private async void OnSongClick(object sender, ItemClickEventArgs e)
     {
         var song = (Song)e.ClickedItem;
-        if (_picked?.GroupId != song.GroupId)
+        if (_picked?.GroupId == song.GroupId)
         {
-            _picked = song;
-            PlayerTitle.Text = $"{song.Title} • {song.Artist}";
-            Sound.Set(song.Sound, 0);
-            if (Player.Visibility == Visibility.Collapsed)
-            {
-                Player.Visibility = Visibility.Visible;
-                Motion.Enter(Player, new System.Numerics.Vector3(0, 16, 0));
-            }
+            Sound.Toggle();
+            return;
         }
 
+        _picked = song;
+        _whole = null;
+        PlayerTitle.Text = $"{song.Title} • {song.Artist}";
+        Sound.Set(null, 0);
+
+        // Instagram's sample is only the beginning, which is what a message plays. A note can play any part.
+        var hasParts = _isForNote && song.Seconds > Song.PartSeconds;
+        Part.Visibility = Show.When(hasParts);
+        if (hasParts)
+        {
+            PartStart.Tag = Math.Max(24, PartStart.Width * Song.PartSeconds / song.Seconds);
+            PartStart.Maximum = song.Seconds - Song.PartSeconds;
+            PartStart.Value = song.Start / 1000d;
+            ShowPart("Loading the song…");
+        }
+
+        _moving.Stop();
+        if (Player.Visibility == Visibility.Collapsed)
+        {
+            Player.Visibility = Visibility.Visible;
+            Motion.Enter(Player, new System.Numerics.Vector3(0, 16, 0));
+        }
+
+        if (!hasParts)
+        {
+            Sound.Set(song.Sound, 0);
+            Sound.Toggle();
+            return;
+        }
+
+        var whole = await FindWholeAsync(song);
+        if (_picked.GroupId == song.GroupId && IsLoaded)
+        {
+            _whole = whole;
+            ShowPart(whole is null ? "This song cannot be played here" : "");
+            PlayPart();
+        }
+    }
+
+    private async Task<Uri?> FindWholeAsync(Song song)
+    {
+        try
+        {
+            return await _chats.FindWholeSongAsync(song);
+        }
+        catch (Exception ex) when (ex is InstagramException or JsonException)
+        {
+            // The note can still have the song, only without listening to it first.
+            return null;
+        }
+    }
+
+    /// <param name="state">What the user should know about the sound, or empty.</param>
+    private void ShowPart(string state)
+    {
+        _partState = state;
+        _picked = _picked! with { Start = (long)Math.Round(PartStart.Value * 1000) };
+        PartText.Text = string.Join(" • ", new[] { _picked.Part, state }.Where(text => text.Length > 0));
+    }
+
+    private void PlayPart()
+    {
+        _moving.Stop();
+        Sound.Set(_whole, Song.PartSeconds, PartStart.Value);
         Sound.Toggle();
+    }
+
+    private void OnPartChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_picked is null)
+        {
+            return;
+        }
+
+        // The sound follows once the part rests.
+        ShowPart(_partState);
+        _moving.Stop();
+        _moving.Start();
     }
 
     private async void OnSaveClick(object sender, RoutedEventArgs e)

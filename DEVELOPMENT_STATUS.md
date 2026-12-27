@@ -4,7 +4,7 @@ Last updated: 2026-12-27
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.7.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.8.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -134,6 +134,16 @@ Sending was pretended for these, because they reach people or can't be undone:
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
 
+## Checked for version 1.8.0
+
+- Reposts of the own profile to the end (197 instead of 12) and Tagged of a public account over several pages, also right after a start
+- Pictures of 15 of 16 collections. The last one has none
+- The part of a song: with the real mouse and by value, two songs pressed quickly after each other, a part near the end, dark and light. With sending pretended, the note has the chosen start
+- Instagram's 30 second sample is always the beginning of a song, in 8 of 8 songs, so choosing a part needs the whole recording
+- A part of the website that loads for the first time after a start: 3 seconds instead of 18
+
+Not checked: a note with a chosen part that is really shared.
+
 ## Checked for version 1.7.0
 
 - Asking the real GitHub while there was no release, and a pretended one with an older version, a newer one and no connection
@@ -230,7 +240,7 @@ Sending was pretended for these, because they reach people or can't be undone:
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - After the first message, the app looks for more every 20 seconds for 10 minutes, because Instagram only counts conversations.
 
-232 automated tests pass (220 xUnit, 12 pytest).
+238 automated tests pass (226 xUnit, 12 pytest).
 
 ## Integration limits
 

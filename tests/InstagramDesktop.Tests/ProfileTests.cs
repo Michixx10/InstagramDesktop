@@ -74,6 +74,12 @@ public sealed class ProfileTests
     }
 
     [Theory]
+    [InlineData("true", "more")]
+    [InlineData("false", null)]
+    public void ReadsWhetherThereAreMoreReposts(string hasMore, string? next) => Assert.Equal(next, PostListParser.Parse(
+        """{"data":{"fetch__XDTUserDict":{"user_reposts_timeline":{"repost_grid_items":[],"repost_more_available":MORE,"repost_next_max_id":"more"}}}}""".Replace("MORE", hasMore)).Next);
+
+    [Theory]
     [InlineData("""{"data":{"user":null}}""")]
     [InlineData("""{"data":{"user":{"username":"../evil","follower_count":1}}}""")]
     [InlineData("""{"errors":[{"message":"no"}],"data":null}""")]
