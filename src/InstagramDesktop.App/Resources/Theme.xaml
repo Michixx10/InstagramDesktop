@@ -124,6 +124,9 @@
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
+    <!-- WinUI leaves 2 below, which puts the number of a badge above its middle. -->
+    <Thickness x:Key="ValueInfoBadgeTextMargin">4,0,4,1</Thickness>
+
     <!-- WinUI derives its button, radio and focus colours from the accent. -->
     <Color x:Key="SystemAccentColor">#4A5DF9</Color>
     <Color x:Key="SystemAccentColorLight1">#6475FA</Color>

@@ -4,7 +4,7 @@ Last updated: 2026-12-28
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.10.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.10.1 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -142,6 +142,10 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.10.1
+
+- The number in the red circle beside Messages, measured for 1 to 120 at 150 % scaling in light and dark: as much space above as below. The icons in the taskbar were right already
 
 ## Checked for version 1.10.0
 

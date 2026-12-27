@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.1
+
+### Fixed
+
+- The number of unread chats is in the middle of its red circle
+
 ## 1.10.0
 
 ### Added
