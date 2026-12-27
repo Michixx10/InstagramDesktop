@@ -17,12 +17,16 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 
 ## A look inside
 
-| | |
-| :---: | :---: |
-| <img src="docs/images/reels.webp" alt="A reel with the volume slider open, and round pictures of friends who liked and reposted it"> | <img src="docs/images/send.webp" alt="The Send panel beside the feed, with three pinned people at the top"> |
-| **Reels**, with a volume slider and the friends who liked or reposted it | **Sending a post**, with the people you pinned at the top |
-| <img src="docs/images/chat.webp" alt="Messages with notes, a list of chats and an open conversation"> | <img src="docs/images/profile.webp" alt="A profile in the light theme, with highlights and a grid of posts"> |
-| **Messages**, with notes, replies and reactions | **Profiles**, here in the light theme |
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/reels.webp" alt="A reel with the volume slider open, and round pictures of friends who liked and reposted it"><br><b>Reels</b>, with a volume slider and the friends who liked or reposted it</td>
+    <td width="50%" align="center"><img src="docs/images/send.webp" alt="The Send panel beside the feed, with three pinned people at the top"><br><b>Sending a post</b>, with the people you pinned at the top</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/chat.webp" alt="Messages with notes, a list of chats and an open conversation"><br><b>Messages</b>, with notes, replies and reactions</td>
+    <td width="50%" align="center"><img src="docs/images/profile.webp" alt="A profile in the light theme, with highlights and a grid of posts"><br><b>Profiles</b>, here in the light theme</td>
+  </tr>
+</table>
 
 <sub>The people, names and pictures in these images are invented.</sub>
 
@@ -74,7 +78,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 
 ### Creating
 
-- Posts and reels with up to 20 photos and videos, and stories
+- Posts with up to 20 photos and videos, reels, and stories
 - Crop, zoom, shapes and looks for photos. Start, end, cover and sound for videos
 - Tags, places, collaborators, and descriptions for people who can't see the picture
 - Words, emojis, drawing and coloured backgrounds on stories
