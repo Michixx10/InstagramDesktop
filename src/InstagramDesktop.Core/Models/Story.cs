@@ -18,6 +18,9 @@ public sealed record Story(
 {
     /// <summary>Leads to the page of its song, or empty.</summary>
     public string SongId { get; init; } = "";
+
+    /// <summary>Whether it can be sent to others in a message. This does not know which stories are the user's own, where that is not offered.</summary>
+    public bool CanReshare { get; init; }
 }
 
 /// <summary>The stories of one person, or one highlight.</summary>

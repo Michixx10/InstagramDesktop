@@ -249,6 +249,7 @@ public sealed partial class StoryViewer : UserControl
         Answer.Visibility = Show.Unless(isOwn);
         Box.Visibility = Show.When(story.CanReply);
         ShowLike();
+        ShowShare();
         ShowStickers(story);
 
         _isReady = false;
@@ -518,6 +519,8 @@ public sealed partial class StoryViewer : UserControl
         AutomationProperties.SetName(LikeButton, isLiked ? "Unlike story" : "Like story");
     }
 
+    private void ShowShare() => ShareButton.Visibility = Show.When(Current is { CanReshare: true } && string.IsNullOrWhiteSpace(Box.Text));
+
     private void Leave(string path)
     {
         Close();
@@ -632,6 +635,7 @@ public sealed partial class StoryViewer : UserControl
         var hasText = !string.IsNullOrWhiteSpace(Box.Text);
         SendButton.Visibility = Show.When(hasText);
         LikeButton.Visibility = Show.Unless(hasText);
+        ShowShare();
     }
 
     private void OnBoxKeyDown(object sender, KeyRoutedEventArgs e)
@@ -650,6 +654,8 @@ public sealed partial class StoryViewer : UserControl
         _actions.ToggleLike(Current!);
         Motion.ScaleTo((UIElement)LikeButton.Content, 1, from: 0.7f);
     }
+
+    private void OnShareClick(object sender, RoutedEventArgs e) => Side.Open("Send", new ShareBody(_reel!, Current!));
 
     private void OnViewersClick(object sender, RoutedEventArgs e) => Side.Open("Seen by", new PeopleBody(_stories.ViewersOf(Current!)));
 

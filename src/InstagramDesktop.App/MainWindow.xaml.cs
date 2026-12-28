@@ -604,6 +604,9 @@ public sealed partial class MainWindow : Window
         Notice.IsHitTestVisible = undo is not null;
         _noticeTimer.Interval = TimeSpan.FromSeconds(undo is null ? 5 : 10);
         NoticeText.Text = message;
+
+        // In the middle of the page, or above the row of buttons below a story.
+        Notice.Margin = Viewer.IsOpen ? new Thickness(24, 24, 24, 80) : new Thickness(24 + Root.ActualWidth - ((FrameworkElement)Navigation.Content).ActualWidth, 24, 24, 24);
         Notice.Visibility = Visibility.Visible;
         Motion.Enter(Notice, from: new Vector3(0, 12, 0));
         _noticeTimer.Start();

@@ -75,12 +75,17 @@
             </Grid>
             <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Spacing="12">
                 <controls:PostBar x:Name="Bar" IsVertical="True" />
-                <Button Padding="4" HorizontalAlignment="Center" AutomationProperties.Name="More" Style="{StaticResource PlainButtonStyle}">
-                    <Button.Flyout>
-                        <MenuFlyout Opening="OnMenuOpening" Placement="LeftEdgeAlignedBottom" />
-                    </Button.Flyout>
-                    <FontIcon FontSize="20" Glyph="&#xE712;" />
-                </Button>
+                <Grid HorizontalAlignment="Center">
+                    <!-- Beside a button, Windows unrolls a menu from its far end. Above this corner (4 is the gap it leaves) it has the same place, but comes out of the dots. -->
+                    <Border x:Name="MenuCorner" Margin="-4,0,0,-4" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                        <FlyoutBase.AttachedFlyout>
+                            <MenuFlyout Opening="OnMenuOpening" Placement="TopEdgeAlignedRight" />
+                        </FlyoutBase.AttachedFlyout>
+                    </Border>
+                    <Button Padding="4" AutomationProperties.Name="More" Click="OnMoreClick" Style="{StaticResource PlainButtonStyle}">
+                        <FontIcon FontSize="20" Glyph="&#xE712;" />
+                    </Button>
+                </Grid>
             </StackPanel>
         </Grid>
     </Grid>

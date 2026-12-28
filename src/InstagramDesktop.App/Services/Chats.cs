@@ -57,7 +57,7 @@ public sealed class Chats(InstagramApi api)
     /// <exception cref="InstagramException" />
     public async Task<ChatBatch> ReadThreadAsync(string threadId)
     {
-        var text = await api.QueryAsync("IGDThreadDetailQuery", new { min_uq_seq_id = (string?)null, thread_fbid = threadId });
+        var text = await api.QueryAsync("IGDThreadDetailQuery", new { min_uq_seq_id = (string?)null, thread_fbid = threadId }, partOf: Inbox);
         return await Task.Run(() => ChatParser.ParseThread(text));
     }
 
@@ -343,7 +343,7 @@ public sealed class Chats(InstagramApi api)
     /// <exception cref="InstagramException" />
     public async Task<IReadOnlyList<ChatNote>> ReadNotesAsync()
     {
-        var text = await api.QueryAsync("IGDInboxTrayQuery", new { });
+        var text = await api.QueryAsync("IGDInboxTrayQuery", new { }, partOf: Inbox);
         return await Task.Run(() => ChatParser.ParseNotes(text));
     }
 
@@ -461,6 +461,31 @@ public sealed class Chats(InstagramApi api)
                 otid = InstagramApi.NewMessage,
             })
             : api.SendAsync("IGDirectMediaShareMutation", new { data = new { media_id = post.Id }, send_data = To(recipient) }));
+        if (!string.IsNullOrWhiteSpace(message))
+        {
+            await SendTextAsync(recipient, message);
+        }
+    }
+
+    /// <summary>Sends someone's story to others, and then a message if there is one.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task SendStoryAsync(StoryReel reel, Story story, Recipient recipient, string message)
+    {
+        await api.SendAsync("IGDirectStoryShareMutation", new
+        {
+            data = new
+            {
+                is_shh_mode = false,
+                mutation_token = InstagramApi.NewMessage,
+                nullable_text = (string?)null,
+                reel_id = reel.Id,
+                sampled = false,
+                share_client_context = InstagramApi.NewMessage,
+                story_media_id = story.Id,
+                story_share_type = (string?)null,
+            },
+            send_data = To(recipient),
+        });
         if (!string.IsNullOrWhiteSpace(message))
         {
             await SendTextAsync(recipient, message);

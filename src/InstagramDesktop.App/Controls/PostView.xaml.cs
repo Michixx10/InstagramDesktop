@@ -50,6 +50,7 @@ public sealed partial class PostView : UserControl
         if (Post is not { } post)
         {
             Media.Show([]);
+            Bar.Post = null;
             return;
         }
 

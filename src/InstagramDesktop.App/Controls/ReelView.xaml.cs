@@ -3,6 +3,7 @@ using InstagramDesktop.Core.Models;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 
 namespace InstagramDesktop.App.Controls;
@@ -78,6 +79,8 @@ public sealed partial class ReelView : UserControl
     }
 
     private void OnVideoShown(bool isShown) => Follow.IsOverVideo = isShown;
+
+    private void OnMoreClick(object sender, RoutedEventArgs e) => FlyoutBase.ShowAttachedFlyout(MenuCorner);
 
     private void OnMenuOpening(object? sender, object e) => PostMenu.Fill((MenuFlyout)sender!, Post!, Media.Index);
 

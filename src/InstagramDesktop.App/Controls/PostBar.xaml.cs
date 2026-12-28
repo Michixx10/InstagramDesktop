@@ -3,9 +3,14 @@ using InstagramDesktop.App.Views;
 using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
+using Windows.UI.Core;
+using VirtualKey = Windows.System.VirtualKey;
 
 namespace InstagramDesktop.App.Controls;
 
@@ -14,12 +19,33 @@ public sealed partial class PostBar : UserControl
 {
     private readonly PostActions _actions = App.Services.GetRequiredService<PostActions>();
     private readonly InstagramLists _lists = App.Services.GetRequiredService<InstagramLists>();
+    private readonly DispatcherTimer _opening = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly DispatcherTimer _closing = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private bool _isVertical;
+
+    // The user's collections, while the mouse rests on the save button or on them.
+    private Flyout? _card;
 
     public PostBar()
     {
         InitializeComponent();
-        Show.WhileLoaded(this, () => { _actions.Changed += OnChanged; Update(); }, () => _actions.Changed -= OnChanged);
+        _opening.Tick += (_, _) => OpenCollections();
+        _closing.Tick += (_, _) => CloseIfUnused();
+
+        // A reel that slides away keeps its post.
+        IsEnabledChanged += (_, _) => CloseCollections();
+        Show.WhileLoaded(
+            this,
+            () =>
+            {
+                _actions.Changed += OnChanged;
+                Update();
+            },
+            () =>
+            {
+                _actions.Changed -= OnChanged;
+                CloseCollections();
+            });
     }
 
     /// <summary>The user liked, saved or reposted this post, here or somewhere else.</summary>
@@ -30,6 +56,11 @@ public sealed partial class PostBar : UserControl
         get;
         set
         {
+            if (field?.Id != value?.Id)
+            {
+                CloseCollections();
+            }
+
             field = value;
             Update();
         }
@@ -135,7 +166,116 @@ public sealed partial class PostBar : UserControl
 
     private void OnSaveClick(object sender, RoutedEventArgs e)
     {
+        CloseCollections();
         _actions.ToggleSave(Post!);
         Motion.ScaleTo((UIElement)SaveButton.Content, 1, from: 0.7f);
+    }
+
+    private void OnSavePointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        _closing.Stop();
+        if (_card is null && e.Pointer.PointerDeviceType == PointerDeviceType.Mouse)
+        {
+            _opening.Start();
+        }
+    }
+
+    private void OnSavePointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        _opening.Stop();
+        CloseSoon(e);
+    }
+
+    private void CloseSoon(PointerRoutedEventArgs e)
+    {
+        // A finger that scrolls the list leaves the card each time it is lifted.
+        if (_card is not null && e.Pointer.PointerDeviceType == PointerDeviceType.Mouse)
+        {
+            _closing.Start();
+        }
+    }
+
+    private void OpenCollections()
+    {
+        _opening.Stop();
+        if (Post is null || SaveButton.IsPressed)
+        {
+            return;
+        }
+
+        var card = new Flyout
+        {
+            FlyoutPresenterStyle = new Style(typeof(FlyoutPresenter))
+            {
+                BasedOn = (Style)Application.Current.Resources["GlassFlyoutStyle"],
+                Setters = { new Setter(PaddingProperty, new Thickness(0)), new Setter(CornerRadiusProperty, new CornerRadius(12)) },
+            },
+        };
+        var body = new CollectionsBody(Post, card);
+        body.PointerEntered += (_, _) => _closing.Stop();
+        body.PointerExited += (_, e) => CloseSoon(e);
+        card.Content = body;
+        var root = XamlRoot.Content;
+        root.PreviewKeyDown += OnKeyWhileOpen;
+        card.Closed += (_, _) =>
+        {
+            root.PreviewKeyDown -= OnKeyWhileOpen;
+            Rename(SaveButton, AutomationProperties.GetName(SaveButton));
+            if (_card == card)
+            {
+                _card = null;
+            }
+        };
+        _card = card;
+
+        // Otherwise it would appear on top of the card a moment later.
+        ToolTipService.SetToolTip(SaveButton, null);
+
+        // This way the focus stays where the user types, and the page behind still scrolls and takes clicks.
+        card.ShowAt(SaveButton, new FlyoutShowOptions
+        {
+            Placement = _isVertical ? FlyoutPlacementMode.LeftEdgeAlignedBottom : FlyoutPlacementMode.TopEdgeAlignedRight,
+            ShowMode = FlyoutShowMode.Transient,
+        });
+    }
+
+    private void CloseCollections()
+    {
+        _opening.Stop();
+        _closing.Stop();
+        _card?.Hide();
+        _card = null;
+    }
+
+    private void CloseIfUnused()
+    {
+        // The mouse can leave the card while it drags the scroll bar.
+        if (InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.LeftButton).HasFlag(CoreVirtualKeyStates.Down))
+        {
+            return;
+        }
+
+        _closing.Stop();
+        if (!IsKeyboardInCard())
+        {
+            CloseCollections();
+        }
+    }
+
+    private bool IsKeyboardInCard() =>
+        FocusManager.GetFocusedElement(XamlRoot) is Control { FocusState: FocusState.Keyboard } focused && Show.Parent<CollectionsBody>(focused) is { } body && body == _card?.Content;
+
+    /// <summary>The card does not take the focus, so its keys are read on the page.</summary>
+    private void OnKeyWhileOpen(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Escape)
+        {
+            CloseCollections();
+            e.Handled = true;
+        }
+        else if (e.Key == VirtualKey.Tab && !IsKeyboardInCard() && _card is { } card && FocusManager.FindFirstFocusableElement(card.Content) is Control first)
+        {
+            e.Handled = first.Focus(FocusState.Keyboard);
+        }
     }
 }

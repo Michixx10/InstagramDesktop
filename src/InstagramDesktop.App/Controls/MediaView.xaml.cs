@@ -499,7 +499,7 @@ public sealed partial class MediaView : UserControl
 
     private void OnSpeedClick(object sender, RoutedEventArgs e)
     {
-        var menu = new MenuFlyout { Placement = FlyoutPlacementMode.LeftEdgeAlignedBottom };
+        var menu = new MenuFlyout { Placement = FlyoutPlacementMode.TopEdgeAlignedRight };
         foreach (var speed in Speeds)
         {
             var item = new RadioMenuFlyoutItem { GroupName = "Speed", IsChecked = speed == s_speed, Text = speed == 1 ? "Normal" : SpeedName(speed) };
@@ -511,7 +511,7 @@ public sealed partial class MediaView : UserControl
             menu.Items.Add(item);
         }
 
-        menu.ShowAt(SpeedButton);
+        menu.ShowAt(SpeedCorner);
     }
 
     private void OnSpeedFocusChanged(object sender, RoutedEventArgs e) => ShowSpeedButton();

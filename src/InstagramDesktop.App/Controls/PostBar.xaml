@@ -56,6 +56,8 @@
             Padding="4"
             HorizontalAlignment="Right"
             Click="OnSaveClick"
+            PointerEntered="OnSavePointerEntered"
+            PointerExited="OnSavePointerExited"
             Style="{StaticResource PlainButtonStyle}">
             <Grid Width="24" Height="24">
                 <Path

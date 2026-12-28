@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.10.1](https://img.shields.io/badge/version-1.10.1-4a5df9)
+![Version 1.11.0](https://img.shields.io/badge/version-1.11.0-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
@@ -38,6 +38,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - **Songs on photos**, with the part that the author chose
 - **Open the song** of a post or reel: its cover, a sample, who else used it, and a button to save it
 - Like, comment, repost, save, send, follow, or mark as not interested, which you can undo
+- Rest the mouse on the save button of a post or reel to **choose a collection** for it
 - The background softly takes on the colours of the post you are looking at
 - Friends who liked or reposted a post show up as **small round pictures**, with what they wrote. Press one to see who it is
 - Repost with your own comment, change it later, and see who reacted to it
@@ -81,6 +82,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 
 - Stories, highlights, and your own story archive
 - Like and answer them, open their links, and see who saw yours
+- **Send a story** to people and groups, if its author allows it
 - Make, rename and change highlights
 - Friends who are live have a badge. The live video opens on Instagram's page
 

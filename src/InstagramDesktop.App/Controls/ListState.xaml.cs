@@ -52,6 +52,9 @@ public sealed partial class ListState : UserControl
 
     public string Text { get; set; } = "";
 
+    /// <summary>Stands in a small card, where it takes little room.</summary>
+    public bool IsSmall { get; set; }
+
     /// <summary>What the button below an error says.</summary>
     public string RetryText
     {
@@ -76,7 +79,7 @@ public sealed partial class ListState : UserControl
 
         var isFirst = source.Count == 0;
         var isEmpty = isFirst && !source.HasMore && !source.IsLoading;
-        Root.MinHeight = isFirst ? 320 : 96;
+        Root.MinHeight = (isFirst, IsSmall) switch { (true, true) => 200, (true, false) => 320, (false, true) => 0, _ => 96 };
         Ring.Width = Ring.Height = isFirst ? 56 : 32;
         Ring.Visibility = Show.When(source.IsLoading);
         Ring.IsBusy = source.IsLoading;

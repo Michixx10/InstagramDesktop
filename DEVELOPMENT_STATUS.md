@@ -4,7 +4,7 @@ Last updated: 2026-12-28
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.10.1 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.11.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -17,12 +17,13 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | Who the user follows that liked or reposted a post, with their comment | Native, in Reels, on Home and on opened posts |
 | The user's own repost with a comment of up to 80 letters, written and changed on the post itself, and who reacted to it | Native, wherever a post or reel is shown |
 | Liking a friend's repost, or answering it with a message, in the card of their bubble | Native |
-| Messages, Notes, sharing to chats | Native |
+| Messages, Notes, sending posts, reels and stories to chats | Native |
 | New messages at once, "typing…" and who is active now | Native, through the website's own connection. The website tells and shows typing only in chats with one person |
 | Pinning chats, marking them as unread, their themes, and their photos and videos | Native. Instagram has no list of a chat's photos, so the app reads its messages, 20 at a time |
 | Drafts of posts and stories | Native, only on this PC. Instagram's website has no drafts |
 | Adding a post to the own story | Native, as an ordinary story with the picture and the author's name. The website has nothing of its own for it |
 | The page of a song, saving songs, and the list of saved ones | Native |
+| Choosing a collection on the save button of a post or reel | Native |
 | Archiving an own post | Instagram's web page "Your activity". No way to do it from the post was found |
 | Reacting to messages with six emojis of the user's choice, or any other | Native |
 | Sending stickers, GIFs and music in chats, and saving songs | Native |
@@ -69,6 +70,7 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 Sending was pretended for these, because they reach people or can't be undone:
 
 - Sharing a post, reel or story. The uploads were real, but nothing was shared
+- Sending a story to people and groups
 - Reposts, the comment on an own repost, and liking or answering a friend's repost
 - An answer typed into a Windows notification
 - Comments, messages, notes and calls (ringing, sound, camera)
@@ -142,6 +144,17 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.11.0
+
+- Liking a story always failed, because the website loads that part of its code only on the page of a story. Pretending to send had hidden this. Now a like on an own old story and taking it away again went through for real, right after a start
+- All other changes and lists were compared with what the website has right after a start. No other one had this fault. The Reels, Tagged and Reposts tabs of a profile used a source that took 10 to 15 seconds, now they take 1 to 3
+- Sending a story, with an invented story and sending pretended: the panel, the message, the notice in front of the story, and no paper plane where the author does not allow it. The website has the part for it right after a start
+- The collections on the save button, with invented ones and saving pretended: they open after half a second, close with the mouse gone, after a press and when the reel changes, and the post shows as saved. In light and dark
+- The menu of a reel ends exactly at its dots. That it grows from the bottom was seen frame by frame in a small program of its own
+- The arrow keys in Reels, before and after the change: closing the comments, moving on with the comments in use, the round button at the last reel, and Reels pressed again all sent the focus to the sidebar. Now it stays with the reels
+
+Not checked: sending a story to a real person, and the collections with a real mouse.
 
 ## Checked for version 1.10.1
 
@@ -278,7 +291,7 @@ Not checked: a note with a chosen part that is really shared.
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - Without the live connection, the app looks for more every 20 seconds for 10 minutes after the first message, because Instagram only counts conversations.
 
-294 automated tests pass (282 xUnit, 12 pytest).
+298 automated tests pass (286 xUnit, 12 pytest).
 
 ## Integration limits
 

@@ -46,6 +46,7 @@ public sealed partial class ReelsPage : Page, INativePage
             if (value)
             {
                 ShowFriends();
+                TakeFocus();
             }
         }
     }
@@ -54,9 +55,24 @@ public sealed partial class ReelsPage : Page, INativePage
     {
         _index = -1;
         _ = _reels.RefreshAsync();
+        TakeFocus();
     }
 
     public bool CloseTop() => false;
+
+    /// <summary>The keys only arrive here while the focus is in this page. An open side panel, menu or dialog keeps it.</summary>
+    private void TakeFocus() => DispatcherQueue.TryEnqueue(() =>
+    {
+        // Only now, because a panel that closes and a sidebar item that was pressed move the focus after they tell the page.
+        if (IsLoaded && IsOnScreen && FocusManager.GetFocusedElement(XamlRoot) is var focused
+            && (focused is null || (focused is UIElement element
+                && Show.Parent<ReelsPage>(element) is null
+                && Show.Parent<NavigationView>(element) is not null
+                && Show.Parent<SidePanel>(element) is not { IsOpen: true })))
+        {
+            Focus(FocusState.Programmatic);
+        }
+    });
 
     private void OnReelsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
@@ -83,12 +99,19 @@ public sealed partial class ReelsPage : Page, INativePage
     private void Move(int step)
     {
         var index = _index + step;
-        if (index < 0 || index >= _reels.Count || Stopwatch.GetElapsedTime(_movedAt) < Pause)
+        if (index < 0 || Stopwatch.GetElapsedTime(_movedAt) < Pause)
         {
             return;
         }
 
         _movedAt = Stopwatch.GetTimestamp();
+        if (index >= _reels.Count)
+        {
+            // The last try may have failed or brought nothing new, and nothing else asks again.
+            _ = _reels.LoadMoreAsync();
+            return;
+        }
+
         _index = index;
         (_current, _next) = (_next, _current);
         _current.Post = _reels.Items[index];
@@ -96,6 +119,12 @@ public sealed partial class ReelsPage : Page, INativePage
         Canvas.SetZIndex(_current, 1);
         Canvas.SetZIndex(_next, 0);
         _next.MediaView.IsActive = false;
+        if (FocusManager.GetFocusedElement(XamlRoot) is UIElement focused && Show.Parent<ReelView>(focused) == _next)
+        {
+            // Otherwise it goes to whatever comes after the disabled view.
+            Focus(FocusState.Programmatic);
+        }
+
         _current.IsEnabled = _current.IsHitTestVisible = true;
         _next.IsEnabled = _next.IsHitTestVisible = false;
         _current.MediaView.IsActive = IsOnScreen;
@@ -149,8 +178,15 @@ public sealed partial class ReelsPage : Page, INativePage
 
     private void ShowButtons()
     {
-        PreviousButton.Visibility = Show.When(_index > 0);
-        NextButton.Visibility = Show.When(_index + 1 < _reels.Count);
+        var (hasPrevious, hasNext) = (_index > 0, _index + 1 < _reels.Count);
+        if ((!hasPrevious && PreviousButton.FocusState != FocusState.Unfocused) || (!hasNext && NextButton.FocusState != FocusState.Unfocused))
+        {
+            // Otherwise it goes to the sidebar, and the arrow keys with it.
+            Focus(FocusState.Programmatic);
+        }
+
+        PreviousButton.Visibility = Show.When(hasPrevious);
+        NextButton.Visibility = Show.When(hasNext);
     }
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
@@ -180,6 +216,9 @@ public sealed partial class ReelsPage : Page, INativePage
             Move(e.Cumulative.Translation.Y < 0 ? 1 : -1);
         }
     }
+
+    // Buttons keep their own presses. Any other one brings the keys back from the comments or the sidebar.
+    private void OnPointerPressed(object sender, PointerRoutedEventArgs e) => Focus(FocusState.Programmatic);
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
     {

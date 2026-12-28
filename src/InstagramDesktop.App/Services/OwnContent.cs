@@ -86,19 +86,21 @@ public sealed class OwnContent(InstagramApi api, PostActions actions, Profiles p
         done);
 
     /// <param name="post">Goes into the new collection at once.</param>
-    public Task<bool> CreateCollectionAsync(string name, FeedPost? post) => actions.TryAsync(
+    public Task<bool> CreateCollectionAsync(string name, FeedPost? post) => ChangeCollectionsAsync(
         () => api.SendAsync(
             "PolarisAPICreateCollectionMutation", new { input = new { added_media_ids = post is null ? [] : new[] { post.Id }, name } }, partOf: "PolarisCreateCollectionWithPostModal.react"),
-        post is null ? $"“{name}” is ready." : $"Saved to “{name}”.");
+        post is null ? $"“{name}” is ready." : $"Saved to “{name}”.",
+        post);
 
-    public Task<bool> SetInCollectionAsync(PostCollection collection, FeedPost post, bool isIn) => actions.TryAsync(
+    public Task<bool> SetInCollectionAsync(PostCollection collection, FeedPost post, bool isIn) => ChangeCollectionsAsync(
         () => api.SendAsync(
             isIn ? "PolarisAPIEditCollectionAddMediaMutation" : "PolarisAPIEditCollectionRemoveMediaMutation",
             new { input = new { collection_id = collection.Id, media_id = post.Id } },
             partOf: InstagramLists.CollectionPicker),
-        isIn ? $"Saved to “{collection.Name}”." : $"Removed from “{collection.Name}”.");
+        isIn ? $"Saved to “{collection.Name}”." : $"Removed from “{collection.Name}”.",
+        isIn ? post : null);
 
-    public Task<bool> RenameCollectionAsync(PostCollection collection, string name) => actions.TryAsync(
+    public Task<bool> RenameCollectionAsync(PostCollection collection, string name) => ChangeCollectionsAsync(
         () => api.SendAsync("PolarisAPIEditCollectionMutation", new { input = new { collection_id = collection.Id, name } }, partOf: InstagramLists.CollectionPicker),
         $"It is called “{name}” now.");
 
@@ -115,6 +117,22 @@ public sealed class OwnContent(InstagramApi api, PostActions actions, Profiles p
         {
             throw new InstagramException("Instagram did not delete it.");
         }
+    }
+
+    /// <param name="added">A post that is in a collection now. Instagram saves it with that.</param>
+    private async Task<bool> ChangeCollectionsAsync(Func<Task> action, string done, FeedPost? added = null)
+    {
+        var isDone = await actions.TryAsync(action, done);
+        if (isDone)
+        {
+            actions.ForgetCollections();
+            if (added is not null)
+            {
+                actions.MarkSaved(added);
+            }
+        }
+
+        return isDone;
     }
 
     /// <summary>Does something, says how it went, and reads the user's profile and stories again.</summary>

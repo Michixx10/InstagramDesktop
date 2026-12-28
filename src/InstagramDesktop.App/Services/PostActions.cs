@@ -21,6 +21,7 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
 
     private readonly InstagramApi _api;
     private readonly HomeFeed _home;
+    private readonly InstagramLists _lists;
 
     // What the user pressed. It counts for copies that were read before.
     private readonly Dictionary<string, (bool IsOn, DateTimeOffset At)> _own = [];
@@ -28,15 +29,17 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
     private readonly HashSet<string> _requested = [];
     private readonly Dictionary<string, FriendAction> _reposts = [];
     private readonly Dictionary<string, CommentFeed> _comments = [];
+    private PagedList<PostCollection>? _collections;
 
     // By the number of the caption or comment. Only those in the set stand in place of the original right now.
     private readonly Dictionary<string, string> _translations = [];
     private readonly HashSet<string> _translated = [];
 
-    public PostActions(WebSession session, InstagramApi api, HomeFeed home, VideoLoader videos)
+    public PostActions(WebSession session, InstagramApi api, HomeFeed home, InstagramLists lists, VideoLoader videos)
     {
         _api = api;
         _home = home;
+        _lists = lists;
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(WebSession.State))
@@ -48,6 +51,7 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
                     _requested.Clear();
                     _reposts.Clear();
                     _comments.Clear();
+                    _collections = null;
                     _translations.Clear();
                     _translated.Clear();
                     videos.Clear();
@@ -116,6 +120,27 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
         ? _api.SendAsync("usePolarisSaveMediaSaveMutation", new { input = new { container_module = "feed_timeline", media_id = post.Id } })
         : _api.SendAsync("usePolarisSaveMediaUnsaveMutation", new { input = new { media_id = post.Id } }),
         "This post could not be saved.", "This post is still saved. Try again.");
+
+    /// <summary>Shows a post as saved without asking Instagram, because what the user did has saved it there already.</summary>
+    internal void MarkSaved(FeedPost post)
+    {
+        _own[$"save {post.Id}"] = (true, DateTimeOffset.Now);
+        Changed?.Invoke(post.Id);
+    }
+
+    /// <summary>Returns the user's collections as they were a few minutes ago, or ones that still have to load.</summary>
+    public PagedList<PostCollection> Collections()
+    {
+        if (_collections is not { Error.Length: 0 } known || DateTimeOffset.Now - known.ReadAt > Fresh)
+        {
+            _collections = _lists.Collections();
+        }
+
+        return _collections;
+    }
+
+    /// <summary>The user changed a collection, so <see cref="Collections"/> has to ask again.</summary>
+    internal void ForgetCollections() => _collections = null;
 
     /// <summary>Whether a song or someone's own sound is in the user's saved music.</summary>
     public bool IsSaved(Song song) => IsOn("song", song.GroupId, song.IsSaved, song.ReadAt);
@@ -244,8 +269,18 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
 
     public bool IsLiked(Story story) => IsOn("story", story.Id, story.IsLiked, DateTimeOffset.MinValue);
 
-    public void ToggleLike(Story story) => Set("story", story.Id, !IsLiked(story), isOn =>
-        _api.SendAsync(isOn ? "usePolarisStoriesV4LikeMutationLikeMutation" : "usePolarisStoriesV4LikeMutationUnlikeMutation", new { input = new { media_id = story.Id } }),
+    public void ToggleLike(Story story) => Set("story", story.Id, !IsLiked(story), async isOn =>
+    {
+        // The website only knows how to like a story once it has been to one. The user's own is the one that nobody else notices.
+        var answer = await _api.SendAsync(
+            isOn ? "usePolarisStoriesV4LikeMutationLikeMutation" : "usePolarisStoriesV4LikeMutationUnlikeMutation",
+            new { input = new { media_id = story.Id } },
+            partOf: OwnUsername.Length > 0 ? $"/stories/{OwnUsername}/ PolarisStoriesV3Root.entrypoint" : "PolarisStoriesV3Root.entrypoint");
+        if (!answer.Contains("\"status\":true", StringComparison.Ordinal))
+        {
+            throw new InstagramException("Instagram did not accept it.");
+        }
+    },
         "Your like could not be sent.", "Your like could not be removed.");
 
     /// <summary>Whether the user follows someone. <paramref name="wasFollowing"/> is what Instagram said last.</summary>

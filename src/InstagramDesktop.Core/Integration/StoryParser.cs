@@ -56,7 +56,13 @@ public static class StoryParser
             IsTrue(item, "has_liked"),
             IsTrue(item, "can_reply"),
             string.Join(" • ", new[] { Text(song, "title"), Text(song, "display_artist") }.Where(text => text.Length > 0)),
-            [.. Links(item)]) { SongId = LongId(song, "audio_cluster_id") };
+            [.. Links(item)])
+        {
+            SongId = LongId(song, "audio_cluster_id"),
+
+            // "besties" are the close friends. What was shared with them stays with them.
+            CanReshare = Text(item, "audience") != "besties" && (IsTrue(item, "can_reshare") || IsTrue(item, "can_viewer_reshare")),
+        };
     }
 
     private static IEnumerable<StoryLink> Links(JsonElement item)

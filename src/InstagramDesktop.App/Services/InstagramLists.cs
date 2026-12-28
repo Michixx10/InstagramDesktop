@@ -12,8 +12,11 @@ public sealed class InstagramLists(InstagramApi api, FeatureLog features)
     // Any large account. Its page only serves to make the website load the code for profile tabs.
     private const string AnyProfile = "/instagram/";
 
-    // The website loads what continues these two tabs when they are opened, not with the profile.
-    private static string TabOf(string name) => $"{AnyProfile} PolarisProfile{name}TabRoot.react";
+    // The profile itself brings the code for its other tabs only after 10 seconds or more, and what continues them not at all.
+    private static string TabOf(string name) => $"{AnyProfile}{name}/";
+
+    // The website loads its search a moment after the page, so a quick user can be there first.
+    private const string SearchPanel = "PolarisSearchSubpanel.react";
 
     internal const string CollectionPicker = "PolarisSavedCollectionPicker.react";
     private const string KeywordPage = "/explore/search/keyword/?q=instagram";
@@ -57,14 +60,14 @@ public sealed class InstagramLists(InstagramApi api, FeatureLog features)
         {
             data = new { context = "blended", include_reel = "true", query = words, rank_token = "", search_session_id = "", search_surface = "web_top_search" },
             hasQuery = true,
-        });
+        }, partOf: SearchPanel);
         features.Worked("search");
         return await ReadHitsAsync(text);
     }
 
     /// <summary>What the user searched for lately.</summary>
     /// <exception cref="InstagramException" />
-    public async Task<IReadOnlyList<SearchHit>> RecentSearchesAsync() => await ReadHitsAsync(await api.QueryAsync("PolarisSearchNullStateQuery", new { }));
+    public async Task<IReadOnlyList<SearchHit>> RecentSearchesAsync() => await ReadHitsAsync(await api.QueryAsync("PolarisSearchNullStateQuery", new { }, partOf: SearchPanel));
 
     public PagedList<FeedPost> PostsOf(string username) => Posts("profiles", next =>
     {
@@ -134,15 +137,15 @@ public sealed class InstagramLists(InstagramApi api, FeatureLog features)
     public PagedList<FeedPost> ReelsOf(string userId) => Posts("profiles", next => api.QueryAsync(
         "PolarisProfileReelsTabContentQuery",
         new { data = new { include_feed_video = true, page_size = 12, target_user_id = userId }, user_id = userId, after = next, first = 12 },
-        partOf: AnyProfile));
+        partOf: TabOf("reels")));
 
     public PagedList<FeedPost> TaggedWith(string userId) => Posts("profiles", next => next is null
-        ? api.QueryAsync("PolarisProfileTaggedTabContentQuery", new { count = 12, user_id = userId }, partOf: AnyProfile)
-        : api.QueryAsync("PolarisProfileTaggedTabContentQuery_connection", new { count = 12, first = 12, after = next, user_id = userId, before = (string?)null, last = (int?)null }, partOf: TabOf("Tagged")));
+        ? api.QueryAsync("PolarisProfileTaggedTabContentQuery", new { count = 12, user_id = userId }, partOf: TabOf("tagged"))
+        : api.QueryAsync("PolarisProfileTaggedTabContentQuery_connection", new { count = 12, first = 12, after = next, user_id = userId, before = (string?)null, last = (int?)null }, partOf: TabOf("tagged")));
 
     public PagedList<FeedPost> RepostsOf(string userId) => Posts("profiles", next => next is null
-        ? api.QueryAsync("PolarisProfileRepostsTabContentQuery", new { user_id = userId }, partOf: AnyProfile)
-        : api.QueryAsync("PolarisProfileRepostsTabContentRefetchQuery", new { id = userId, max_id = next }, partOf: TabOf("Reposts")));
+        ? api.QueryAsync("PolarisProfileRepostsTabContentQuery", new { user_id = userId }, partOf: TabOf("reposts"))
+        : api.QueryAsync("PolarisProfileRepostsTabContentRefetchQuery", new { id = userId, max_id = next }, partOf: TabOf("reposts")));
 
     public PagedList<Person> FollowersOf(string userId, string search = "") => Friends(userId, "followers", search);
 

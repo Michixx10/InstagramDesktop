@@ -135,6 +135,18 @@
                             <FontIcon x:Name="LikedIcon" FontSize="24" Foreground="{ThemeResource IgLikedBrush}" Glyph="&#xEB52;" />
                         </Grid>
                     </Button>
+                    <!-- It shares its place with "Send", which is only there while the user types. -->
+                    <Button
+                        x:Name="ShareButton"
+                        Grid.Row="1"
+                        Grid.Column="2"
+                        Padding="6"
+                        AutomationProperties.Name="Send story"
+                        Click="OnShareClick"
+                        Style="{StaticResource PlainButtonStyle}"
+                        ToolTipService.ToolTip="Send story">
+                        <FontIcon FontSize="24" Glyph="&#xE724;" />
+                    </Button>
                     <Button
                         x:Name="SendButton"
                         Grid.Row="1"

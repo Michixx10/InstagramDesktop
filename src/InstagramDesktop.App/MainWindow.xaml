@@ -102,41 +102,6 @@
                             TextWrapping="Wrap" />
                     </Border>
                 </Grid>
-
-                <Border
-                    x:Name="Notice"
-                    Margin="24"
-                    Padding="20,12"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Bottom"
-                    Background="{ThemeResource IgTextBrush}"
-                    CornerRadius="8"
-                    Visibility="Collapsed">
-                    <Grid ColumnSpacing="20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            x:Name="NoticeText"
-                            VerticalAlignment="Center"
-                            AutomationProperties.LiveSetting="Assertive"
-                            FontSize="14"
-                            Foreground="{ThemeResource IgBackgroundBrush}"
-                            TextWrapping="Wrap" />
-                        <Button
-                            x:Name="NoticeUndo"
-                            Grid.Column="1"
-                            Margin="-8,-6"
-                            Padding="8,6"
-                            VerticalAlignment="Center"
-                            Click="OnUndoClick"
-                            Content="Undo"
-                            FontWeight="SemiBold"
-                            Foreground="{ThemeResource IgBackgroundBrush}"
-                            Style="{StaticResource PlainButtonStyle}" />
-                    </Grid>
-                </Border>
             </Grid>
         </NavigationView>
         <!-- Next to the title bar, which would take its clicks. -->
@@ -154,6 +119,40 @@
             <FontIcon FontSize="14" Glyph="&#xE72B;" />
         </Button>
         <controls:StoryViewer x:Name="Viewer" />
+        <!-- In front of stories too, because they say here what went wrong. -->
+        <Border
+            x:Name="Notice"
+            Padding="20,12"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            Background="{ThemeResource IgTextBrush}"
+            CornerRadius="8"
+            Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    x:Name="NoticeText"
+                    VerticalAlignment="Center"
+                    AutomationProperties.LiveSetting="Assertive"
+                    FontSize="14"
+                    Foreground="{ThemeResource IgBackgroundBrush}"
+                    TextWrapping="Wrap" />
+                <Button
+                    x:Name="NoticeUndo"
+                    Grid.Column="1"
+                    Margin="12,-6,-8,-6"
+                    Padding="8,6"
+                    VerticalAlignment="Center"
+                    Click="OnUndoClick"
+                    Content="Undo"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource IgBackgroundBrush}"
+                    Style="{StaticResource PlainButtonStyle}" />
+            </Grid>
+        </Border>
         <Grid x:Name="AppTitleBar" Height="32" VerticalAlignment="Top" Background="Transparent" />
     </Grid>
 </Window>

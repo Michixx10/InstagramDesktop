@@ -37,6 +37,10 @@ The web page stays loaded behind the native ones, hidden and muted. Everything n
 
 The website brings some of its code only when it is needed. `LoadPart` makes it load a part by name. Scripts for that page wait with the `pause` from `UntilReady`, because Chromium slows `setTimeout` in a hidden page to once a second, and after five minutes to once a minute.
 
+A change needs `partOf` too, unless the website has its part right after a start. Pretending to send hides a missing part, so try a new change once for real, or look up its part right after a start. The part for liking a story only comes with a story page, so `PostActions.ToggleLike` passes through the address of the user's own stories: with anyone else's, that person could notice.
+
+`PostActions.Collections` keeps the user's collections for a few minutes, because the card on the save button opens often. Whoever changes a collection calls `ForgetCollections`.
+
 `MainWindow` keeps the list of pages for Back. `Open(path)` shows a path natively if it can, and otherwise puts the website on top of the current page. Posts and stories open on top of the page, and comments and lists of people open beside it if there is room.
 
 A page fades out for 100 ms after it was replaced (`Motion.FadeWhenReplaced`). Only the new page itself moves, never the `Frame`: Windows keeps a removed page alive inside the frame as long as any part of it still has a hide animation, so animating the frame would bring the old page back.

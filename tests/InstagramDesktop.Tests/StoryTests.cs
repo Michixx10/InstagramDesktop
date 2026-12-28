@@ -51,6 +51,14 @@ public sealed class StoryTests
         Assert.Equal(("Song \u2022 Singer", "700"), (story.Sound, story.SongId));
     }
 
+    [Theory]
+    [InlineData(""" "can_reshare":true """, true)]
+    [InlineData(""" "can_reshare":false,"can_viewer_reshare":true,"audience":null """, true)]
+    [InlineData(""" "can_reshare":true,"can_viewer_reshare":true,"audience":"besties" """, false)]
+    [InlineData(""" "can_reshare":null """, false)]
+    public void KnowsWhichStoriesCanBeSentOn(string fields, bool canReshare) =>
+        Assert.Equal(canReshare, StoryParser.Parse(Reel($$"""{"id":"1_7",PICTURE,{{fields}}}""")).Single().Stories.Single().CanReshare);
+
     [Fact]
     public void LeavesOutReelsWithoutStories() => Assert.Empty(StoryParser.Parse(Reel("")));
 

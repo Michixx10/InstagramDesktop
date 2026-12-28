@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.11.0
+
+### Added
+
+- **Send stories to people and groups.** Press the paper plane beside the heart, choose who gets it, and add a message if you like. You can copy the link there too. It is not offered for your own stories, for stories shared with close friends, and where the author does not allow it
+- **Choose a collection while saving.** Rest the mouse on the save button of a post or reel for a moment, and your collections appear. Press one to save the post there, or + for a new collection
+
+### Changed
+
+- The menu of a reel comes out of its three dots, not down from the top. So does the one for the playback speed
+- The Reels, Tagged and Reposts tabs of a profile open much faster the first time
+- A post that you put into a collection shows as saved at once, also when you do it from the menu
+
+### Fixed
+
+- Liking stories works. Before, it always failed
+- The arrow keys keep working in Reels after you close the comments, use the round buttons or press Reels again. At the last reel, pressing Down tries again to load more
+- Messages like "Sent." were hidden behind an open story
+
 ## 1.10.1
 
 ### Fixed

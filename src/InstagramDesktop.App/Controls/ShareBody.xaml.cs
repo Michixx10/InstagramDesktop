@@ -10,7 +10,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace InstagramDesktop.App.Controls;
 
-/// <summary>Picks people for the side panel, to send them a post or to start a conversation.</summary>
+/// <summary>Picks people for the side panel, to send them a post or a story, or to start a conversation.</summary>
 public sealed partial class ShareBody : UserControl
 {
     private readonly Chats _chats = App.Services.GetRequiredService<Chats>();
@@ -21,6 +21,8 @@ public sealed partial class ShareBody : UserControl
     private readonly DispatcherTimer _typing = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly FeedPost? _post;
     private readonly int _index;
+    private readonly string _path = "";
+    private readonly Func<Recipient, string, Task>? _send;
     private readonly Action<IReadOnlyList<Recipient>>? _picked;
 
     /// <summary>Sends a post to the people the user picks.</summary>
@@ -30,7 +32,17 @@ public sealed partial class ShareBody : UserControl
     {
         _post = post;
         _index = index;
+        _path = post.Path;
+        _send = (person, message) => _chats.SendPostAsync(post, person, message);
         StoryButton.Visibility = Show.When(PostMenu.CanAddToStory(post));
+    }
+
+    /// <summary>Sends a story to the people the user picks.</summary>
+    public ShareBody(StoryReel reel, Story story)
+        : this()
+    {
+        _path = Stories.IsHighlight(reel.Id) ? $"/stories/highlights/{reel.Id["highlight:".Length..]}/" : $"/stories/{reel.Username}/{story.Id}/";
+        _send = (person, message) => _chats.SendStoryAsync(reel, story, person, message);
     }
 
     /// <summary>Only picks people.</summary>
@@ -154,21 +166,23 @@ public sealed partial class ShareBody : UserControl
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         SendButton.IsEnabled = List.SelectedItems.Count > 0;
-        Message.Visibility = Show.When(_post is not null && List.SelectedItems.Count > 0);
+        Message.Visibility = Show.When(_send is not null && List.SelectedItems.Count > 0);
     }
 
     private void OnStoryClick(object sender, RoutedEventArgs e) => _ = PostMenu.AddToStoryAsync(_post!, _index);
 
     private void OnCopyClick(object sender, RoutedEventArgs e)
     {
-        Show.Copy(InstagramSite.Origin + _post!.Path);
+        Show.Copy(InstagramSite.Origin + _path);
         CopyButton.Content = "Copied";
     }
 
     private async void OnSendClick(object sender, RoutedEventArgs e)
     {
         Recipient[] people = [.. List.SelectedItems.Cast<Recipient>()];
-        Show.Window.CloseSide();
+
+        // The story viewer has a side panel of its own.
+        Show.Parent<SidePanel>(this)!.Close();
         if (_picked is not null)
         {
             _picked(people);
@@ -180,7 +194,7 @@ public sealed partial class ShareBody : UserControl
         {
             try
             {
-                await _chats.SendPostAsync(_post!, person, Message.Text.Trim());
+                await _send!(person, Message.Text.Trim());
             }
             catch (InstagramException)
             {
