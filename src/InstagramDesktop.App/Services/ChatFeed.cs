@@ -63,7 +63,7 @@ public sealed partial class ChatFeed : ObservableObject
         Thread = thread;
         _timer.Tick += (_, _) =>
         {
-            if (!live.IsOn || ++_ticks % LiveTicks == 0)
+            if (!_chats.IsSlowedDown && (!live.IsOn || ++_ticks % LiveTicks == 0))
             {
                 _ = ReadNewAsync();
             }

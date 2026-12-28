@@ -131,6 +131,8 @@ The website can't put a post on a story. `Publisher.StartStoryAsync` makes an or
 
 Instagram's posts are added below the kept ones, never above, so nothing moves while someone looks at it. `PagedList.New` holds what is new. `HomePage` shows the faces of its authors next to the names of the feeds, or a dot on Home while those are out of sight, and swaps to it when the user asks. A page that holds only kept posts does not end the feed. Requests that read something wait in `WebSession` until the page is ready, however long the connection takes. Changes give up after 40 seconds, so the user hears about it.
 
+After Instagram has refused something, the app's own checks for messages and notifications rest: for 1 minute, and for twice as long each time it is refused again soon after, up to 10 minutes (`SlowDown`, asked through `InstagramApi.IsSlowedDown`). What the user does, and news that come through the live connection, never wait for that. A lost connection does not count as a refusal.
+
 Without a connection, `WebSession` loads the page again every 5 seconds and `IsOffline` shows a notice on the native pages. `Show.Picture` asks again for a picture that failed.
 
 ## Updates

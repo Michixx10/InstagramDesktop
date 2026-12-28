@@ -22,8 +22,13 @@ public sealed class InstagramApi(WebSession session)
 
     private const int MostAttempts = 3;
 
+    private readonly SlowDown _slowDown = new();
+
     // An address leaves out what is not set. A named query says null instead.
     private static readonly JsonSerializerOptions WithoutNull = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+    /// <summary>Whether Instagram has just refused something. Whoever asks on a timer then leaves it out, but what the user does goes on.</summary>
+    public bool IsSlowedDown => _slowDown.IsOn(DateTimeOffset.Now);
 
     /// <summary>Runs one of the website's named queries.</summary>
     /// <param name="partOf">What makes the website load this query, if it does not know it from the start. See <see cref="InstagramPage.LoadPart"/>.</param>
@@ -145,6 +150,12 @@ public sealed class InstagramApi(WebSession session)
             {
                 partOf = null;
                 continue;
+            }
+
+            // Without a connection, or for something that is gone, Instagram has not refused anything.
+            if (state == "failed" && text is not ("status 0" or "status 404") && !text.Contains("HTTP_TRANSPORT_ERROR", StringComparison.Ordinal))
+            {
+                _slowDown.OnRefused(DateTimeOffset.Now);
             }
 
             throw Refused(name, state == "missing" ? "the website has no such part, InstagramApi's callers may need an update" : text);

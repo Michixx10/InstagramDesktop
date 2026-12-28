@@ -28,6 +28,9 @@ public sealed class Chats(InstagramApi api)
 
     private readonly string _browsing = Guid.NewGuid().ToString();
 
+    /// <summary>See <see cref="InstagramApi.IsSlowedDown"/>.</summary>
+    public bool IsSlowedDown => api.IsSlowedDown;
+
     /// <summary>The newest conversations.</summary>
     /// <exception cref="InstagramException" />
     public async Task<InboxBatch> ReadInboxAsync()

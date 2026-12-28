@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.3
+
+### Changed
+
+- **The app holds back when Instagram refuses something.** Its own checks for messages and notifications then rest for 1 minute, and longer if Instagram refuses again, up to 10 minutes. What you press is still sent right away, and messages still arrive at once while the live connection works
+
 ## 1.12.2
 
 ### Fixed

@@ -109,7 +109,7 @@ public sealed class Notifier(WebSession session, InboxFeed inbox, LiveChats live
             return;
         }
 
-        _ = inbox.RefreshAsync();
+        _ = inbox.LookAgainAsync();
     }
 
     private void TellAboutMessages()

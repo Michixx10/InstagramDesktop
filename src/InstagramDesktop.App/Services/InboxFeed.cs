@@ -45,7 +45,7 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
         _timer.Tick += (_, _) =>
         {
             _ticks++;
-            _ = !live.IsOn || _ticks % LiveTicks == 0 ? RefreshAsync() : null;
+            _ = !live.IsOn || _ticks % LiveTicks == 0 ? LookAgainAsync() : null;
             _ = _ticks % ActiveTicks == 0 ? ReadActiveAsync() : null;
         };
         _soon.Tick += (_, _) =>
@@ -316,6 +316,9 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
     public void Preload(IReadOnlyList<ChatThread> threads) => Show(threads);
 
     public Task LoadMoreAsync() => Threads.Count == 0 ? RefreshAsync() : ReadOlderAsync();
+
+    /// <summary>For timers. Does nothing for a while after Instagram has refused something.</summary>
+    public Task LookAgainAsync() => _chats.IsSlowedDown ? Task.CompletedTask : RefreshAsync();
 
     public Task RefreshAsync() => ReadAsync(async () =>
     {

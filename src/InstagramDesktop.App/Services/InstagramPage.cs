@@ -167,7 +167,7 @@ internal static class InstagramPage
             try {
                 return JSON.stringify({ state: 'ok', text: JSON.stringify(await part[{{Quote(function)}}](...{{arguments}}) ?? null) });
             } catch (error) {
-                return JSON.stringify({ state: 'failed', text: `status ${error?.statusCode}` });
+                return JSON.stringify({ state: 'failed', text: `status ${error?.statusCode ?? error?.errorRawTransportStatus}` });
             }
         })()
         """;

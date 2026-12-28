@@ -70,10 +70,10 @@ public sealed class ActivityFeed
         }
     }
 
-    /// <summary>Reads the notifications if there are new ones. They do not count as seen by this.</summary>
+    /// <summary>For a timer: reads the notifications if there are new ones. They do not count as seen by this. Does nothing for a while after Instagram has refused something.</summary>
     public async Task<IReadOnlyList<ActivityItem>> LookForNewAsync()
     {
-        if (_session.State != SessionState.SignedIn)
+        if (_session.State != SessionState.SignedIn || _api.IsSlowedDown)
         {
             return [];
         }
