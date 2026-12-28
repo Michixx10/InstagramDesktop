@@ -337,7 +337,7 @@ public sealed partial class ChatView : UserControl
     }
 
     /// <summary>Brings a message to the middle, with what was said around it.</summary>
-    private void OnFound(ChatRow row)
+    private void OnFound(RowPlace row)
     {
         List.ScrollIntoView(row, ScrollIntoViewAlignment.Leading);
         List.UpdateLayout();

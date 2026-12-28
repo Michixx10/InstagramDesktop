@@ -65,6 +65,10 @@ The setup and the removal can't close a hidden window. They end the app with the
 
 `LiveChats` waits for news in the website's own connection (`InstagramPage.Listen`): a new message in a chat, or somebody typing. The news only say that something happened, so `ChatFeed` and `InboxFeed` then read the chat again. While the connection is off, both ask every few seconds as before.
 
+Each of these reads brings everything again, so what is on screen must stay. `Merging` only touches what changed, and a row of the chat list or of a conversation is a `Place` whose `Item` changes, because Windows draws the whole row anew for another item. Instagram gives the same picture a new address nearly every time, so `Show.SmallPicture` knows faces by the name of the file.
+
+A message that the user sends stands there at once and is faint until Instagram has it. "Sending…" only comes after 2 seconds. The real message then takes the same place (`ChatFeed.Show`).
+
 Instagram tells who is active only to people who show it themselves. `Chats.ReadActiveAsync` asks for that setting first.
 
 ## Old messages

@@ -476,7 +476,11 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
     }
 
     private void Show(IReadOnlyList<ChatThread> threads) => threads.DistinctBy(thread => thread.Id).OrderByDescending(thread => thread.IsPinned).Select(WithPicture).ToArray().MergeInto(
-        Threads, thread => thread.Id, thread => $"{thread.Title}|{thread.Preview}|{thread.LastAt}|{thread.IsUnread}|{thread.IsMuted}|{thread.IsPinned}|{thread.Avatars.Count}");
+        Threads, thread => thread.Id, Look);
+
+    /// <summary>What the user sees of a conversation in a list, to tell whether it changed.</summary>
+    public static string Look(ChatThread thread) =>
+        $"{thread.Title}|{thread.Preview}|{thread.LastAt}|{thread.IsUnread}|{thread.IsMuted}|{thread.IsPinned}|{thread.Avatars.Count}";
 
     // The list leaves out the picture of the user, who is alone in a conversation with oneself.
     private ChatThread WithPicture(ChatThread thread) =>

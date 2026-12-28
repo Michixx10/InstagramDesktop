@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.4
+
+### Fixed
+
+- **Chats no longer refresh with every message.** The picture of the person went grey and came back, their chat looked unread for a moment although it was open, and the details beside it were built again. Now only the new message appears
+- The list of chats no longer goes away for a moment when someone else writes. Their chat moves to the top and the others make room
+- **Your own messages count as sent as soon as Instagram has them.** Before, "Sending…" stayed until the whole chat was read again. Now it only comes up if sending takes longer than 2 seconds
+
 ## 1.12.3
 
 ### Changed

@@ -33,6 +33,7 @@ public sealed partial class MessageView : UserControl
     private static readonly SettingsStore s_settings = App.Services.GetRequiredService<SettingsStore>();
 
     private LinearGradientBrush? _gradient;
+    private string _media = "";
 
     // The part of the list that is on screen, seen from here.
     private Rect _viewport;
@@ -98,6 +99,7 @@ public sealed partial class MessageView : UserControl
                 Show.Paint(words, TextBlock.ForegroundProperty, value?.Details);
             }
 
+            _media = "";
             Update();
             PlaceGradient();
         }
@@ -169,7 +171,7 @@ public sealed partial class MessageView : UserControl
         Avatar.Visibility = Show.Unless(isOwn);
         Avatar.Opacity = row.IsLast ? 1 : 0;
         Avatar.IsHitTestVisible = Avatar.IsTabStop = row.IsLast;
-        AvatarPicture.Source = row.IsLast && !isOwn ? Show.Picture(message.SenderAvatar, 28) : null;
+        AvatarPicture.Source = row.IsLast && !isOwn ? Show.SmallPicture(message.SenderAvatar, 28) : null;
         AutomationProperties.SetName(Avatar, message.SenderName);
         Show.Text(Sender, row.ShowsName ? message.SenderName : "");
         ShowQuote(message, side);
@@ -198,7 +200,7 @@ public sealed partial class MessageView : UserControl
         ReactionText.Text = string.Concat(message.Reactions);
         AutomationProperties.SetName(Reactions, message.OwnReaction.Length > 0 ? $"Reactions: {ReactionText.Text}. Press to take yours away" : $"Reactions: {ReactionText.Text}");
 
-        Body.Opacity = row.IsWaiting ? 0.6 : 1;
+        Body.Opacity = row.IsSending ? 0.6 : 1;
         Failed.Visibility = Show.When(row.HasFailed);
         Failed.HorizontalAlignment = Status.HorizontalAlignment = side;
         Show.Text(Status, row.HasFailed ? "" : row.Status);
@@ -224,7 +226,7 @@ public sealed partial class MessageView : UserControl
         QuotePicture.Visibility = Show.WhenSet(picture);
         QuotePicture.Width = Width;
         QuotePicture.Height = Width * Math.Clamp(picture?.Ratio ?? 1, 0.5, 1.78);
-        QuoteImage.Source = Show.Picture(picture?.Preview, (int)Width);
+        QuoteImage.Source = Show.SmallPicture(picture?.Preview, (int)Width);
         QuotePlay.Visibility = Show.When(picture?.IsVideo == true);
         QuoteText.Text = note?.Text ?? answered?.Summary ?? "";
 
@@ -269,6 +271,14 @@ public sealed partial class MessageView : UserControl
 
     private void ShowMedia(ChatMessage message, HorizontalAlignment side)
     {
+        // The row changes with the messages around it. A recording must not stop for that, and a photo not come again.
+        var media = message.Id + string.Concat(message.Attachments.Select(attachment => $"|{attachment.Kind}|{attachment.Title}|{attachment.Text}|{attachment.Preview?.AbsolutePath}"));
+        if (media == _media)
+        {
+            return;
+        }
+
+        _media = media;
         Media.Children.Clear();
         foreach (var attachment in message.Attachments.Where(attachment => attachment.Kind != AttachmentKind.Quote))
         {

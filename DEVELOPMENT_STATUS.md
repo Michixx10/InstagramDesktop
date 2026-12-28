@@ -4,7 +4,7 @@ Last updated: 2026-12-28
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.12.3 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.12.4 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -145,6 +145,14 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.12.4
+
+- Messages from an invented person, filmed frame by frame with the chat list, the conversation and its details side by side: only the new message and the words in the list change. Before, the picture in the list went empty twice for each message, the row looked unread for a moment, and the details were built again
+- The user's own conversation with themselves while the app read it every 5 seconds: nothing on screen changed
+- A chat that moves to the top: the others make room, and the list no longer goes away for a moment. Pinning, the menu of a chat, marking as unread, requests and going to an old message still work
+- Sending, only pretended: normal, slower than 2 seconds, failed and tried again, the same words twice, and a photo. The real message takes the place of the first one without a jump
+- Not checked: how long a real message takes. A photo that was sent may still blink once
 
 ## Checked for version 1.12.3
 

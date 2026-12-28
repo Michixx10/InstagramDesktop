@@ -16,6 +16,10 @@ namespace InstagramDesktop.App.Views;
 /// <summary>What pages and controls share for showing text and pictures.</summary>
 public static class Show
 {
+    private const int MostSmall = 300;
+
+    private static readonly Dictionary<string, BitmapImage> s_small = [];
+
     public static Visibility WhenText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public static Visibility WhenSet(object? value) => value is null ? Visibility.Collapsed : Visibility.Visible;
@@ -214,6 +218,34 @@ public static class Show
                 failed.UriSource = address;
             }
         };
+        return picture;
+    }
+
+    /// <summary>
+    /// A small picture that comes again and again, such as someone's face in a conversation. Instagram gives it a new address with each answer,
+    /// and would have to send it again. Its <c>ImageOpened</c> only tells about the first time.
+    /// </summary>
+    public static BitmapImage? SmallPicture(Uri? address, int width)
+    {
+        if (address is null)
+        {
+            return null;
+        }
+
+        // Without the name of a file, only the whole address tells two pictures apart.
+        var key = $"{(Path.HasExtension(address.AbsolutePath) ? address.AbsolutePath : address.AbsoluteUri)} {width}";
+        if (!s_small.TryGetValue(key, out var picture))
+        {
+            // shortcut: forgets all of them at once, forget the oldest if they are ever seen to load again.
+            if (s_small.Count >= MostSmall)
+            {
+                s_small.Clear();
+            }
+
+            s_small[key] = picture = Picture(address, width)!;
+            picture.ImageFailed += (_, _) => s_small.Remove(key);
+        }
+
         return picture;
     }
 }

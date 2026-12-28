@@ -15,6 +15,7 @@ public sealed partial class ChatInfoBody : UserControl
     private readonly InboxFeed _inbox = App.Services.GetRequiredService<InboxFeed>();
     private readonly ChatFeed _chat;
     private bool _isUpdating;
+    private string _people = "";
 
     public ChatInfoBody(ChatFeed chat)
     {
@@ -43,6 +44,15 @@ public sealed partial class ChatInfoBody : UserControl
         Mute.IsOn = Thread.IsMuted;
         GroupActions.Visibility = LeaveButton.Visibility = Show.When(Thread.IsGroup);
         _isUpdating = false;
+
+        // Every message brings the same people again, with new addresses for their pictures.
+        var people = $"{Thread.IsGroup}|{Thread.IsAdmin}|{string.Concat(Thread.People.Select(person => $"{person with { Avatar = null }}{person.Avatar?.AbsolutePath}"))}";
+        if (people == _people)
+        {
+            return;
+        }
+
+        _people = people;
         People.Children.Clear();
         foreach (var person in Thread.People)
         {

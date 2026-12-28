@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Text.Json;
@@ -23,19 +24,20 @@ public sealed partial class MessagesPage : Page, INativePage
     private readonly PostActions _actions = App.Services.GetRequiredService<PostActions>();
     private readonly Chats _chats = App.Services.GetRequiredService<Chats>();
     private readonly DispatcherTimer _typing = new() { Interval = TimeSpan.FromMilliseconds(300) };
+    private readonly ObservableCollection<ThreadPlace> _places = [];
     private bool _showsRequests;
     private bool _isUpdating;
 
     public MessagesPage()
     {
         InitializeComponent();
-        List.ItemsSource = _inbox.Threads;
+        List.ItemsSource = _places;
         State.Source = _inbox;
         List.ContainerContentChanging += (_, e) =>
         {
-            if (e.Item is ChatThread thread)
+            if (e.Item is ThreadPlace place)
             {
-                AutomationProperties.SetName(e.ItemContainer, ThreadView.Describe(thread));
+                AutomationProperties.SetName(e.ItemContainer, ThreadView.Describe(place.Item));
             }
         };
         _typing.Tick += (_, _) =>
@@ -125,19 +127,24 @@ public sealed partial class MessagesPage : Page, INativePage
     {
         var own = _inbox.Notes.FirstOrDefault(note => note.Username == _actions.OwnUsername);
         OwnNote.Note = own;
-        NoteList.ItemsSource = _inbox.Notes.Where(note => note != own).ToArray();
+        var others = _inbox.Notes.Where(note => note != own).ToArray();
+        if (NoteList.ItemsSource is not ChatNote[] shown || !shown.SequenceEqual(others))
+        {
+            NoteList.ItemsSource = others;
+        }
+
         var count = _inbox.Requests.Count;
         _showsRequests &= count > 0;
         RequestsButton.Visibility = Show.WhenAny(count);
         RequestsButton.Content = _showsRequests ? "Back to messages" : $"Requests ({count})";
-        var list = _showsRequests ? _inbox.Requests : _inbox.Threads;
-        if (List.ItemsSource != list)
-        {
-            List.ItemsSource = list;
-        }
 
-        // Replacing a conversation in the list takes its mark away.
-        List.SelectedItem = list.FirstOrDefault(thread => thread.Id == _inbox.Selected?.Thread.Id);
+        // The open conversation is marked as read a moment after each message. Until then, it must not look unread.
+        var open = _inbox.Selected?.Thread.Id;
+        (_showsRequests ? _inbox.Requests : _inbox.Threads).Select(thread => thread.Id == open ? thread with { IsUnread = false } : thread).ToArray()
+            .MergeInto(_places, thread => new ThreadPlace(thread), thread => thread.Id, InboxFeed.Look);
+
+        // Moving a conversation in the list takes its mark away.
+        List.SelectedItem = _places.FirstOrDefault(place => place.Item.Id == open);
     }
 
     private void ShowSelected()
@@ -208,9 +215,9 @@ public sealed partial class MessagesPage : Page, INativePage
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (List.SelectedItem is ChatThread thread && thread.Id != _inbox.Selected?.Thread.Id)
+        if (List.SelectedItem is ThreadPlace place && place.Item.Id != _inbox.Selected?.Thread.Id)
         {
-            _inbox.Select(thread, isRequest: _showsRequests);
+            _inbox.Select(place.Item, isRequest: _showsRequests);
         }
     }
 
@@ -218,7 +225,7 @@ public sealed partial class MessagesPage : Page, INativePage
     {
         // The keyboard asks for the menu of the row, a mouse for that of something inside it.
         var source = (DependencyObject)e.OriginalSource;
-        if (_showsRequests || (source as ListViewItem ?? Show.Parent<ListViewItem>(source)) is not { } row || List.ItemFromContainer(row) is not ChatThread thread)
+        if (_showsRequests || (source as ListViewItem ?? Show.Parent<ListViewItem>(source)) is not { } row || List.ItemFromContainer(row) is not ThreadPlace { Item: var thread })
         {
             return;
         }

@@ -49,7 +49,7 @@ public sealed partial class ThreadView : UserControl
         UpdateActive();
 
         // The list reads this for the whole row.
-        AutomationProperties.SetName(this, Describe(thread));
+        AutomationProperties.SetName(Show.Parent<ListViewItem>(this) ?? (DependencyObject)this, Describe(thread));
     }
 
     private void UpdateActive() => ActiveDot.Visibility = Show.When(Thread is { } thread && _inbox.IsActive(thread));

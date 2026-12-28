@@ -117,12 +117,12 @@
                 </ItemsPanelTemplate>
             </ListView.ItemsPanel>
             <ListView.ItemTemplate>
-                <DataTemplate x:DataType="services:ChatRow">
+                <DataTemplate x:DataType="services:RowPlace">
                     <controls:MessageView
                         EditRequested="OnEditRequested"
                         ForwardRequested="OnForwardRequested"
                         ReplyRequested="OnReplyRequested"
-                        Row="{x:Bind}" />
+                        Row="{x:Bind Item, Mode=OneWay}" />
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>

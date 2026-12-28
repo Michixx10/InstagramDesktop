@@ -30,7 +30,7 @@ public sealed partial class PersonView : UserControl
             return;
         }
 
-        Avatar.Source = Show.Picture(person.Avatar, 44);
+        Avatar.Source = Show.SmallPicture(person.Avatar, 44);
         Username.Text = person.Username;
         Verified.Visibility = Show.When(person.IsVerified);
         Show.Text(Details, person.Details);

@@ -12,11 +12,14 @@ namespace InstagramDesktop.App.Services;
 /// <param name="Time">Stands above it after a pause, otherwise empty.</param>
 /// <param name="IsFirst">The first of several messages that one person sent in a row.</param>
 /// <param name="Status">Stands below it, such as "Seen", or is empty.</param>
-public sealed record ChatRow(ChatMessage Message, string Time, bool IsFirst, bool IsLast, bool ShowsName, string Status, bool IsWaiting = false, bool HasFailed = false)
+/// <param name="IsWaiting">Stands there until the real message was read.</param>
+/// <param name="IsSending">Instagram does not have it yet.</param>
+public sealed record ChatRow(
+    ChatMessage Message, string Time, bool IsFirst, bool IsLast, bool ShowsName, string Status, bool IsWaiting = false, bool IsSending = false, bool HasFailed = false)
 {
     /// <summary>What the user sees of it, to tell whether it changed.</summary>
     public string Look =>
-        $"{Message.Text}|{Message.IsEdited}|{string.Concat(Message.Reactions)}|{Message.OwnReaction}|{Message.Attachments.Count}|{Time}|{IsFirst}|{IsLast}|{ShowsName}|{Status}|{IsWaiting}|{HasFailed}";
+        $"{Message.Text}|{Message.IsEdited}|{string.Concat(Message.Reactions)}|{Message.OwnReaction}|{Message.Attachments.Count}|{Time}|{IsFirst}|{IsLast}|{ShowsName}|{Status}|{IsWaiting}|{IsSending}|{HasFailed}";
 }
 
 /// <summary>One conversation. It keeps itself fresh while someone looks at it. Use this class on the UI thread only.</summary>
@@ -33,6 +36,9 @@ public sealed partial class ChatFeed : ObservableObject
     private static readonly TimeSpan BetweenTellings = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan Pause = TimeSpan.FromHours(1);
 
+    // Most messages are sent before this. Words that come and go below each of them would only make the conversation jump.
+    private static readonly TimeSpan SlowSending = TimeSpan.FromSeconds(2);
+
     private readonly Chats _chats;
     private readonly PostActions _actions;
     private readonly DispatcherTimer _timer = new() { Interval = BetweenReads };
@@ -42,6 +48,9 @@ public sealed partial class ChatFeed : ObservableObject
     private int _ticks;
     private int _posting;
     private readonly List<Waiting> _waiting = [];
+
+    // Which waiting message each real one has replaced.
+    private readonly Dictionary<string, string> _replaced = [];
     private SortedDictionary<(DateTimeOffset At, string Id), ChatMessage> _messages = [];
     private string? _next;
 
@@ -79,12 +88,12 @@ public sealed partial class ChatFeed : ObservableObject
     public event Action? Sent;
 
     /// <summary>The user looks for this message, which is in <see cref="Rows"/> now.</summary>
-    public event Action<ChatRow>? Found;
+    public event Action<RowPlace>? Found;
 
     [ObservableProperty]
     public partial ChatThread Thread { get; private set; }
 
-    public ObservableCollection<ChatRow> Rows { get; } = [];
+    public ObservableCollection<RowPlace> Rows { get; } = [];
 
     [ObservableProperty]
     public partial bool IsLoading { get; private set; }
@@ -429,7 +438,7 @@ public sealed partial class ChatFeed : ObservableObject
             }
         }
 
-        if (Rows.FirstOrDefault(row => row.Message.Id == messageId) is { } row)
+        if (Rows.FirstOrDefault(row => row.Item.Message.Id == messageId) is { } row)
         {
             Found?.Invoke(row);
         }
@@ -590,7 +599,7 @@ public sealed partial class ChatFeed : ObservableObject
     private Task SendAsync(ChatMessage message, Func<Task> send)
     {
         ShowNewest();
-        var waiting = new Waiting(message, send);
+        var waiting = new Waiting(message, send, [.. _messages.Values.Select(known => known.Id)]);
         _waiting.Add(waiting);
         return SendAsync(waiting);
     }
@@ -599,12 +608,14 @@ public sealed partial class ChatFeed : ObservableObject
     {
         waiting.HasFailed = false;
         Show();
+        _ = SayIfSlowAsync(waiting);
         try
         {
             await waiting.Send();
 
-            // The real message takes the place of this one in the same moment.
+            // Instagram has it, so the user need not wait until the real message was read.
             waiting.IsSent = true;
+            Show();
             while (_isReading)
             {
                 await Task.Delay(50);
@@ -620,6 +631,13 @@ public sealed partial class ChatFeed : ObservableObject
             waiting.HasFailed = true;
             Show();
         }
+    }
+
+    private async Task SayIfSlowAsync(Waiting waiting)
+    {
+        await Task.Delay(SlowSending);
+        waiting.IsSlow = true;
+        Show();
     }
 
     private async Task PostAsync(Func<Task> post)
@@ -664,8 +682,16 @@ public sealed partial class ChatFeed : ObservableObject
 
     private void Show()
     {
-        // While the sent copy is still there, the real one waits.
-        ChatMessage[] messages = [.. _messages.Values, .. _waiting.Where(waiting => !waiting.IsSent && !IsPast).Select(waiting => waiting.Message)];
+        // A real message takes the place of the one that waited for it, in the same moment.
+        foreach (var waiting in _waiting.Where(waiting => !waiting.HasFailed && !_replaced.ContainsValue(waiting.Message.Id)))
+        {
+            if (_messages.Values.FirstOrDefault(message => message.IsOwn && message.Text == waiting.Message.Text && !waiting.Known.Contains(message.Id) && !_replaced.ContainsKey(message.Id)) is { } real)
+            {
+                _replaced[real.Id] = waiting.Message.Id;
+            }
+        }
+
+        ChatMessage[] messages = [.. _messages.Values, .. _waiting.Where(waiting => !IsPast && !_replaced.ContainsValue(waiting.Message.Id)).Select(waiting => waiting.Message)];
         var lastOwn = messages.LastOrDefault(message => message.IsOwn && !message.IsNotice);
         List<ChatRow> rows = [];
         for (var i = 0; i < messages.Length; i++)
@@ -678,16 +704,17 @@ public sealed partial class ChatFeed : ObservableObject
             var status = waiting switch
             {
                 { HasFailed: true } => "Not sent",
-                not null => "Sending…",
+                { IsSent: false, IsSlow: true } => "Sending…",
+                not null => "",
                 _ when message == lastOwn && ReferenceEquals(message, messages[^1]) && !IsPast && Thread.ReadUntil >= message.SentAt => "Seen",
                 _ when message.IsEdited => "Edited",
                 _ => "",
             };
             rows.Add(new ChatRow(
-                message, hasPause ? When(message.SentAt) : "", isFirst, isLast, isFirst && Thread.IsGroup && !message.IsOwn && !message.IsNotice, status, waiting is not null, waiting?.HasFailed == true));
+                message, hasPause ? When(message.SentAt) : "", isFirst, isLast, isFirst && Thread.IsGroup && !message.IsOwn && !message.IsNotice, status, waiting is not null, waiting?.IsSent == false, waiting?.HasFailed == true));
         }
 
-        rows.MergeInto(Rows, row => row.Message.Id, row => row.Look);
+        rows.MergeInto(Rows, row => new RowPlace(row), row => _replaced.GetValueOrDefault(row.Message.Id, row.Message.Id), row => row.Look);
     }
 
     private static string When(DateTimeOffset at)
@@ -706,11 +733,16 @@ public sealed partial class ChatFeed : ObservableObject
         $"waiting {Guid.NewGuid()}", Thread.OwnId, "", null, IsOwn: true, IsNotice: false, text, DateTimeOffset.Now, attachments,
         answered, [], "");
 
-    private sealed class Waiting(ChatMessage message, Func<Task> send)
+    /// <param name="known">The messages that were there before it.</param>
+    private sealed class Waiting(ChatMessage message, Func<Task> send, HashSet<string> known)
     {
         public ChatMessage Message => message;
 
         public Func<Task> Send => send;
+
+        public HashSet<string> Known => known;
+
+        public bool IsSlow { get; set; }
 
         public bool HasFailed { get; set; }
 

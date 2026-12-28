@@ -6,6 +6,7 @@
     xmlns:controls="using:InstagramDesktop.App.Controls"
     xmlns:local="using:InstagramDesktop.App.Views"
     xmlns:m="using:InstagramDesktop.Core.Models"
+    xmlns:services="using:InstagramDesktop.App.Services"
     SizeChanged="OnSizeChanged">
     <Grid>
         <Grid.ColumnDefinitions>
@@ -78,8 +79,8 @@
                     </StackPanel>
                 </ListView.Header>
                 <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="m:ChatThread">
-                        <controls:ThreadView Thread="{x:Bind}" />
+                    <DataTemplate x:DataType="services:ThreadPlace">
+                        <controls:ThreadView Thread="{x:Bind Item, Mode=OneWay}" />
                     </DataTemplate>
                 </ListView.ItemTemplate>
                 <ListView.Footer>
