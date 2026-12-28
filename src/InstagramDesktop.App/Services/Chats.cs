@@ -349,11 +349,15 @@ public sealed class Chats(InstagramApi api)
 
     /// <summary>Finds music for a message or a note.</summary>
     /// <exception cref="InstagramException" />
-    public async Task<Batch<Song>> FindSongsAsync(string words, bool isForNote)
+    public async Task<Batch<Song>> FindSongsAsync(string words, bool isForNote, string? next)
     {
         var product = isForNote ? "music_notes" : MessageMusic;
-        var text = await api.QueryAsync("PolarisNotesMusicSearchQuery", new { @params = new { browse_session_id = _browsing, product, q = words } }, partOf: NoteMusic);
-        return await Task.Run(() => ChatParser.ParseSongs(text));
+        var text = await api.QueryAsync("PolarisNotesMusicSearchQuery", new { @params = new { browse_session_id = _browsing, cursor = next, product, q = words } }, partOf: NoteMusic);
+        var found = await Task.Run(() => ChatParser.ParseSongs(text));
+
+        // The website shows only the first 10. Instagram has about 200, but does not say so: the cursor is how many to skip.
+        var skipped = next is null ? 0 : int.Parse(next, CultureInfo.InvariantCulture);
+        return found with { Next = found.Items.Count > 0 ? (skipped + 10).ToString(CultureInfo.InvariantCulture) : null };
     }
 
     /// <summary>One of Instagram's lists of music, page by page.</summary>

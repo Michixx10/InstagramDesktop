@@ -62,7 +62,7 @@ public sealed partial class SongPicker : UserControl
         Lists.Visibility = Show.When(words.Length == 0);
         if (words.Length > 0)
         {
-            ShowList(new PagedList<Song>(_ => _chats.FindSongsAsync(words, _isForNote), song => song.GroupId));
+            ShowList(new PagedList<Song>(next => _chats.FindSongsAsync(words, _isForNote, next), song => song.GroupId));
             return;
         }
 

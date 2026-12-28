@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.1
+
+### Fixed
+
+- Searching for music, for a note or a message, finds up to about 200 songs. Before, it stopped after 10
+
 ## 1.11.0
 
 ### Added
