@@ -4,7 +4,7 @@ Last updated: 2026-12-28
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.12.1 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.12.2 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -145,6 +145,11 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.12.2
+
+- Replying in a chat with invented people, with the real buttons: after going to Reels and back up to 3 times, after leaving with an answer begun or half written, after closing the chat or switching away and back, 1200 and 620 wide. Before the fix, the first two ended the app
+- The last message stays above the reply bar each time, and the page still fades out evenly
 
 ## Checked for version 1.12.1
 

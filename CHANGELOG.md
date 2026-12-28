@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.2
+
+### Fixed
+
+- **Replying in a chat could close the app.** It happened after you left Messages and came back to the same chat, or left while you were answering. An answer you have begun is still there when you come back
+- The reply bar no longer covers part of the last message when you open a chat again
+
 ## 1.12.1
 
 ### Changed

@@ -58,7 +58,13 @@ public sealed partial class MessagesPage : Page, INativePage
             _inbox.Requests.CollectionChanged -= OnListsChanged;
             _inbox.Notes.CollectionChanged -= OnListsChanged;
         });
-        Unloaded += (_, _) => IsOnScreen = false;
+        Unloaded += (_, _) =>
+        {
+            IsOnScreen = false;
+
+            // The conversation outlives the page and would go on telling it about every change.
+            Chat.Chat = null;
+        };
     }
 
     public bool IsOnScreen

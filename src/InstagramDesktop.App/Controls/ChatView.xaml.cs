@@ -94,6 +94,9 @@ public sealed partial class ChatView : UserControl
             UpdateHeader();
             UpdateState();
             UpdateContext();
+
+            // With an answer already begun, its glass has no size before the page shows this view.
+            DispatcherQueue.TryEnqueue(MakeRoom);
             UpdateTyping();
             UpdateTheme();
         }
@@ -281,7 +284,7 @@ public sealed partial class ChatView : UserControl
         if (message is null)
         {
             // Its words stay while it fades away.
-            MakeRoom(0);
+            MakeRoom();
             return;
         }
 
@@ -290,8 +293,7 @@ public sealed partial class ChatView : UserControl
         var picture = message.Attachments.Select(attachment => attachment.Preview).FirstOrDefault(preview => preview is not null);
         ContextThumb.Visibility = Show.WhenSet(picture);
         ContextPicture.Source = Show.Picture(picture, 36);
-        Context.UpdateLayout();
-        MakeRoom(Context.ActualHeight + 8);
+        MakeRoom();
         if (!wasOpen)
         {
             Motion.SlideVertically(Context, 0, from: 16);
@@ -299,12 +301,16 @@ public sealed partial class ChatView : UserControl
     }
 
     /// <summary>Lets the last message come out from under the glass that lies over the end of the list.</summary>
-    private void MakeRoom(double height)
+    private void MakeRoom()
     {
-        var isAtEnd = _scroller is { } list && list.ScrollableHeight - list.VerticalOffset < 8;
+        Context.UpdateLayout();
+        var height = Context.Visibility == Visibility.Visible && Context.ActualHeight > 0 ? Context.ActualHeight + 8 : 0;
+
+        // A conversation opens at its last message, with this room and the list's padding still below.
+        var isAtEnd = _scroller is { } list && list.ScrollableHeight - list.VerticalOffset < Room.ActualHeight + 10;
 
         // The list ends behind the glass. Otherwise, messages would look out from under its round corners.
-        var hidden = height > 0 ? 10 : 0;
+        var hidden = Math.Min(10, height);
         List.Margin = new Thickness(0, 0, 0, hidden);
         Room.Height = height - hidden;
         NewestButton.Margin = new Thickness(0, 0, 0, 12 + height);
