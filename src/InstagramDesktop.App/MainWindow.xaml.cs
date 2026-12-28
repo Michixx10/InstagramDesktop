@@ -216,10 +216,19 @@ public sealed partial class MainWindow : Window
 
     public void ClosePost() => Post.Close();
 
-    /// <summary>The post on top of the page is another one now.</summary>
+    /// <summary>Another post is about to show on top of the page. Comments go along with it, but likes or the Send panel belong to the one before.</summary>
+    public void OnPostChanging()
+    {
+        if (Side.IsDocked && !HasCommentsBeside)
+        {
+            Side.Close();
+        }
+    }
+
+    /// <summary>The post on top of the page is another one now. Its comments only show if the user has comments open.</summary>
     public void OnPostShown(FeedPost post)
     {
-        if (Side.IsDocked)
+        if (HasCommentsBeside)
         {
             OpenComments(post, takeFocus: false);
         }

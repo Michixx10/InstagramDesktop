@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.1
+
+### Changed
+
+- **Comments open only when you open them.** A post or reel from a chat or from Explore shows without them. Once you open them, they stay open and follow you from post to post until you close them or the post
+- Likes and the Send panel beside a post close when you move on to the next one, because they belong to the post before
+
 ## 1.12.0
 
 ### Added

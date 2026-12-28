@@ -116,6 +116,8 @@ public sealed partial class PostPanel : UserControl
 
     private void Appear(string code)
     {
+        // First, because a side panel that closes gives the focus back.
+        Show.Window.OnPostChanging();
         _code = code;
         if (IsOpen)
         {
@@ -171,6 +173,7 @@ public sealed partial class PostPanel : UserControl
     {
         if (Place(View.Post) is >= 0 and var place && place + step >= 0 && place + step < _around.Count)
         {
+            Show.Window.OnPostChanging();
             ShowPost(_around[place + step], from: new Vector3(24 * step, 0, 0));
         }
     }
