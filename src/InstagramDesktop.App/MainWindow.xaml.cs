@@ -153,7 +153,7 @@ public sealed partial class MainWindow : Window
                 Push(typeof(ProfilePage), _profiles.Open(value));
                 break;
             case SitePage.Post:
-                _ = Post.OpenAsync(value);
+                _ = Post.OpenAsync(value, InstagramSite.SlideOf(path));
                 break;
             case SitePage.Highlight:
                 Viewer.Open([$"highlight:{value}"], 0);
@@ -606,10 +606,20 @@ public sealed partial class MainWindow : Window
         NoticeText.Text = message;
 
         // In the middle of the page, or above the row of buttons below a story.
-        Notice.Margin = Viewer.IsOpen ? new Thickness(24, 24, 24, 80) : new Thickness(24 + Root.ActualWidth - ((FrameworkElement)Navigation.Content).ActualWidth, 24, 24, 24);
+        Notice.Margin = new Thickness(24 + SidebarWidth, 24, 24, Viewer.IsOpen ? 80 : 24);
         Notice.Visibility = Visibility.Visible;
         Motion.Enter(Notice, from: new Vector3(0, 12, 0));
         _noticeTimer.Start();
+    }
+
+    // Stories cover it.
+    private double SidebarWidth => Viewer.IsOpen ? 0 : Root.ActualWidth - ((FrameworkElement)Navigation.Content).ActualWidth;
+
+    /// <summary>Says who has written, at the top of whatever the user looks at.</summary>
+    public void ShowMessage(ChatThread thread, string words)
+    {
+        Incoming.Margin = new Thickness(24 + SidebarWidth, 40, 24, 24);
+        Incoming.Tell(thread, words);
     }
 
     private void OnUndoClick(object sender, RoutedEventArgs e)

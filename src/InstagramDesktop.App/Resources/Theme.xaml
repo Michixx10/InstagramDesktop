@@ -31,6 +31,10 @@
             <SolidColorBrush x:Key="IgGlassBorderBrush" Color="#1F0C1014" />
             <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="#4A5DF9" />
             <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="White" />
+            <LinearGradientBrush x:Key="IgOnceBubbleBrush" StartPoint="0,1" EndPoint="1,0">
+                <GradientStop Offset="0" Color="#D62976" />
+                <GradientStop Offset="1" Color="#962FBF" />
+            </LinearGradientBrush>
             <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="IgBackgroundBrush" />
             <SolidColorBrush x:Key="AccentButtonBackground" Color="#4A5DF9" />
             <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#4150F7" />
@@ -79,6 +83,10 @@
             <SolidColorBrush x:Key="IgGlassBorderBrush" Color="#33FFFFFF" />
             <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="#4A5DF9" />
             <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="White" />
+            <LinearGradientBrush x:Key="IgOnceBubbleBrush" StartPoint="0,1" EndPoint="1,0">
+                <GradientStop Offset="0" Color="#D62976" />
+                <GradientStop Offset="1" Color="#962FBF" />
+            </LinearGradientBrush>
             <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="IgBackgroundBrush" />
             <SolidColorBrush x:Key="AccentButtonBackground" Color="#4A5DF9" />
             <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#4150F7" />
@@ -121,6 +129,7 @@
             <SolidColorBrush x:Key="IgGlassBorderBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
             <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="IgOnceBubbleBrush" Color="{ThemeResource SystemColorHighlightColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
@@ -325,6 +334,11 @@
 
     <Style x:Key="OtherBubbleStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource IgPressedBrush}" />
+    </Style>
+
+    <!-- Around a photo or video that can only be seen once. It keeps its colours in every chat theme. -->
+    <Style x:Key="OnceBubbleStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource IgOnceBubbleBrush}" />
     </Style>
 
     <!-- List rows without WinUI's own padding and height. -->

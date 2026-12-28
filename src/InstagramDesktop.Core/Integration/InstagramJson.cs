@@ -172,7 +172,7 @@ internal static partial class InstagramJson
         images = [.. images.Where(candidate => Math.Abs(Ratio(candidate) - ratio) < 0.02)];
         JsonElement[] videos = [.. Items(media, "video_versions")];
         return BestSize(images) is { } image
-            ? new PostMedia(image, BestSize(videos), ratio, Text(media, "accessibility_caption")) { Largest = LargestSize(videos) ?? LargestSize(images) ?? image }
+            ? new PostMedia(image, BestSize(videos), ratio, Text(media, "accessibility_caption")) { Largest = LargestSize(videos) ?? LargestSize(images) ?? image, Id = Text(media, "id") }
             : null;
     }
 

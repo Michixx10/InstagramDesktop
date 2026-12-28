@@ -406,15 +406,17 @@ public sealed class Chats(InstagramApi api)
                             audio_asset_id = song.Id,
                             audio_cluster_id = song.GroupId,
                             browse_session_id = _browsing,
-                            duration = Song.PartSeconds * 1000,
-                            start_time = song.Start,
+                            duration = song.PartLength,
+                            start_time = song.PartStart,
                         },
                     },
                     note_style = song is null ? 0 : 1,
                     text,
                 },
             },
-            audience = isForCloseFriends ? "close_friends" : "mutual_followers",
+
+            // The website's numbers for BESTIES and MUTUAL_FOLLOWS.
+            audience = isForCloseFriends ? 1 : 0,
             inbox_tray_item_type = "note",
         },
     }, partOf: Inbox + " PolarisInboxTrayComposer.react");
@@ -446,8 +448,9 @@ public sealed class Chats(InstagramApi api)
     }
 
     /// <summary>Sends a post, and then a message if there is one.</summary>
+    /// <param name="index">Which photo or video of the post the others see first.</param>
     /// <exception cref="InstagramException" />
-    public async Task SendPostAsync(FeedPost post, Recipient recipient, string message)
+    public async Task SendPostAsync(FeedPost post, int index, Recipient recipient, string message)
     {
         await (post.IsReel
             ? api.SendAsync("IGDirectReelShareMutation", new
@@ -464,12 +467,17 @@ public sealed class Chats(InstagramApi api)
                 ig_media_igid = post.Id,
                 otid = InstagramApi.NewMessage,
             })
-            : api.SendAsync("IGDirectMediaShareMutation", new { data = new { media_id = post.Id }, send_data = To(recipient) }));
+            : api.SendAsync("IGDirectMediaShareMutation", new { data = PostAt(post, index), send_data = To(recipient) }));
         if (!string.IsNullOrWhiteSpace(message))
         {
             await SendTextAsync(recipient, message);
         }
     }
+
+    // Like the phone app. The website always sends the first photo, but Instagram takes this from it too.
+    private static object PostAt(FeedPost post, int index) => index > 0 && post.Media[index].Id is { Length: > 0 } slide
+        ? new { media_id = post.Id, carousel_share_child_media_id = slide }
+        : new { media_id = post.Id };
 
     /// <summary>Sends someone's story to others, and then a message if there is one.</summary>
     /// <exception cref="InstagramException" />

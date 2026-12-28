@@ -108,6 +108,7 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
     /// <summary>Whether someone looks at the inbox, so it should stay fresh.</summary>
     public bool IsWatched
     {
+        get => _timer.IsEnabled;
         set
         {
             if (value == _timer.IsEnabled)

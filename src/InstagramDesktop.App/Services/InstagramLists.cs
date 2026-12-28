@@ -24,7 +24,7 @@ public sealed class InstagramLists(InstagramApi api, FeatureLog features)
     // Most profiles are opened from a post or list that has said the number already.
     private readonly Dictionary<string, string> _ids = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConditionalWeakTable<FeedPost, Task<IReadOnlyList<FriendAction>>> _friendActions = [];
-    private readonly ConditionalWeakTable<FeedPost, Task<PostSong?>> _songs = [];
+    private readonly ConditionalWeakTable<FeedPost, Task<FeedPost?>> _whole = [];
 
     public void Remember(string username, string id)
     {
@@ -180,18 +180,21 @@ public sealed class InstagramLists(InstagramApi api, FeatureLog features)
     }
 
     /// <summary>The song of a post with photos, or null. Home and profiles leave it out, so this asks Instagram once for each copy of such a post.</summary>
-    public Task<PostSong?> SongAsync(FeedPost post) => post.Song is null ? _songs.GetValue(post, FindSongAsync) : Task.FromResult<PostSong?>(post.Song);
+    public async Task<PostSong?> SongAsync(FeedPost post) => post.Song ?? (await ReadWholeAsync(post))?.Song;
 
-    private async Task<PostSong?> FindSongAsync(FeedPost post)
+    /// <summary>The post with everything that Instagram says about it, or null. Most lists leave something out, such as the sound of a video. This asks once for each copy of a post.</summary>
+    public Task<FeedPost?> ReadWholeAsync(FeedPost post) => _whole.GetValue(post, FindWholeAsync);
+
+    private async Task<FeedPost?> FindWholeAsync(FeedPost post)
     {
         try
         {
             var text = await api.GetAsync("/api/v1/media/{media_id}/info/", path: new { media_id = post.Id });
-            return (await Task.Run(() => PostListParser.Parse(text))).Items.FirstOrDefault()?.Song;
+            return (await Task.Run(() => PostListParser.Parse(text))).Items.FirstOrDefault();
         }
         catch (Exception ex) when (ex is InstagramException or JsonException)
         {
-            Trace.TraceWarning($"The song of a post could not be read: {ex.GetType().Name}");
+            Trace.TraceWarning($"The rest of a post could not be read: {ex.GetType().Name}");
             return null;
         }
     }

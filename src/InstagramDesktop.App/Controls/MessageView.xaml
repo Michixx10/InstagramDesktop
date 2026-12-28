@@ -100,6 +100,13 @@
                                 </Grid>
                             </Border>
                         </StackPanel>
+                        <TextBlock
+                            x:Name="Stamp"
+                            Margin="4,0,4,8"
+                            VerticalAlignment="Bottom"
+                            FontSize="11"
+                            Style="{StaticResource SecondaryTextStyle}"
+                            TextWrapping="NoWrap" />
                         <StackPanel x:Name="Actions" VerticalAlignment="Center" Opacity="0" Orientation="Horizontal">
                             <Button
                                 x:Name="ReactButton"

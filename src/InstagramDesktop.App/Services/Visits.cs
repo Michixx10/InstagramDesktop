@@ -31,7 +31,8 @@ public sealed class Visits(PrivateStore<LastVisit> store, WebSession session, Ho
         };
         if (store.Load() is { } visit && DateTimeOffset.Now - visit.At < Longest)
         {
-            feed.Preload(visit);
+            // Versions before 1.12 saved slideshows without the names of their pictures, which sending them needs.
+            feed.Preload(visit with { Posts = [.. visit.Posts.Where(post => post.Media.Count == 1 || post.Media.All(media => media.Id.Length > 0))] });
             inbox.Preload(visit.Threads);
         }
     }

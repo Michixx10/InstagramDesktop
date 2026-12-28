@@ -12,7 +12,7 @@ using ActivityKind = InstagramDesktop.Core.Models.ActivityKind;
 
 namespace InstagramDesktop.App.Services;
 
-/// <summary>Lets Windows say that someone has written, is calling, or did something with the user's posts, and takes the answer. Use this class on the UI thread only.</summary>
+/// <summary>Lets Windows say that someone has written, is calling, or did something with the user's posts, and takes the answer. While the user is in the app, that says it itself. Use this class on the UI thread only.</summary>
 public sealed class Notifier(WebSession session, InboxFeed inbox, LiveChats live, ActivityFeed activity, SettingsStore settings)
 {
     private const string Thread = "thread";
@@ -103,7 +103,7 @@ public sealed class Notifier(WebSession session, InboxFeed inbox, LiveChats live
 
     private void LookAgain()
     {
-        if (IsWatched || live.IsOn || DateTimeOffset.Now > _listensUntil)
+        if (inbox.IsWatched || live.IsOn || DateTimeOffset.Now > _listensUntil)
         {
             _timer.Stop();
             return;
@@ -115,11 +115,20 @@ public sealed class Notifier(WebSession session, InboxFeed inbox, LiveChats live
     private void TellAboutMessages()
     {
         // What came before the app started is not news.
-        foreach (var thread in inbox.Threads.Where(thread => thread is { IsUnread: true, IsMuted: false } && thread.LastAt > _startedAt).Take(3).ToArray())
+        foreach (var thread in inbox.Threads.Where(thread => thread is { IsUnread: true, IsMuted: false } && thread.LastAt > _startedAt).Take(3).OrderBy(thread => thread.LastAt).ToArray())
         {
-            if (_told.Add(thread.Id + thread.LastAt.ToUnixTimeMilliseconds()) && !IsWatched && settings.Current.ShowsMessages)
+            if (_told.Add(thread.Id + thread.LastAt.ToUnixTimeMilliseconds()) && !(IsWatched && inbox.IsWatched) && settings.Current.ShowsMessages)
             {
-                Show(About(thread, settings.Current.ShowsWords), thread.Id);
+                var words = settings.Current.ShowsWords && thread.Preview.Length > 0 ? thread.Preview : "New message";
+                if (IsWatched)
+                {
+                    _window!.ShowMessage(thread, words);
+                }
+                else
+                {
+                    Show(About(thread, words), thread.Id);
+                }
+
                 _listensUntil = DateTimeOffset.Now + Listening;
                 _timer.Start();
             }
@@ -163,9 +172,9 @@ public sealed class Notifier(WebSession session, InboxFeed inbox, LiveChats live
         return notification;
     }
 
-    private static AppNotificationBuilder About(ChatThread thread, bool showsWords) => new AppNotificationBuilder()
+    private static AppNotificationBuilder About(ChatThread thread, string words) => new AppNotificationBuilder()
         .AddText(thread.Title)
-        .AddText(showsWords && thread.Preview.Length > 0 ? thread.Preview : "New message")
+        .AddText(words)
         .AddArgument(Thread, thread.Id)
         .AddTextBox(Reply, "Message…", "")
         .AddButton(new AppNotificationButton("Send").AddArgument(Thread, thread.Id).AddArgument(Reply, "1").SetInputId(Reply));

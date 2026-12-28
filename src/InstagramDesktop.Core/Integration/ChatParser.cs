@@ -563,11 +563,7 @@ public static class ChatParser
                 return null;
             }
 
-            var type = Text(content, "__typename");
-            text = isPassing ? "This is a disappearing message. Open it in the Instagram app on your phone."
-                : type.Contains("Raven", StringComparison.Ordinal)
-                ? $"This {(type.Contains("Video", StringComparison.Ordinal) ? "video" : "photo")} can only be {(LongNumber(content, "view_mode") == 1 ? "replayed" : "viewed")} once. Open it in the Instagram app on your phone."
-                : "This message can only be seen in the Instagram app.";
+            text = isPassing ? "This is a disappearing message. Open it in the Instagram app on your phone." : "This message can only be seen in the Instagram app.";
         }
 
         var sender = Text(node, "sender_fbid");
@@ -606,6 +602,16 @@ public static class ChatParser
         if (LongNumber(content, "view_mode") == 2 && Get(content, "attachment") is { } kept)
         {
             yield return ToMedia(kept, type.Contains("Video", StringComparison.Ordinal));
+        }
+        else if (type.Contains("Raven", StringComparison.Ordinal))
+        {
+            yield return new Attachment(
+                AttachmentKind.Once,
+                null,
+                null,
+                0,
+                type.Contains("Video", StringComparison.Ordinal) ? "Video" : "Photo",
+                Number(content, "view_mode") switch { 0 => "View once", 1 => "Replay once", _ => "Only on your phone" });
         }
 
         foreach (var moving in Items(content, "animated_media"))

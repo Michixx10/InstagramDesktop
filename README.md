@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.11.1](https://img.shields.io/badge/version-1.11.1-4a5df9)
+![Version 1.12.0](https://img.shields.io/badge/version-1.12.0-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
@@ -60,6 +60,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 
 - Text, emojis, photos, videos, voice messages and hearts. New ones arrive at once
 - See who is typing, and who is active now if your own activity status is on
+- A new message shows at the top of the app while you look at something else. The time beside every message is a switch in Settings
 - Keep up to three chats at the top, and mark chats as unread
 - **Chat themes**, and all photos and videos of a chat on one page
 - **Stickers, GIFs and music** from one button: your recent and own stickers, everything from GIPHY, Instagram's sticker packs, and songs for you, trending and saved
@@ -67,6 +68,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - React with one press on **your six favorite emojis**. Right-click one to put another in its place
 - Search people and words in all chats, or inside one, and jump to a message from long ago
 - Groups: name, people, nicknames, mute and leave
+- Photos and videos that can be seen once stand out in their own colours. They open only on your phone
 - Message requests, which stay unread until you accept
 - Notes: read them, hear their song beside its cover, answer them, and write your own with words, the part of a song you choose, or both
 - Voice and video calls open in their own window, with Instagram's page in it
@@ -74,6 +76,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 ### Sending posts and reels
 
 - Send to several people and groups at once, with a message
+- **Slideshows** are sent from the picture you are on, and open right there
 - **Pin people and groups** with the pin beside their name, so they are always at the top
 - Add a post to your story, with its author's name
 - Copy the link

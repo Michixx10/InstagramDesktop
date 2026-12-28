@@ -97,6 +97,11 @@ public sealed record Song(string Id, string GroupId, string Title, string Artist
     /// <summary>When this was read, to tell whether it knows of a change the user made.</summary>
     public DateTimeOffset ReadAt { get; } = DateTimeOffset.Now;
 
+    /// <summary>What a note plays of it, in milliseconds. A shorter song plays from its beginning to its end.</summary>
+    public long PartLength => Seconds > 0 ? (long)Math.Min(PartSeconds * 1000, Seconds * 1000) : PartSeconds * 1000;
+
+    public long PartStart => Seconds > PartSeconds ? Start : 0;
+
     /// <summary>The part for a note, such as 0:56 – 1:26.</summary>
     public string Part => $"{TimeSpan.FromMilliseconds(Start):m\\:ss} \u2013 {TimeSpan.FromMilliseconds(Start + (PartSeconds * 1000)):m\\:ss}";
 
@@ -142,6 +147,9 @@ public enum AttachmentKind
     /// <summary>A post, reel, story or link that was sent.</summary>
     Share,
 
+    /// <summary>A photo or video that can only be seen once or replayed once, on a phone. The title is what it is, the text how often.</summary>
+    Once,
+
     /// <summary>What the message answers, such as a note. Its title is empty if Instagram does not say what it is.</summary>
     Quote,
 }
@@ -182,6 +190,7 @@ public sealed record ChatMessage(
         { Kind: AttachmentKind.Voice } => "Voice message",
         { Kind: AttachmentKind.Sticker } => "Sticker",
         { Kind: AttachmentKind.Song } song => $"♫ {song.Title}",
+        { Kind: AttachmentKind.Once } once => $"{once.Title} • {once.Text}",
         { IsVideo: true } => "Reel",
         { Path: var path } when path.StartsWith("/stories/", StringComparison.Ordinal) => "Story",
         { Path: var path } when path.StartsWith("/p/", StringComparison.Ordinal) => "Post",

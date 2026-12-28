@@ -76,6 +76,15 @@ public sealed partial class PostView : UserControl
         Friends.Margin = new Thickness(14, 0, 60, post.Media.Count > 1 ? 32 : 14);
     }
 
+    /// <summary>Asks for the song or sound of a video if its list left that out, as Explore does.</summary>
+    public async Task FindSoundAsync()
+    {
+        if (Post is { Sound.Length: 0 } post && post.Media[0].Video is not null && await App.Services.GetRequiredService<InstagramLists>().ReadWholeAsync(post) is { } whole && Post == post)
+        {
+            Sound.Set(whole.Sound, whole.SongId);
+        }
+    }
+
     private void ShowCaption(int maxLines)
     {
         var caption = Translate.Pick(Post!.Caption);

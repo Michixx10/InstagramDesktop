@@ -162,6 +162,9 @@ public sealed partial class MediaView : UserControl
         Motion.FadeTo(Counter, 0);
     }
 
+    /// <summary>Goes straight to one photo or video of the post, or stays if the post does not have it.</summary>
+    public void StartAt(string id) => GoTo(_media.ToList().FindIndex(media => media.Id == id), animate: false);
+
     /// <summary>The first half of a double click has paused or started the video. This reverses it.</summary>
     public void UndoTap()
     {

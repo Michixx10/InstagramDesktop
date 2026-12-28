@@ -4,7 +4,7 @@ Last updated: 2026-12-28
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.11.1 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.12.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -17,7 +17,8 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | Who the user follows that liked or reposted a post, with their comment | Native, in Reels, on Home and on opened posts |
 | The user's own repost with a comment of up to 80 letters, written and changed on the post itself, and who reacted to it | Native, wherever a post or reel is shown |
 | Liking a friend's repost, or answering it with a message, in the card of their bubble | Native |
-| Messages, Notes, sending posts, reels and stories to chats | Native |
+| Messages, Notes, sending posts, reels and stories to chats | Native. A slideshow is sent from the picture on screen, which Instagram takes although its website never does that |
+| Saying who has written while the user is elsewhere in the app | Native, a card at the top. Windows notifications are for when the app is not in front |
 | New messages at once, "typing…" and who is active now | Native, through the website's own connection. The website tells and shows typing only in chats with one person |
 | Pinning chats, marking them as unread, their themes, and their photos and videos | Native. Instagram has no list of a chat's photos, so the app reads its messages, 20 at a time |
 | Drafts of posts and stories | Native, only on this PC. Instagram's website has no drafts |
@@ -144,6 +145,17 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.12.0
+
+- A slideshow of 9 really sent from its third picture to the chat with oneself, and removed again: the link names the third picture, and the app opens it there. Received ones have the right picture outside, sent from 3 of 4 and from 7 of 7
+- Memory: one video post that the hidden page passed by was enough to grow by 100 MB per second, also after it had left the post, because the website's player loads its stream again and again in a hidden page. Without streaming in a hidden page it stays at 140 to 160 MB, on a video post and on Reels. Videos on pages of the website that are shown still stream
+- As a second safeguard, the hidden page starts again above 1.5 GB: 1.9 GB went down to 0.3 GB within 5 seconds, and the app went on. It waits while something is shared, during a call, and while the website is shown
+- The card for new messages: not in Messages, once per message elsewhere, gone after 6 seconds, and a press opens the chat. Looked at in both themes and at 420 wide
+- Videos from the search in Explore: the list named a sound for none of 8, now all 8 show theirs, 6 of them original sounds
+- The time beside messages and the bubble for photos seen once, with invented messages in both themes and at 420 wide
+
+Not checked: a note that is really shared. The website sends numbers for who may see it, the app sent words. It now sends the same as the website.
 
 ## Checked for version 1.11.1
 

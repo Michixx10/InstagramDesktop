@@ -83,6 +83,9 @@ public static partial class InstagramSite
         return (SitePage.Other, "");
     }
 
+    /// <summary>Which photo or video of a post its sender was looking at, as in <see cref="Models.PostMedia.Id"/>. Empty if the path does not say.</summary>
+    public static string SlideOf(string path) => SlidePart().Match(path).Groups[1].Value;
+
     /// <summary>The app's own path to a story of a group. The website has none for the user's old stories.</summary>
     public static string StoryPath(string reelId, string storyId) => $"/stories/in/{reelId}/{storyId}/";
 
@@ -132,6 +135,9 @@ public static partial class InstagramSite
 
     [GeneratedRegex(@"^(?:/[A-Za-z0-9._]+)?/(?:p|reel|reels|tv)/([A-Za-z0-9_-]{5,})/?(?:\?.*)?\z")]
     private static partial Regex PostPath();
+
+    [GeneratedRegex("[?&]carousel_share_child_media_id=([0-9_]+)")]
+    private static partial Regex SlidePart();
 
     [GeneratedRegex(@"^/stories/highlights/([0-9]+)/?(?:\?.*)?\z")]
     private static partial Regex HighlightPath();

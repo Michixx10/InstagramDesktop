@@ -33,7 +33,7 @@ public sealed partial class ShareBody : UserControl
         _post = post;
         _index = index;
         _path = post.Path;
-        _send = (person, message) => _chats.SendPostAsync(post, person, message);
+        _send = (person, message) => _chats.SendPostAsync(post, index, person, message);
         StoryButton.Visibility = Show.When(PostMenu.CanAddToStory(post));
     }
 

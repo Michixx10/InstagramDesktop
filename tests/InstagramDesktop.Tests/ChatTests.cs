@@ -94,7 +94,7 @@ public sealed class ChatTests
         Assert.Equal((true, "Hi", "m0", "Before", "❤"), (first.IsOwn, first.Text, first.Answered?.Id, first.Answered?.Summary, first.OwnReaction));
         Assert.Equal(["❤"], first.Reactions);
         Assert.Equal((true, "A notice"), (batch.Messages[1].IsNotice, batch.Messages[1].Text));
-        Assert.Contains("once", batch.Messages[2].Text, StringComparison.Ordinal);
+        Assert.Equal(("", "Photo • Only on your phone"), (batch.Messages[2].Text, batch.Messages[2].Summary));
     }
 
     [Theory]
@@ -162,6 +162,16 @@ public sealed class ChatTests
         Assert.Null(ChatParser.ParseThread(text.Replace("_page\":true", "_page\":false", StringComparison.Ordinal), "100").Next);
     }
 
+    [Theory]
+    [InlineData(200, 56500, 30000)]
+    [InlineData(12.5, 0, 12500)]
+    [InlineData(0, 0, 30000)]
+    public void ANotePlaysNoMoreThanThereIsOfASong(double seconds, long start, long length)
+    {
+        var song = new Song("1", "1", "Song", "Singer", null, null, 56500, "") { Seconds = seconds };
+        Assert.Equal((start, length), (song.PartStart, song.PartLength));
+    }
+
     [Fact]
     public void ReadsWhereASearchFoundMessages()
     {
@@ -210,17 +220,17 @@ public sealed class ChatTests
     }
 
     [Theory]
-    [InlineData("Image", 0, true, "This photo can only be viewed once. Open it in the Instagram app on your phone.")]
-    [InlineData("Video", 1, false, "This video can only be replayed once. Open it in the Instagram app on your phone.")]
-    [InlineData("Image", 2, true, "")]
-    public void ShowsOnlyCameraPhotosThatStayInTheChat(string type, int mode, bool hasPicture, string text)
+    [InlineData("Image", 0, true, "Photo • View once")]
+    [InlineData("Video", 1, false, "Video • Replay once")]
+    [InlineData("Image", 2, true, "Photo")]
+    public void ShowsOnlyCameraPhotosThatStayInTheChat(string type, int mode, bool hasPicture, string summary)
     {
         var picture = hasPicture ? """{"preview_cdn_url":"https://scontent.cdninstagram.com/a.jpg","attachment_cdn_url":"https://scontent.cdninstagram.com/b.jpg","preview_width":100,"preview_height":200}""" : "null";
         var batch = ChatParser.ParseThread(Thread(messages: Message("m1", "200", $$"""{"__typename":"SlideMessageRaven{{type}}Content","view_mode":{{mode}},"attachment":{{picture}}}""", 1000)));
 
         var message = Assert.Single(batch.Messages);
-        Assert.Equal(text, message.Text);
-        Assert.Equal(mode == 2 ? 1 : 0, message.Attachments.Count);
+        Assert.Equal(("", summary), (message.Text, message.Summary));
+        Assert.Equal(mode == 2, Assert.Single(message.Attachments).Address is not null);
     }
 
     [Theory]

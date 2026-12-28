@@ -33,6 +33,20 @@ internal static class InstagramPage
         }
         """;
 
+    /// <summary>
+    /// Keeps the website from streaming videos while nobody sees it. In a hidden page, its player loads the same video into memory
+    /// again and again, up to 10 GB, and goes on even after the page has moved. One video post on the way to a part was enough.
+    /// </summary>
+    public const string StreamOnlyOnScreen = """
+        if (window.MediaSource) {
+            const canStream = MediaSource.isTypeSupported;
+            MediaSource.isTypeSupported = type => document.visibilityState === 'visible' && canStream.call(MediaSource, type);
+        }
+        """;
+
+    /// <summary>How many bytes the page's scripts keep in memory.</summary>
+    public const string ReadMemory = "performance.memory.usedJSHeapSize";
+
     /// <summary>Returns the unread message count and whether there are new notifications, for example <c>[3, true]</c>.</summary>
     public const string ReadBadges = $$"""
         (() => {

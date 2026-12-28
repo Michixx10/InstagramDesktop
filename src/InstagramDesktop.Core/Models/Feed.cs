@@ -8,6 +8,9 @@ public sealed record PostMedia(Uri Image, Uri? Video, double Ratio, string Descr
 {
     /// <summary>The photo or video in the largest size there is. The app itself shows a smaller one that is still sharp.</summary>
     public Uri Largest { get; init; } = Video ?? Image;
+
+    /// <summary>What Instagram calls this one of the photos and videos of a post, or empty.</summary>
+    public string Id { get; init; } = "";
 }
 
 /// <param name="Note">A short line under the author, such as the location, or empty.</param>

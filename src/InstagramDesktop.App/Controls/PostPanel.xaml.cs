@@ -43,7 +43,8 @@ public sealed partial class PostPanel : UserControl
     }
 
     /// <summary>Opens a post that the app only knows by the code in its address.</summary>
-    public async Task OpenAsync(string code)
+    /// <param name="slideId">The photo or video to start at, as in <see cref="PostMedia.Id"/>, or empty for the first one.</param>
+    public async Task OpenAsync(string code, string slideId = "")
     {
         Appear(code);
         _around = [];
@@ -71,6 +72,10 @@ public sealed partial class PostPanel : UserControl
         if (post is not null)
         {
             ShowPost(post, from: new Vector3(0, 24, 0));
+            if (slideId.Length > 0)
+            {
+                View.MediaView.StartAt(slideId);
+            }
         }
         else
         {
@@ -145,6 +150,7 @@ public sealed partial class PostPanel : UserControl
         Motion.Enter(Card, from);
         View.MediaView.IsActive = IsOnScreen;
         _ = View.FriendBubbles.ShowAsync(() => IsOpen && View.Post == post);
+        _ = View.FindSoundAsync();
         Show.Window.OnPostShown(post);
     }
 

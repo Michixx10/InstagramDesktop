@@ -61,6 +61,11 @@ public class InstagramSiteTests
     [InlineData("/direct/inbox/", SitePage.Other, "")]
     public void Paths_open_the_right_page(string path, SitePage kind, string value) => Assert.Equal((kind, value), InstagramSite.Page(path));
 
+    [Theory]
+    [InlineData("/p/Ab-1_x/?igsh=1&carousel_share_child_media_id=17_5&x=2", "17_5")]
+    [InlineData("/p/Ab-1_x/", "")]
+    public void KnowsWhichPictureOfAPostWasSent(string path, string id) => Assert.Equal(id, InstagramSite.SlideOf(path));
+
     [Fact]
     public void Combining_adapters_keeps_the_best_status()
     {

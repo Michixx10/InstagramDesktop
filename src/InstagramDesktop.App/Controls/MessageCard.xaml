@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.MessageCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
+    MaxWidth="380"
+    HorizontalAlignment="Center"
+    VerticalAlignment="Top"
+    IsTabStop="False"
+    PointerEntered="OnPointerEntered"
+    PointerExited="OnPointerExited"
+    Visibility="Collapsed">
+    <Grid
+        Background="{ThemeResource IgGlassBrush}"
+        BorderBrush="{ThemeResource IgGlassBorderBrush}"
+        BorderThickness="1"
+        CornerRadius="16">
+        <Button
+            x:Name="OpenButton"
+            HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Stretch"
+            Click="OnOpenClick"
+            Style="{StaticResource PlainButtonStyle}">
+            <Grid Padding="12,12,48,12" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <controls:ChatAvatar x:Name="Avatar" Width="44" Height="44" />
+                <StackPanel Grid.Column="1" MinWidth="180" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock x:Name="Title" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        x:Name="Words"
+                        AutomationProperties.LiveSetting="Polite"
+                        FontSize="13"
+                        MaxLines="2"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Button>
+        <Button
+            Margin="0,0,8,0"
+            Padding="8"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            AutomationProperties.Name="Close"
+            Click="OnCloseClick"
+            Style="{StaticResource PlainButtonStyle}">
+            <FontIcon FontSize="12" Glyph="&#xE711;" />
+        </Button>
+    </Grid>
+</UserControl>

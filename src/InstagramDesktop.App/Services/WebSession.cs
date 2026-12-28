@@ -45,6 +45,12 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
 
     private readonly SemaphoreSlim _taking = new(1);
 
+    // The page normally needs about 100 MB. If it ever keeps far more, it starts again before Windows runs out of memory.
+    private const long MostMemory = 1_500_000_000;
+    private static readonly TimeSpan BetweenFreshPages = TimeSpan.FromMinutes(2);
+    private DateTimeOffset _freshAt;
+    private int _uploads;
+
     // The value of OpenCount while that open is only passing through the home page.
     private int _passingHome = -1;
 
@@ -156,6 +162,7 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
         _badgeTimer.Tick += async (_, _) => await ReadBadgesAsync();
         _badgeTimer.Start();
         await _web.AddScriptToExecuteOnDocumentCreatedAsync(InstagramPage.HideSidebar);
+        await _web.AddScriptToExecuteOnDocumentCreatedAsync(InstagramPage.StreamOnlyOnScreen);
         await UpdateStateAsync();
         if (State == SessionState.SignedIn)
         {
@@ -247,6 +254,9 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
 
     private async Task<JsonElement> AskPageAsync(string method, object call, TimeSpan patience)
     {
+        // Only uploads and sharing get this long.
+        var isUpload = patience > TimeSpan.FromMinutes(1);
+        _uploads += isUpload ? 1 : 0;
         try
         {
             await _ready.Task.WaitAsync(patience);
@@ -261,6 +271,10 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
         catch (Exception ex) when (ex is COMException or ArgumentException or TimeoutException or InvalidOperationException)
         {
             throw new InstagramException("Instagram's page changed before it could answer.");
+        }
+        finally
+        {
+            _uploads -= isUpload ? 1 : 0;
         }
     }
 
@@ -379,6 +393,13 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
         }
 
         Caller = JsonSerializer.Deserialize<string?>(await RunAsync(InstagramPage.ReadCaller)) ?? "";
+        if (long.TryParse(await RunAsync(InstagramPage.ReadMemory), out var memory) && memory > MostMemory
+            && !IsOnScreen && !IsLoading && _uploads == 0 && Caller.Length == 0 && DateTimeOffset.Now - _freshAt > BetweenFreshPages)
+        {
+            Trace.TraceWarning($"Instagram's hidden page kept {memory / 1_000_000} MB, so it is loaded again.");
+            _freshAt = DateTimeOffset.Now;
+            Navigate("/");
+        }
     }
 
     /// <summary>Opens a call in a window of its own.</summary>

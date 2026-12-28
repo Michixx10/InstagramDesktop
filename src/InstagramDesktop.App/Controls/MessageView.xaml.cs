@@ -3,6 +3,7 @@ using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
 using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
+using InstagramDesktop.Infrastructure.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -10,6 +11,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 
 namespace InstagramDesktop.App.Controls;
@@ -28,6 +30,8 @@ public sealed partial class MessageView : UserControl
 
     private static readonly Brush Clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
 
+    private static readonly SettingsStore s_settings = App.Services.GetRequiredService<SettingsStore>();
+
     private LinearGradientBrush? _gradient;
 
     // The part of the list that is on screen, seen from here.
@@ -45,6 +49,8 @@ public sealed partial class MessageView : UserControl
             _viewport = e.EffectiveViewport;
             PlaceGradient();
         };
+        // The user may come back from the settings.
+        Loaded += (_, _) => ShowStamp();
         GotFocus += (_, _) => Actions.Opacity = 1;
         LostFocus += (_, _) => Actions.Opacity = 0;
         Root.ContextRequested += (_, e) =>
@@ -87,7 +93,7 @@ public sealed partial class MessageView : UserControl
             PaintBubble(OtherFill, isOwn: false);
             Show.Paint(OwnText, TextBlock.ForegroundProperty, value?.OwnText);
             Show.Paint(OtherText, TextBlock.ForegroundProperty, value?.OtherText);
-            foreach (var words in new[] { Time, Notice, Sender, QuoteTitle, Status })
+            foreach (var words in new[] { Time, Notice, Sender, QuoteTitle, Stamp, Status })
             {
                 Show.Paint(words, TextBlock.ForegroundProperty, value?.Details);
             }
@@ -171,12 +177,13 @@ public sealed partial class MessageView : UserControl
         // The buttons stand on the inner side of the message.
         Beside.HorizontalAlignment = side;
         Beside.Children.Clear();
-        foreach (var part in isOwn ? new UIElement[] { Actions, Body } : [Body, Actions])
+        foreach (var part in isOwn ? new UIElement[] { Actions, Stamp, Body } : [Body, Stamp, Actions])
         {
             Beside.Children.Add(part);
         }
 
         Actions.Visibility = Show.When(CanAct);
+        ShowStamp();
         ShowMedia(message, side);
         ShowText(message);
         Bubble.HorizontalAlignment = side;
@@ -195,8 +202,10 @@ public sealed partial class MessageView : UserControl
         Failed.Visibility = Show.When(row.HasFailed);
         Failed.HorizontalAlignment = Status.HorizontalAlignment = side;
         Show.Text(Status, row.HasFailed ? "" : row.Status);
-        AutomationProperties.SetName(this, $"{(isOwn ? "You" : message.SenderName)}: {(message.Text.Length > 0 ? message.Text : "attachment")}, {message.SentAt.ToLocalTime():t}");
+        AutomationProperties.SetName(this, $"{(isOwn ? "You" : message.SenderName)}: {message.Summary}, {message.SentAt.ToLocalTime():t}");
     }
+
+    private void ShowStamp() => Show.Text(Stamp, s_settings.Current.ShowsTimes && Row is { } row ? $"{row.Message.SentAt.ToLocalTime():t}" : "");
 
     /// <summary>What the message answers: a note, or another message with its picture.</summary>
     private void ShowQuote(ChatMessage message, HorizontalAlignment side)
@@ -269,6 +278,7 @@ public sealed partial class MessageView : UserControl
                 AttachmentKind.Share => CreateShare(attachment),
                 AttachmentKind.Sticker => CreateSticker(attachment),
                 AttachmentKind.Song => CreateSong(attachment),
+                AttachmentKind.Once => CreateOnce(attachment, message.IsOwn),
                 _ => CreatePicture(attachment, FileName(message, attachment)),
             };
             view.HorizontalAlignment = side;
@@ -319,6 +329,32 @@ public sealed partial class MessageView : UserControl
         var border = new Border { Width = MediaWidth, Padding = new Thickness(8), CornerRadius = new CornerRadius(Round), Child = row, Style = (Style)Application.Current.Resources["OtherBubbleStyle"] };
         PaintBubble(border, isOwn: false);
         return border;
+    }
+
+    /// <summary>A photo or video that can only be seen once, which Instagram gives to phones alone. Its colours tell it from words.</summary>
+    private static Border CreateOnce(Attachment once, bool isOwn)
+    {
+        static TextBlock Words(string text, double size) => new() { FontSize = size, Style = (Style)Application.Current.Resources["OwnBubbleTextStyle"], Text = text };
+        var one = Words("1", 13);
+        one.HorizontalAlignment = HorizontalAlignment.Center;
+        one.VerticalAlignment = VerticalAlignment.Center;
+        var title = Words(once.Title, 14);
+        title.FontWeight = one.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+        var mark = new Grid
+        {
+            Width = 28,
+            Height = 28,
+            Children = { new Ellipse { Stroke = one.Foreground, StrokeDashArray = [2.4, 1.8], StrokeDashCap = PenLineCap.Round, StrokeThickness = 1.75 }, one },
+        };
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Children = { mark, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title, Words(once.Text, 12) } } },
+        };
+        var bubble = new Border { Padding = new Thickness(10, 8, 16, 8), CornerRadius = new CornerRadius(Round), Child = row, Style = (Style)Application.Current.Resources["OnceBubbleStyle"] };
+        ToolTipService.SetToolTip(bubble, isOwn ? "Instagram shows it only on phones" : "Open it in the Instagram app on your phone");
+        return bubble;
     }
 
     private static PostMedia? ToMedia(Attachment attachment) => (attachment.Preview ?? attachment.Address) is not { } still ? null

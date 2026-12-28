@@ -26,6 +26,9 @@ public sealed record AppSettings(
     /// <summary>Whether the latest conversations stand beside the feed on Home.</summary>
     public bool ShowsChatsOnHome { get; init; } = true;
 
+    /// <summary>Whether every message in a chat says when it was sent.</summary>
+    public bool ShowsTimes { get; init; }
+
     /// <summary>How loud videos are while their sound is on, from 0 to 1.</summary>
     public double Volume { get; init; } = 1;
 

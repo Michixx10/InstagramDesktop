@@ -114,7 +114,7 @@ public sealed class FeedTests
     {
         var video = $",\"video_versions\":[{Image(480, 853, "v480")},{Image(720, 1280, "v720")}]";
         var slides = ",\"carousel_media\":[{\"image_versions2\":{\"candidates\":[" + Image(1080, 1080, "one") + "]}},"
-            + "{\"image_versions2\":{\"candidates\":[" + Image(1080, 1080, "two") + "]}" + video + "}]";
+            + "{\"id\":\"17_5\",\"image_versions2\":{\"candidates\":[" + Image(1080, 1080, "two") + "]}" + video + "}]";
         var batch = FeedParser.Parse(OneLine(Timeline(
             $"{{\"media\":{Media("1", video)}}}",
             $"{{\"media\":null,\"explore_story\":{{\"media\":{Media("2", slides)}}}}}")));
@@ -123,6 +123,7 @@ public sealed class FeedTests
         Assert.Equal("Suggested for you", batch.Posts[1].Note);
         Assert.Equal([null, Cdn + "v720"], batch.Posts[1].Media.Select(media => media.Video?.ToString()));
         Assert.Equal([Cdn + "one", Cdn + "v720"], batch.Posts[1].Media.Select(media => media.Largest.ToString()));
+        Assert.Equal(["", "17_5"], batch.Posts[1].Media.Select(media => media.Id));
     }
 
     [Fact]

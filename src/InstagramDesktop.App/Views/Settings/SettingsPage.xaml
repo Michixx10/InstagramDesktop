@@ -33,6 +33,11 @@
                 </StackPanel>
 
                 <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Chats" />
+                    <ToggleSwitch AutomationProperties.Name="Show the time of every message" IsOn="{x:Bind ViewModel.ShowsTimes, Mode=TwoWay}" OffContent="Show the time of every message" OnContent="Show the time of every message" />
+                </StackPanel>
+
+                <StackPanel Spacing="8">
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Reactions" />
                     <ItemsControl Margin="-8,0,0,0" IsTabStop="False" ItemsSource="{x:Bind ViewModel.Reactions, Mode=OneWay}">
                         <ItemsControl.ItemsPanel>
@@ -67,12 +72,12 @@
 
                 <StackPanel Spacing="8">
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Notifications" />
-                    <ToggleSwitch AutomationProperties.Name="Windows notifications for new messages" IsOn="{x:Bind ViewModel.ShowsMessages, Mode=TwoWay}" OffContent="New messages and calls" OnContent="New messages and calls" />
+                    <ToggleSwitch AutomationProperties.Name="New messages and calls" IsOn="{x:Bind ViewModel.ShowsMessages, Mode=TwoWay}" OffContent="New messages and calls" OnContent="New messages and calls" />
                     <ToggleSwitch AutomationProperties.Name="Comments, mentions and tags" IsOn="{x:Bind ViewModel.ShowsComments, Mode=TwoWay}" OffContent="Comments, mentions and tags" OnContent="Comments, mentions and tags" />
                     <ToggleSwitch AutomationProperties.Name="Likes" IsOn="{x:Bind ViewModel.ShowsLikes, Mode=TwoWay}" OffContent="Likes" OnContent="Likes" />
                     <ToggleSwitch AutomationProperties.Name="New followers and follow requests" IsOn="{x:Bind ViewModel.ShowsFollowers, Mode=TwoWay}" OffContent="New followers and follow requests" OnContent="New followers and follow requests" />
                     <ToggleSwitch AutomationProperties.Name="Show what they wrote" IsEnabled="{x:Bind ViewModel.CanShowWords, Mode=OneWay}" IsOn="{x:Bind ViewModel.ShowsWords, Mode=TwoWay}" OffContent="Show what they wrote" OnContent="Show what they wrote" />
-                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="You can answer a message right in its notification. Comments, likes and followers can take up to 5 minutes." />
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="While you use the app, a new message shows at the top of it. Otherwise Windows tells you, and you can answer right there. Comments, likes and followers can take up to 5 minutes." />
                 </StackPanel>
 
                 <StackPanel Spacing="8">

@@ -86,6 +86,20 @@ public sealed class SettingsViewModel(ThemeService themes, IntegrationStatusView
         }
     }
 
+    /// <summary>Whether every message in a chat says when it was sent.</summary>
+    public bool ShowsTimes
+    {
+        get => store.Current.ShowsTimes;
+        set
+        {
+            if (value != ShowsTimes)
+            {
+                store.Current = store.Current with { ShowsTimes = value };
+                OnPropertyChanged();
+            }
+        }
+    }
+
     /// <summary>The emojis that stand ready to react to a message.</summary>
     public string[] Reactions => FeedText.Symbols(store.Current.Reactions);
 

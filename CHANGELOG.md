@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.12.0
+
+### Added
+
+- **Send a slideshow from the picture you are on.** The chat shows that picture, and the post opens right there. Slideshows that others send you open at their picture too
+- **A new message shows at the top of the app** while you look at something else: who wrote, and what. Press it to open the chat. In Settings, the switch for new messages turns it off
+- **The time beside every message**, if you turn it on in Settings under Chats
+- Photos and videos that can be seen once have a bubble of their own, in pink and purple. They still open only on your phone
+
+### Fixed
+
+- The app could take up more and more memory, up to 10 GB, until Windows ran short of it. The website behind the app kept loading a video that nobody saw
+- Videos opened from Explore show their song or original sound
+- Sharing a note was refused. The app told Instagram who may see it in words, where the website sends numbers. Now it does the same
+
 ## 1.11.1
 
 ### Fixed
