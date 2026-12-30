@@ -173,8 +173,11 @@ Each adapter reports a status per feature: `native`, `partial`, `web_view` or `u
 | Everything bundled in the setup file | The app then needs no .NET, Windows App Runtime or Python on the PC |
 | Installed for one user in `%LOCALAPPDATA%\Programs` | Needs no administrator rights |
 | SDK and NuGet packages inside the project folder | Leaves the rest of the PC as it is, and needs no administrator rights |
-| `NavigationView` for the sidebar | It already handles the three widths, keyboard use and screen readers |
-| Logo inside a sidebar separator | `NavigationView` hides its header in the icon-only layout but keeps separators |
+| `NavigationView` for the sidebar | It already handles the narrow layout, keyboard use and screen readers |
+| The sidebar is always laid out open and only cut off to its icons | Nothing inside moves when it opens, and the page behind it does not have to be laid out again |
+| Logo inside a sidebar separator | The header of `NavigationView` comes with space of its own |
+| A theme changes the colours of the brushes in the light or dark set | Everything on screen shares them, so it changes at once, and Windows' own controls follow. High contrast stays as it is |
+| Slideshows are a `ScrollViewer` that stops at each picture | Windows moves it with a finger, or two on a touchpad |
 | One WebView2 for everything | Each one costs a few hundred MB, and the session belongs in one place |
 | The app talks to WebView2, not Python | The session cookie would otherwise have to leave the encrypted profile |
 | Posts are read in C#, not in Python | They arrive inside the app, and private data would otherwise travel to a second process for nothing |

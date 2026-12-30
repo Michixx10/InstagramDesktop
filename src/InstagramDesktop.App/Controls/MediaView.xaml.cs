@@ -50,6 +50,9 @@ public sealed partial class MediaView : UserControl
     private IReadOnlyList<PostMedia> _media = [];
     private FeedPost? _post;
     private int _index;
+
+    // While a button or a key moves the slides, and not the user's fingers.
+    private bool _isSliding;
     private bool _isActive;
     private bool _isPointerOver;
     private MediaPlayer? _player;
@@ -102,6 +105,8 @@ public sealed partial class MediaView : UserControl
         }
     }
 
+    private ScrollMode SlideMode => _media.Count > 1 ? ScrollMode.Enabled : ScrollMode.Disabled;
+
     private Stretch Fit => IsWhole ? Stretch.Uniform : Stretch.UniformToFill;
 
     /// <summary>Loads the video, so it can start at once when the user gets there.</summary>
@@ -142,6 +147,7 @@ public sealed partial class MediaView : UserControl
         _media = media;
         _post = post;
         _index = 0;
+        Slides.HorizontalScrollMode = SlideMode;
         Track.Children.Clear();
         Dots.Children.Clear();
         foreach (var _ in media)
@@ -195,6 +201,13 @@ public sealed partial class MediaView : UserControl
             return;
         }
 
+        Turn(index);
+        Slide(animate);
+    }
+
+    /// <summary>Makes another photo or video the current one, without moving the slides.</summary>
+    private void Turn(int index)
+    {
         StopVideo();
         _index = index;
 
@@ -204,7 +217,6 @@ public sealed partial class MediaView : UserControl
             LoadPicture(i);
         }
 
-        Motion.SlideTo(Track, (float)(-index * Root.ActualWidth), animate);
         for (var i = 0; i < Dots.Children.Count; i++)
         {
             Dots.Children[i].Opacity = i == index ? 1 : 0.45;
@@ -528,7 +540,47 @@ public sealed partial class MediaView : UserControl
         }
 
         Root.Clip = new RectangleGeometry { Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height) };
-        Motion.SlideTo(Track, (float)(-_index * e.NewSize.Width), animate: false);
+    }
+
+    // Only now is there room to scroll to the current slide.
+    private void OnTrackSizeChanged(object sender, SizeChangedEventArgs e) => Slide(animate: false);
+
+    private void Slide(bool animate)
+    {
+        if (!animate)
+        {
+            // Otherwise Windows goes no further than to the next slide.
+            Slides.HorizontalSnapPointsType = SnapPointsType.None;
+        }
+
+        _isSliding = Slides.ChangeView(_index * Root.ActualWidth, null, null, disableAnimation: !animate || !Motion.CanMove);
+        Slides.HorizontalSnapPointsType = SnapPointsType.MandatorySingle;
+    }
+
+    /// <summary>Follows the slides when it was the user who moved them.</summary>
+    private void OnSlid(object sender, ScrollViewerViewChangedEventArgs e)
+    {
+        if (_isSliding && e.IsIntermediate)
+        {
+            return;
+        }
+
+        _isSliding = false;
+        var index = (int)Math.Round(Slides.HorizontalOffset / Root.ActualWidth);
+        if (index != _index && index >= 0 && index < _media.Count)
+        {
+            Turn(index);
+        }
+    }
+
+    private void OnWheel(object sender, PointerRoutedEventArgs e)
+    {
+        // The slides would turn a normal wheel sideways and stop the page. Switched off for a moment, they let it through.
+        if (!e.GetCurrentPoint(null).Properties.IsHorizontalMouseWheel)
+        {
+            Slides.HorizontalScrollMode = ScrollMode.Disabled;
+            DispatcherQueue.TryEnqueue(() => Slides.HorizontalScrollMode = SlideMode);
+        }
     }
 
     /// <summary>Holding the left or right third of a video plays it faster until it is let go.</summary>

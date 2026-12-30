@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls">
 
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
@@ -36,7 +37,29 @@
                 <GradientStop Offset="0" Color="#D62976" />
                 <GradientStop Offset="1" Color="#962FBF" />
             </LinearGradientBrush>
-            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="IgBackgroundBrush" />
+            <!-- The sidebar, the top edge of the window and names look different only in the old Instagram themes. -->
+            <LinearGradientBrush x:Key="IgSidebarBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#FFFFFF" />
+                <GradientStop Offset="1" Color="#FFFFFF" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="IgSidebarTextBrush" Color="#0C1014" />
+            <SolidColorBrush x:Key="IgSidebarChosenTextBrush" Color="#0C1014" />
+            <SolidColorBrush x:Key="IgSidebarHoverBrush" Color="#E9ECEF" />
+            <SolidColorBrush x:Key="IgSidebarChosenBrush" Color="#F3F5F7" />
+            <SolidColorBrush x:Key="IgSidebarEdgeBrush" Color="#DBDFE4" />
+            <LinearGradientBrush x:Key="IgBandBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="Transparent" />
+                <GradientStop Offset="1" Color="Transparent" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="IgBandTextBrush" Color="#0C1014" />
+            <SolidColorBrush x:Key="IgNameBrush" Color="#0C1014" />
+            <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="IgSidebarTextBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundPointerOver" ResourceKey="IgSidebarChosenTextBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundPressed" ResourceKey="IgSidebarChosenTextBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelected" ResourceKey="IgSidebarChosenTextBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelectedPointerOver" ResourceKey="IgSidebarChosenTextBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelectedPressed" ResourceKey="IgSidebarChosenTextBrush" />
+            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="IgSidebarBrush" />
             <SolidColorBrush x:Key="AccentButtonBackground" Color="#4A5DF9" />
             <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#4150F7" />
             <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#3A48DE" />
@@ -48,15 +71,14 @@
             <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="Transparent" />
             <SolidColorBrush x:Key="InfoBadgeBackground" Color="#FF3040" />
             <SolidColorBrush x:Key="InfoBadgeForeground" Color="White" />
-            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
+            <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="IgSidebarBrush" />
             <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="IgBackgroundBrush" />
-            <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="IgBorderBrush" />
             <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
             <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="Transparent" />
-            <StaticResource x:Key="NavigationViewItemBackgroundPointerOver" ResourceKey="IgHoverBrush" />
-            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="IgHoverBrush" />
-            <StaticResource x:Key="NavigationViewItemBackgroundPressed" ResourceKey="IgPressedBrush" />
-            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="IgPressedBrush" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPressed" Color="Transparent" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="IgCardBrush" Color="#D9151A20" />
@@ -89,7 +111,29 @@
                 <GradientStop Offset="0" Color="#D62976" />
                 <GradientStop Offset="1" Color="#962FBF" />
             </LinearGradientBrush>
-            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="IgBackgroundBrush" />
+            <!-- The sidebar, the top edge of the window and names look different only in the old Instagram themes. -->
+            <LinearGradientBrush x:Key="IgSidebarBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#0C1014" />
+                <GradientStop Offset="1" Color="#0C1014" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="IgSidebarTextBrush" Color="#F8F9F9" />
+            <SolidColorBrush x:Key="IgSidebarChosenTextBrush" Color="#F8F9F9" />
+            <SolidColorBrush x:Key="IgSidebarHoverBrush" Color="#25292E" />
+            <SolidColorBrush x:Key="IgSidebarChosenBrush" Color="#1A1E23" />
+            <SolidColorBrush x:Key="IgSidebarEdgeBrush" Color="#25292E" />
+            <LinearGradientBrush x:Key="IgBandBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="Transparent" />
+                <GradientStop Offset="1" Color="Transparent" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="IgBandTextBrush" Color="#F8F9F9" />
+            <SolidColorBrush x:Key="IgNameBrush" Color="#F8F9F9" />
+            <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="IgSidebarTextBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundPointerOver" ResourceKey="IgSidebarChosenTextBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundPressed" ResourceKey="IgSidebarChosenTextBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelected" ResourceKey="IgSidebarChosenTextBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelectedPointerOver" ResourceKey="IgSidebarChosenTextBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelectedPressed" ResourceKey="IgSidebarChosenTextBrush" />
+            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="IgSidebarBrush" />
             <SolidColorBrush x:Key="AccentButtonBackground" Color="#4A5DF9" />
             <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#4150F7" />
             <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#3A48DE" />
@@ -101,15 +145,14 @@
             <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="Transparent" />
             <SolidColorBrush x:Key="InfoBadgeBackground" Color="#FF3040" />
             <SolidColorBrush x:Key="InfoBadgeForeground" Color="White" />
-            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
+            <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="IgSidebarBrush" />
             <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="IgBackgroundBrush" />
-            <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="IgBorderBrush" />
             <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
             <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="Transparent" />
-            <StaticResource x:Key="NavigationViewItemBackgroundPointerOver" ResourceKey="IgHoverBrush" />
-            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="IgHoverBrush" />
-            <StaticResource x:Key="NavigationViewItemBackgroundPressed" ResourceKey="IgPressedBrush" />
-            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="IgPressedBrush" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPressed" Color="Transparent" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
             <SolidColorBrush x:Key="IgCardBrush" Color="{ThemeResource SystemColorWindowColor}" />
@@ -133,6 +176,15 @@
             <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
             <SolidColorBrush x:Key="IgOnceBubbleBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="IgSidebarBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="IgSidebarTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="IgSidebarChosenTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="IgSidebarHoverBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="IgSidebarChosenBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="IgSidebarEdgeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="IgBandBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="IgBandTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="IgNameBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
@@ -352,12 +404,98 @@
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
     </Style>
 
+    <!-- What glides behind the tabs. The sidebar makes them only as wide as it shows. -->
+    <Style x:Key="TabChosenStyle" TargetType="Border">
+        <Setter Property="Width" Value="220" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Background" Value="{ThemeResource IgSidebarChosenBrush}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style x:Key="TabHoverStyle" BasedOn="{StaticResource TabChosenStyle}" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource IgSidebarHoverBrush}" />
+    </Style>
+    <Style x:Key="SidebarEdgeStyle" TargetType="Border">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Background" Value="{ThemeResource IgSidebarEdgeBrush}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
     <!-- A part of a page that stands out from what is behind it. -->
     <Style x:Key="CardStyle" TargetType="StackPanel">
         <Setter Property="Background" Value="{ThemeResource IgCardBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource IgBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="16" />
+    </Style>
+
+    <Style x:Key="SecondaryTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{ThemeResource IgSecondaryTextBrush}" />
+    </Style>
+
+    <!-- Lines in a card. The first one has no border above. -->
+    <Style TargetType="controls:SettingRow">
+        <Setter Property="BorderBrush" Value="{ThemeResource IgBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Foreground" Value="{ThemeResource IgTextBrush}" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="MinHeight" Value="56" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:SettingRow">
+                    <Grid
+                        Padding="{TemplateBinding Padding}"
+                        Background="Transparent"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            x:Name="Icon"
+                            Margin="0,0,16,0"
+                            FontSize="18"
+                            Foreground="{TemplateBinding Foreground}"
+                            Glyph="{TemplateBinding Glyph}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock
+                                FontSize="14"
+                                Foreground="{TemplateBinding Foreground}"
+                                Text="{TemplateBinding Title}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="NoteText"
+                                FontSize="12"
+                                Style="{StaticResource SecondaryTextStyle}"
+                                Text="{TemplateBinding Note}" />
+                        </StackPanel>
+                        <ContentPresenter
+                            Grid.Column="2"
+                            Margin="16,0,0,0"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A key of the keyboard. -->
+    <Style x:Key="KeyCapStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource IgHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource IgBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1,1,1,2" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="MinWidth" Value="26" />
+        <Setter Property="Padding" Value="8,3" />
     </Style>
 
     <Style x:Key="PageTitleStyle" TargetType="TextBlock">
@@ -372,11 +510,5 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{ThemeResource IgTextBrush}" />
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
-    </Style>
-
-    <Style x:Key="SecondaryTextStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="Foreground" Value="{ThemeResource IgSecondaryTextBrush}" />
     </Style>
 </ResourceDictionary>

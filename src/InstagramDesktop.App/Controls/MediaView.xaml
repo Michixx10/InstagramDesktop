@@ -10,10 +10,21 @@
     PointerExited="OnPointerExited"
     UseSystemFocusVisuals="True">
     <Grid x:Name="Root" Background="{ThemeResource IgHoverBrush}" DoubleTapped="OnDoubleTapped" PointerPressed="OnPointerPressed" SizeChanged="OnSizeChanged" Tapped="OnTapped">
-        <!-- A canvas, because any other panel would cut off the slides next to the current one. -->
-        <Canvas>
-            <StackPanel x:Name="Track" Orientation="Horizontal" />
-        </Canvas>
+        <!-- Windows lets it follow a finger, or two on a touchpad, and stop at a slide. -->
+        <ScrollViewer
+            x:Name="Slides"
+            HorizontalScrollBarVisibility="Hidden"
+            HorizontalSnapPointsType="MandatorySingle"
+            VerticalScrollBarVisibility="Disabled"
+            VerticalScrollMode="Disabled"
+            ViewChanged="OnSlid">
+            <StackPanel
+                x:Name="Track"
+                Background="Transparent"
+                Orientation="Horizontal"
+                PointerWheelChanged="OnWheel"
+                SizeChanged="OnTrackSizeChanged" />
+        </ScrollViewer>
         <Border
             x:Name="PausedMark"
             Width="64"

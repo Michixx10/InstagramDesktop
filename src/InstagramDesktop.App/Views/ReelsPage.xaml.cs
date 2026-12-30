@@ -197,8 +197,14 @@ public sealed partial class ReelsPage : Page, INativePage
 
     private void OnWheel(object sender, PointerRoutedEventArgs e)
     {
+        var wheel = e.GetCurrentPoint(this).Properties;
+        if (wheel.IsHorizontalMouseWheel)
+        {
+            return;
+        }
+
         // A touchpad sends many small steps, and keeps rolling after the fingers left.
-        var delta = e.GetCurrentPoint(this).Properties.MouseWheelDelta;
+        var delta = wheel.MouseWheelDelta;
         _wheel = Math.Sign(delta) == Math.Sign(_wheel) ? _wheel + delta : delta;
         if (Math.Abs(_wheel) >= NotchDelta)
         {

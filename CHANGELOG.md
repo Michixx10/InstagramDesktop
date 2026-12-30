@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.14.0
+
+### Added
+
+- **11 new themes** in Settings: Black, Instagram 2015, Instagram 2012, Ocean, Forest, Plum, Sunset, Blossom, Sand, Lavender and Mint. The two old Instagram themes have the blue bar at the top, blue names and the old camera
+- **Swipe through slideshows** with two fingers on the touchpad, or with a finger on a touchscreen. The picture follows, one for each swipe
+
+### Changed
+
+- **The sidebar shows only its icons** and opens with the names when the mouse is on it. The page behind it stays where it is, and one highlight glides from tab to tab
+- **A new look for Settings**: your account at the top, a small picture of each theme, and the rest in groups with icons, side by side in a wide window
+
+### Fixed
+
+- The highlight in Notifications no longer flashes white
+
 ## 1.13.0
 
 ### Added

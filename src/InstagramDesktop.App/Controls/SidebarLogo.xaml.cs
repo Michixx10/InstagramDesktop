@@ -1,24 +1,34 @@
-using Microsoft.UI.Xaml;
+using InstagramDesktop.App.Services;
+using InstagramDesktop.App.Views;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml.Controls;
 
 namespace InstagramDesktop.App.Controls;
 
-/// <summary>Shows the wordmark in the open sidebar and a small tile in the icon-only one.</summary>
+/// <summary>Shows the wordmark in the open sidebar and a small tile in the strip of icons.</summary>
 public sealed partial class SidebarLogo : UserControl
 {
-    private const double WordmarkMinWidth = 180;
-    private bool _isCompact;
+    private readonly ThemeService _themes = App.Services.GetRequiredService<ThemeService>();
+    private bool _isWide;
 
-    public SidebarLogo() => InitializeComponent();
-
-    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    public SidebarLogo()
     {
-        var isCompact = e.NewSize.Width < WordmarkMinWidth;
-        if (isCompact != _isCompact)
-        {
-            _isCompact = isCompact;
-            Motion.FadeTo(Wordmark, isCompact ? 0 : 1);
-            Motion.FadeTo(Tile, isCompact ? 1 : 0);
-        }
+        InitializeComponent();
+        _themes.Changed += Update;
+    }
+
+    public void SetWide(bool isWide)
+    {
+        _isWide = isWide;
+        Update();
+    }
+
+    private void Update()
+    {
+        // The old Instagram themes have the name at the top of the window already.
+        var hasWordmark = _isWide && !_themes.IsRetro;
+        Camera.Visibility = Show.When(_themes.IsRetro);
+        Motion.FadeTo(Wordmark, hasWordmark ? 1 : 0);
+        Motion.FadeTo(Tile, hasWordmark ? 0 : 1);
     }
 }

@@ -23,7 +23,7 @@
         </Button>
         <StackPanel Grid.Column="1" Spacing="2">
             <StackPanel Orientation="Horizontal" Spacing="4">
-                <Button x:Name="AuthorButton" Click="OnAuthorClick" FontWeight="SemiBold" Style="{StaticResource PlainButtonStyle}" />
+                <Button x:Name="AuthorButton" Click="OnAuthorClick" FontWeight="SemiBold" Foreground="{ThemeResource IgNameBrush}" Style="{StaticResource PlainButtonStyle}" />
                 <controls:VerifiedMark x:Name="Verified" VerticalAlignment="Center" />
                 <TextBlock x:Name="Age" Style="{StaticResource SecondaryTextStyle}" />
             </StackPanel>

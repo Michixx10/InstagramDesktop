@@ -6,7 +6,7 @@ using InstagramDesktop.Infrastructure.Settings;
 
 namespace InstagramDesktop.App.ViewModels;
 
-public sealed class SettingsViewModel(ThemeService themes, IntegrationStatusViewModel integration, SettingsStore store, Background background, Updater updater) : ObservableObject
+public sealed class SettingsViewModel(IntegrationStatusViewModel integration, SettingsStore store, Background background, Updater updater) : ObservableObject
 {
     public IntegrationStatusViewModel Integration { get; } = integration;
 
@@ -181,21 +181,6 @@ public sealed class SettingsViewModel(ThemeService themes, IntegrationStatusView
             if (value != StartsWithWindows)
             {
                 background.Change(store.Current with { StartsWithWindows = value });
-                OnPropertyChanged();
-            }
-        }
-    }
-
-    /// <summary>Index into the theme list, in <see cref="AppTheme"/> order.</summary>
-    public int ThemeIndex
-    {
-        get => (int)themes.Theme;
-        set
-        {
-            // The radio group reports -1 while it loads.
-            if (value >= 0 && value != ThemeIndex)
-            {
-                themes.Theme = (AppTheme)value;
                 OnPropertyChanged();
             }
         }

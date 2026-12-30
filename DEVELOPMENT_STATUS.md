@@ -1,10 +1,10 @@
 # Development status
 
-Last updated: 2026-12-28
+Last updated: 2026-12-30
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.13.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.14.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -146,6 +146,14 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.14.0
+
+- The sidebar, filmed frame by frame from inside the app: it opens and closes without a jump, also when it turns around halfway, and does not open when the mouse only passes by. It opens for the keyboard too. After changing between a narrow and a wide window it stays right
+- Slideshows with invented pictures, moved from inside the app the way a finger does: one picture for each swipe, and the right one after jumps and changes of width. On Home, every slideshow stayed on its picture while the feed scrolled
+- The words of all 11 new themes stand out enough from what is behind them, in an automatic test. Looked at on whole pages: Instagram 2015 and 2012, Ocean, Plum, Sunset, Blossom and Sand
+- Settings in a wide and a narrow window
+- Not checked: a real touchpad and a real mouse wheel on a slideshow, the sidebar with a real mouse, high contrast, and whole pages in Black, Forest, Lavender and Mint
 
 ## Checked for version 1.13.0
 

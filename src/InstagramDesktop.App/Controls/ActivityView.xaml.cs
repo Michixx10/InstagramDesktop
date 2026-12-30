@@ -1,11 +1,13 @@
 using InstagramDesktop.App.Views;
 using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
+using Microsoft.UI.Input;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
+using Windows.Foundation;
 
 namespace InstagramDesktop.App.Controls;
 
@@ -15,12 +17,17 @@ public sealed partial class ActivityView : UserControl
     public static readonly DependencyProperty ItemProperty = DependencyProperty.Register(
         nameof(Item), typeof(ActivityItem), typeof(ActivityView), new PropertyMetadata(null, (view, _) => ((ActivityView)view).OnItemChanged()));
 
+    private bool _isHighlighted;
+
     public ActivityView()
     {
         InitializeComponent();
-        Row.PointerEntered += (_, _) => VisualStateManager.GoToState(this, Item?.Path.Length > 0 ? "PointerOver" : "Normal", false);
-        Row.PointerExited += (_, _) => VisualStateManager.GoToState(this, "Normal", false);
-        Row.PointerCaptureLost += (_, _) => VisualStateManager.GoToState(this, "Normal", false);
+        Row.PointerEntered += (_, e) => SetHighlight(e.Pointer.PointerDeviceType != PointerDeviceType.Touch && Item?.Path.Length > 0);
+        Row.PointerExited += (_, _) => SetHighlight(false);
+        // A press can end outside the row.
+        Row.PointerCaptureLost += (_, e) => SetHighlight(_isHighlighted && new Rect(0, 0, Row.ActualWidth, Row.ActualHeight).Contains(e.GetCurrentPoint(Row).Position));
+        // The page that a press opens can take the row away without telling it that the mouse left.
+        Unloaded += (_, _) => SetHighlight(false);
     }
 
     public ActivityItem? Item
@@ -29,8 +36,18 @@ public sealed partial class ActivityView : UserControl
         set => SetValue(ItemProperty, value);
     }
 
+    private void SetHighlight(bool isOn)
+    {
+        if (_isHighlighted != isOn)
+        {
+            _isHighlighted = isOn;
+            Motion.FadeTo(Highlight, isOn ? 1 : 0);
+        }
+    }
+
     private void OnItemChanged()
     {
+        SetHighlight(false);
         if (Item is not { } item)
         {
             return;

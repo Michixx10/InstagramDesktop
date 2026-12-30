@@ -4,27 +4,12 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:InstagramDesktop.App.Controls">
-    <Grid
-        x:Name="Row"
-        Padding="12,10"
-        Background="Transparent"
-        CornerRadius="10">
-        <Grid.BackgroundTransition>
-            <BrushTransition Duration="0:0:0.12" />
-        </Grid.BackgroundTransition>
+    <Grid x:Name="Row" Background="Transparent">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup>
-                <VisualState x:Name="Normal" />
-                <VisualState x:Name="PointerOver">
-                    <VisualState.Setters>
-                        <Setter Target="Row.Background" Value="{ThemeResource IgHoverBrush}" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
             <!-- Named like the kinds of notifications. -->
             <VisualStateGroup>
                 <VisualState x:Name="Other">
@@ -58,12 +43,32 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
+        <!-- It fades as a whole. A BrushTransition from Transparent, which is a see-through white, flashes white in the dark theme. -->
+        <Border
+            x:Name="Highlight"
+            Grid.ColumnSpan="2"
+            Background="{ThemeResource IgPressedBrush}"
+            CornerRadius="10"
+            Opacity="0" />
         <Button
             x:Name="Open"
+            Padding="12,10"
             HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Stretch"
             Click="OnClick"
+            CornerRadius="10"
+            FocusVisualMargin="0"
             Style="{StaticResource PlainButtonStyle}">
+            <Button.Template>
+                <!-- Unlike a plain button, it does not get dimmer under the mouse, because the whole row lights up. -->
+                <ControlTemplate TargetType="Button">
+                    <ContentPresenter
+                        Padding="{TemplateBinding Padding}"
+                        HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        Background="Transparent"
+                        Content="{TemplateBinding Content}" />
+                </ControlTemplate>
+            </Button.Template>
             <Grid ColumnSpacing="14">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -105,6 +110,6 @@
                 </Grid>
             </Grid>
         </Button>
-        <controls:FollowButton x:Name="Follow" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" />
+        <controls:FollowButton x:Name="Follow" Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center" />
     </Grid>
 </UserControl>

@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Media.Playback;
 using Windows.UI.ViewManagement;
 
@@ -111,6 +112,67 @@ internal static class Motion
 
     public static void SlideVertically(UIElement element, float y, bool animate = true, float? from = null) =>
         Slide(element, new Vector3(0, y, 0), animate, from is { } start ? new Vector3(0, start, 0) : null);
+
+    /// <summary>
+    /// Slides what decides where the mouse finds something, such as the shape that cuts a panel off.
+    /// Unlike the compositor's own animations, a storyboard moves that too.
+    /// </summary>
+    public static void SlideTo(double x, bool animate, params ReadOnlySpan<TranslateTransform> parts)
+    {
+        var story = new Storyboard();
+        foreach (var part in parts)
+        {
+            var slide = new DoubleAnimationUsingKeyFrames();
+            slide.KeyFrames.Add(new SplineDoubleKeyFrame
+            {
+                KeyTime = TimeSpan.FromMilliseconds(animate && CanMove ? 300 : 0),
+                KeySpline = new KeySpline { ControlPoint1 = new(0.23, 1), ControlPoint2 = new(0.32, 1) },
+                Value = x,
+            });
+            Storyboard.SetTarget(slide, part);
+            Storyboard.SetTargetProperty(slide, "X");
+            story.Children.Add(slide);
+        }
+
+        story.Begin();
+    }
+
+    /// <summary>Gives an element round corners that stay round while <see cref="WidenTo"/> changes its width.</summary>
+    public static RectangleClip Round(FrameworkElement element, float radius)
+    {
+        var corner = new Vector2(radius);
+        var shape = Compositor.CreateRectangleClip(0, 0, (float)element.Width, (float)element.Height, corner, corner, corner, corner);
+        ElementCompositionPreview.GetElementVisual(element).Clip = shape;
+        return shape;
+    }
+
+    public static void WidenTo(float width, bool animate, params ReadOnlySpan<RectangleClip> shapes)
+    {
+        var widen = Compositor.CreateScalarKeyFrameAnimation();
+        widen.Duration = TimeSpan.FromMilliseconds(animate && CanMove ? 300 : 1);
+        widen.InsertKeyFrame(1, width, EaseOut);
+        foreach (var shape in shapes)
+        {
+            shape.StartAnimation("Right", widen);
+        }
+    }
+
+    /// <summary>Springs to a place. A new place on the way keeps the speed, so it follows a quick mouse without a stop.</summary>
+    public static void GlideTo(UIElement element, Vector3 place, bool animate)
+    {
+        if (!animate || !CanMove)
+        {
+            Slide(element, place, animate: false, from: place);
+            return;
+        }
+
+        var spring = Compositor.CreateSpringVector3Animation();
+        spring.Target = "Translation";
+        spring.DampingRatio = 0.85f;
+        spring.Period = TimeSpan.FromMilliseconds(45);
+        spring.FinalValue = place;
+        element.StartAnimation(spring);
+    }
 
     /// <summary>A slower, even fade for covering a change to the whole window.</summary>
     public static void FadeOut(UIElement element, Action completed, int milliseconds = 300)

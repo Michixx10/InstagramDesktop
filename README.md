@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.13.0](https://img.shields.io/badge/version-1.13.0-4a5df9)
+![Version 1.14.0](https://img.shields.io/badge/version-1.14.0-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
@@ -46,6 +46,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - The faces of those who posted something new appear beside the feeds, and nothing moves until you press them
 - Your latest chats and people to follow stand beside the feed in a wide window
 - "See translation" under captions and comments
+- Swipe through slideshows with two fingers on the touchpad
 - Zoom into photos, up to 8 times
 
 ### Reels and videos
@@ -113,7 +114,8 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - Keeps running by the clock, and starts with Windows if you like
 - The number of unread chats on the icon in the taskbar
 - **Save to PC** for photos and videos of posts, reels, stories and chats
-- Light, dark, or the same as Windows. It fits from a narrow window to a wide one
+- **14 themes**: light, dark, the same as Windows, and 11 more, two of them after the Instagram of 2012 and 2015
+- The sidebar shows only its icons, and opens when the mouse is on it. The app fits from a narrow window to a wide one
 - Works with the keyboard, has names for screen readers, and moves less when animations are off in Windows
 - Shows your last posts, stories and chats at once when it starts, and catches up by itself when the internet comes back
 

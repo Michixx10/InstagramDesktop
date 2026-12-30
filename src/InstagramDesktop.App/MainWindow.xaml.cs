@@ -74,6 +74,7 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(IconFile);
         _taskbarCount = new TaskbarCount(this);
+        themes.Changed += () => BandWords.Visibility = Show.When(themes.IsRetro);
         themes.Attach(this);
 
         foreach (var destination in Destination.All)
@@ -96,6 +97,12 @@ public sealed partial class MainWindow : Window
         Session.PropertyChanged += OnSessionChanged;
         Feed.PropertyChanged += OnFeedChanged;
         actions.Reported += ShowNotice;
+        Navigation.OpenChanged += () =>
+        {
+            // The open sidebar covers the place of this button.
+            Motion.FadeTo(BackButton, Navigation.IsOpen ? 0 : 1);
+            BackButton.IsHitTestVisible = !Navigation.IsOpen;
+        };
         Side.OpenChanged += PlaceSide;
         Post.OpenChanged += () =>
         {
@@ -110,7 +117,7 @@ public sealed partial class MainWindow : Window
         Viewer.OpenChanged += () =>
         {
             // The viewer is always dark.
-            AppWindow.TitleBar.ButtonForegroundColor = Viewer.IsOpen || Root.ActualTheme == ElementTheme.Dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+            AppWindow.TitleBar.ButtonForegroundColor = Viewer.IsOpen || themes.HasDarkTop ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
             UpdateLayers();
         };
         _noticeTimer.Tick += (_, _) =>
@@ -481,6 +488,7 @@ public sealed partial class MainWindow : Window
         // The item marks these as handled, so a plain event handler would never see them.
         item.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => Motion.ScaleTo(item.Icon, PressedScale)), handledEventsToo: true);
         item.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, _) => Motion.ScaleTo(item.Icon, 1)), handledEventsToo: true);
+        Navigation.Watch(item);
         _items.Add(item);
         return item;
     }
@@ -508,6 +516,7 @@ public sealed partial class MainWindow : Window
 
             item.Visibility = Show.When(updater.Available is not null);
         };
+        Navigation.Watch(item);
         return item;
     }
 
@@ -892,19 +901,17 @@ public sealed partial class MainWindow : Window
     private void OnDisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
     {
         // The smallest layout hides the sidebar, so it needs a button to open it.
-        sender.IsPaneToggleButtonVisible = args.DisplayMode == NavigationViewDisplayMode.Minimal;
+        var isNarrow = args.DisplayMode == NavigationViewDisplayMode.Minimal;
+        sender.IsPaneToggleButtonVisible = isNarrow;
+        BandMenu.Visibility = Show.When(isNarrow);
+        Band.Height = isNarrow ? 48 : 32;
         UpdateBackButton();
     }
 
     private void UpdateBackButton()
     {
         var canGoBack = _isWeb ? _overlay is not null : _back.Count > 0;
-        var left = Navigation.DisplayMode switch
-        {
-            NavigationViewDisplayMode.Minimal => 56,
-            NavigationViewDisplayMode.Compact => Navigation.CompactPaneLength,
-            _ => Navigation.OpenPaneLength,
-        };
+        var left = Navigation.DisplayMode == NavigationViewDisplayMode.Minimal ? 56 : Navigation.CompactPaneLength;
         BackButton.Visibility = canGoBack ? Visibility.Visible : Visibility.Collapsed;
         BackButton.Margin = new Thickness(left + 8, Navigation.DisplayMode == NavigationViewDisplayMode.Minimal ? 8 : 0, 0, 0);
 

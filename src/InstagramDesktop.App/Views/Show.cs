@@ -69,13 +69,14 @@ public static class Show
     }
 
     /// <summary>The first element of a kind inside this one.</summary>
-    public static T? Child<T>(DependencyObject element)
+    /// <param name="name">Only one with this name.</param>
+    public static T? Child<T>(DependencyObject element, string? name = null)
         where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
         {
             var child = VisualTreeHelper.GetChild(element, i);
-            if ((child as T ?? Child<T>(child)) is { } found)
+            if (((name is null || (child as FrameworkElement)?.Name == name ? child as T : null) ?? Child<T>(child, name)) is { } found)
             {
                 return found;
             }

@@ -11,12 +11,12 @@
             <KeyboardAccelerator Key="Left" Invoked="OnBackKey" Modifiers="Menu" />
             <KeyboardAccelerator Key="Escape" Invoked="OnBackKey" />
         </Grid.KeyboardAccelerators>
-        <NavigationView
+        <controls:Sidebar
             x:Name="Navigation"
             CompactModeThresholdWidth="640"
             CompactPaneLength="72"
             DisplayModeChanged="OnDisplayModeChanged"
-            ExpandedModeThresholdWidth="1100"
+            ExpandedModeThresholdWidth="640"
             IsBackButtonVisible="Collapsed"
             IsPaneToggleButtonVisible="False"
             IsSettingsVisible="False"
@@ -29,10 +29,12 @@
                 <x:Double x:Key="NavigationViewItemOnLeftMinHeight">52</x:Double>
                 <x:Double x:Key="NavigationViewItemOnLeftIconBoxHeight">24</x:Double>
                 <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
-                <Thickness x:Key="NavigationViewContentGridBorderThickness">1,0,0,0</Thickness>
+                <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
+                <!-- The page starts next to the icons. The rest of the open sidebar lies above it. -->
+                <Thickness x:Key="NavigationViewContentMargin">-172,0,0,0</Thickness>
             </NavigationView.Resources>
             <NavigationView.MenuItems>
-                <!-- PaneHeader disappears in the icon-only sidebar. A separator stays, so it carries the logo. -->
+                <!-- PaneHeader comes with space of its own. A separator does not, so it carries the logo. -->
                 <NavigationViewItemSeparator>
                     <NavigationViewItemSeparator.Template>
                         <ControlTemplate TargetType="NavigationViewItemSeparator">
@@ -103,7 +105,37 @@
                     </Border>
                 </Grid>
             </Grid>
-        </NavigationView>
+        </controls:Sidebar>
+        <!-- Only the old Instagram themes give this a colour. -->
+        <Border
+            x:Name="Band"
+            Height="32"
+            VerticalAlignment="Top"
+            Background="{ThemeResource IgBandBrush}"
+            IsHitTestVisible="False">
+            <Grid x:Name="BandWords" Visibility="Collapsed">
+                <TextBlock
+                    Margin="0,0,0,1"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AccessibilityView="Raw"
+                    FontFamily="Segoe Script"
+                    FontSize="17"
+                    FontWeight="SemiBold"
+                    Foreground="White"
+                    Text="Instagram" />
+                <!-- The button that opens the sidebar in a narrow window lies behind the band and still takes the click. -->
+                <FontIcon
+                    x:Name="BandMenu"
+                    Margin="28,0,0,0"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.AccessibilityView="Raw"
+                    FontSize="16"
+                    Foreground="White"
+                    Glyph="&#xE700;"
+                    Visibility="Collapsed" />
+            </Grid>
+        </Border>
         <!-- Next to the title bar, which would take its clicks. -->
         <Button
             x:Name="BackButton"
@@ -114,6 +146,7 @@
             AutomationProperties.AcceleratorKey="Alt+Left"
             AutomationProperties.Name="Back"
             Click="{x:Bind GoBack}"
+            Foreground="{ThemeResource IgBandTextBrush}"
             Style="{StaticResource PlainButtonStyle}"
             Visibility="Collapsed">
             <FontIcon FontSize="14" Glyph="&#xE72B;" />

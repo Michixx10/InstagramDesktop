@@ -8,6 +8,17 @@ public enum AppTheme
     System,
     Light,
     Dark,
+    Black,
+    Instagram2015,
+    Instagram2012,
+    Ocean,
+    Forest,
+    Plum,
+    Sunset,
+    Blossom,
+    Sand,
+    Lavender,
+    Mint,
 }
 
 /// <param name="ShowsMessages">Whether Windows says when someone has written.</param>
