@@ -432,6 +432,31 @@
         <Setter Property="Foreground" Value="{ThemeResource IgOtherBubbleTextBrush}" />
     </Style>
 
+    <!--  Lies over the waves of a voice message, which show the position themselves.  -->
+    <Style x:Key="WaveSliderStyle" TargetType="Slider">
+        <Setter Property="IsThumbToolTipEnabled" Value="False" />
+        <Setter Property="ManipulationMode" Value="None" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid x:Name="SliderContainer" Background="Transparent">
+                        <Grid x:Name="HorizontalTemplate">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Rectangle x:Name="HorizontalTrackRect" Grid.ColumnSpan="3" />
+                            <Rectangle x:Name="HorizontalDecreaseRect" />
+                            <Thumb x:Name="HorizontalThumb" Grid.Column="1" Width="1" AutomationProperties.AccessibilityView="Raw" Opacity="0" />
+                        </Grid>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="OwnVoiceStyle" TargetType="controls:VoiceView">
         <Setter Property="Fill" Value="{ThemeResource IgOwnBubbleBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource IgOwnBubbleTextBrush}" />

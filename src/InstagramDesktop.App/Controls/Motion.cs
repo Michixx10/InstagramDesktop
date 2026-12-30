@@ -1,4 +1,5 @@
 using System.Numerics;
+using InstagramDesktop.App.Views;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -234,6 +235,65 @@ internal static class Motion
         }
 
         element.StartAnimation(spring);
+    }
+
+    /// <summary>
+    /// Lets a card grow and fade in with the shade behind it, and go the same way. Windows' own motion for it fades within
+    /// 80 ms, which looks like a jump.
+    /// </summary>
+    public static void Soften(ContentDialog card)
+    {
+        card.Loaded += (_, _) =>
+        {
+            VisualStateManager.GetVisualStateGroups((FrameworkElement)VisualTreeHelper.GetChild(card, 0)).FirstOrDefault(group => group.Name == "DialogShowingStates")?.Transitions.Clear();
+            Turn(isIn: true);
+        };
+        card.Closing += async (_, args) =>
+        {
+            // Something else can still keep it open, and only the last word counts.
+            if (!args.Cancel)
+            {
+                var wait = args.GetDeferral();
+                var gone = new TaskCompletionSource();
+                var batch = Compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+                batch.Completed += (_, _) => gone.SetResult();
+                Turn(isIn: false);
+                batch.End();
+                await gone.Task;
+                wait.Complete();
+            }
+        };
+
+        void Turn(bool isIn)
+        {
+            var time = TimeSpan.FromMilliseconds(isIn ? 250 : 180);
+            foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(card.XamlRoot))
+            {
+                // Windows takes the shade out of the card and shows it on its own.
+                var part = popup.Child == card ? Show.Child<FrameworkElement>(card, "BackgroundElement") : popup.Child as FrameworkElement;
+                if (part?.Name is "BackgroundElement" or "SmokeLayerBackground")
+                {
+                    // Otherwise Windows' own motion follows after this one, and holds back the answer.
+                    popup.ChildTransitions = null;
+                    part.StartAnimation(Fade(isIn ? 0 : null, isIn ? 1 : 0, time, EaseOut));
+
+                    // Windows' own motion scales the card with this, and allows no other way beside it.
+                    if (CanMove && part.RenderTransform is ScaleTransform scale)
+                    {
+                        var story = new Storyboard();
+                        foreach (var side in new[] { "ScaleX", "ScaleY" })
+                        {
+                            var grow = new DoubleAnimation { From = isIn ? 0.94 : null, To = isIn ? 1 : 0.96, Duration = time, EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut } };
+                            Storyboard.SetTarget(grow, scale);
+                            Storyboard.SetTargetProperty(grow, side);
+                            story.Children.Add(grow);
+                        }
+
+                        story.Begin();
+                    }
+                }
+            }
+        }
     }
 
     /// <summary>Pops an element up for a moment.</summary>

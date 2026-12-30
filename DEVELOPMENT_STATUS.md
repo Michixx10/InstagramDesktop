@@ -4,7 +4,7 @@ Last updated: 2026-12-30
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.16.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.17.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -148,6 +148,13 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.17.0
+
+- The hiss in a real recording, by its levels only: speech was 23 dB above the noise in the pauses, and is 36 dB above it now. 5 minutes of sound take less than 2 seconds. An invented voice with hiss under it, and a long note, which is not taken for noise
+- Sliding through a voice message, without sound: hold, move, let go, and jump with a new value like the keyboard does, while it plays, while it is paused and before it was loaded
+- The card that asks before something is deleted, filmed frame by frame: card and shade come and go together, and the answer is there 0.2 seconds after the press. Two quick presses, a card with a text box, dark and light
+- Not checked: sliding with a real mouse or finger, a sent voice message on a phone, and the cards with "Animation effects" off in Windows
 
 ## Checked for version 1.16.0
 
@@ -377,7 +384,7 @@ Not checked: a note with a chosen part that is really shared.
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - Without the live connection, the app looks for more every 20 seconds for 10 minutes after the first message, because Instagram only counts conversations.
 
-362 automated tests pass (350 xUnit, 12 pytest).
+364 automated tests pass (352 xUnit, 12 pytest).
 
 ## Integration limits
 

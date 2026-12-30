@@ -22,15 +22,13 @@ public static class UpdateDialog
         };
         var dialog = new ContentDialog
         {
-            XamlRoot = owner.XamlRoot,
-            RequestedTheme = owner.ActualTheme,
             Title = $"Version {update.Version} is here",
             Content = new StackPanel { Spacing = 16, Children = { new ScrollViewer { MaxHeight = 280, Content = changes, Visibility = Views.Show.WhenText(update.Changes) }, effect } },
             PrimaryButtonText = "Update now",
             CloseButtonText = "Later",
             DefaultButton = ContentDialogButton.Primary,
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await Views.Show.OpenAsync(owner, dialog))
         {
             await updater.InstallAsync();
         }

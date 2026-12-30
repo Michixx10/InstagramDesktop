@@ -76,15 +76,13 @@ public sealed partial class EditProfileBody : UserControl
         var crop = new CropView { Width = 320, Height = 320, Item = picture };
         var dialog = new ContentDialog
         {
-            XamlRoot = XamlRoot,
-            RequestedTheme = ActualTheme,
             Title = "Move and zoom your picture",
             Content = crop,
             PrimaryButtonText = "Use this picture",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Primary,
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await Show.OpenAsync(this, dialog))
         {
             await ChangePictureAsync(() => _own.SetPictureAsync(picture));
         }

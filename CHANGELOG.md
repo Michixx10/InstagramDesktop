@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.17.0
+
+### Added
+
+- **Slide through a voice message** to hear the middle or the end. Press anywhere on its waves, or drag along them, and it goes on from where you let go. With the keyboard, use the arrow keys
+
+### Changed
+
+- **The card that asks before something is deleted comes and goes softly**, and so do the other cards of its kind
+
+### Fixed
+
+- **The static behind your voice in voice messages is nearly gone.** It was the hiss that every microphone makes. The app learns it from the pauses and takes out only that, so your voice stays as it is
+
 ## 1.16.0
 
 ### Added

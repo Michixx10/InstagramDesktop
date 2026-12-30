@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.15.0](https://img.shields.io/badge/version-1.15.0-4a5df9)
+![Version 1.17.0](https://img.shields.io/badge/version-1.17.0-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
@@ -63,7 +63,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 ### Messages
 
 - Text, emojis, photos, videos, voice messages and hearts. New ones arrive at once
-- Voice messages show their waves, also while you record, so you see that you can be heard. The microphone is a choice in Settings
+- Voice messages show their waves, also while you record, so you see that you can be heard. Slide along them to hear another part. The app takes the hiss of the microphone out, and which microphone it is, is a choice in Settings
 - See who is typing, and who is active now if your own activity status is on
 - A new message shows at the top of the app while you look at something else. The time beside every message is a switch in Settings
 - Keep up to three chats at the top, and mark chats as unread

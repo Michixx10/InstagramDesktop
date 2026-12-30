@@ -103,15 +103,13 @@ internal static class PostMenu
         AutomationProperties.SetName(box, "Caption");
         var dialog = new ContentDialog
         {
-            XamlRoot = owner.XamlRoot,
-            RequestedTheme = owner.ActualTheme,
             Title = "Edit caption",
             Content = box,
             PrimaryButtonText = "Save",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Primary,
         };
-        return await dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text.ReplaceLineEndings("\n").Trim() : null;
+        return await Show.OpenAsync(owner, dialog) ? box.Text.ReplaceLineEndings("\n").Trim() : null;
     }
 
     public static void Add(MenuFlyout menu, string text, string glyph, Action action)

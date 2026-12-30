@@ -111,6 +111,46 @@ public sealed class CreationTests
     }
 
     [Fact]
+    public void The_hiss_of_a_microphone_goes_and_the_voice_stays()
+    {
+        const int Second = VoiceSound.SamplesPerSecond;
+        var chance = new Random(1);
+
+        // Every other second, a voice of many tones that slides up and down. Under all of it is a hiss, 22 dB quieter.
+        var turn = 0.0;
+        double[] voice = [.. Enumerable.Range(0, Second * 6).Select(i =>
+        {
+            var time = (double)i / Second;
+            turn += 2 * Math.PI * (130 + (20 * Math.Sin(4 * time))) / Second;
+            return (int)time % 2 == 0 ? 0 : 0.05 * Math.Abs(Math.Sin(9 * time)) * Enumerable.Range(1, 12).Sum(tone => Math.Sin(tone * turn) / tone);
+        })];
+        double[] Record(Func<int, double> part)
+        {
+            var sound = new VoiceSound();
+            sound.Add([.. voice.SelectMany((_, i) => BitConverter.GetBytes((short)(part(i) * 32767)))]);
+            var (wav, _) = sound.Finish();
+            return [.. Enumerable.Range(0, voice.Length).Select(i => BitConverter.ToInt16(wav, 44 + (i * 2)) / 32768.0)];
+        }
+
+        double Loudness(double[] sound, double from, double to) => 20 * Math.Log10(Math.Sqrt(sound[(int)(from * Second)..(int)(to * Second)].Average(sample => sample * sample)) + 1e-9);
+        var recorded = Record(i => voice[i] + ((chance.NextDouble() - 0.5) * 0.012));
+        var (word, pause) = (Loudness(recorded, 3.1, 3.9), Loudness(recorded, 2.2, 2.9));
+        Assert.InRange(word - pause, 36, 60);
+
+        // Compared with the same voice from a perfect microphone.
+        Assert.InRange(word - Loudness(Record(i => voice[i]), 3.1, 3.9), -1, 1);
+    }
+
+    [Fact]
+    public void A_long_note_is_no_noise()
+    {
+        const int Second = VoiceSound.SamplesPerSecond;
+        var sound = new VoiceSound();
+        sound.Add([.. Enumerable.Range(0, Second * 3).SelectMany(i => BitConverter.GetBytes((short)(Math.Sin(i * 220 * 2 * Math.PI / Second) * 16000)))]);
+        Assert.InRange(sound.Finish().Loudness[^5], 0.4, 0.5);
+    }
+
+    [Fact]
     public void Bars_go_from_the_quietest_to_the_loudest_part()
     {
         Assert.Equal([0, 1, 0.5], VoiceSound.Bars([0, 0.25, 1, 0.25, 0.375, 0.375], 3));

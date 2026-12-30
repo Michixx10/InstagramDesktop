@@ -3,7 +3,9 @@ using InstagramDesktop.Core.Creation;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Media.Core;
@@ -32,9 +34,19 @@ public sealed partial class VoiceView : UserControl
     private double? _start;
     private MediaPlayer? _player;
 
+    // Where the user wants to go on, as a part of the whole, until the player is there.
+    private double? _target;
+    private bool _isHeld;
+    private bool _isShowing;
+
     public VoiceView()
     {
         InitializeComponent();
+
+        // The slider keeps these to itself.
+        Place.AddHandler(PointerPressedEvent, new PointerEventHandler(OnPlacePressed), handledEventsToo: true);
+        Place.AddHandler(PointerReleasedEvent, new PointerEventHandler(OnPlaceReleased), handledEventsToo: true);
+        Place.AddHandler(PointerCaptureLostEvent, new PointerEventHandler(OnPlaceReleased), handledEventsToo: true);
         _timer.Tick += (_, _) => ShowPosition();
         Unloaded += (_, _) => Stop();
     }
@@ -72,7 +84,7 @@ public sealed partial class VoiceView : UserControl
     public void ShowWave(IReadOnlyList<double> loudness)
     {
         Progress.Visibility = Visibility.Collapsed;
-        Disc.Visibility = Wave.Visibility = Visibility.Visible;
+        Disc.Visibility = Wave.Visibility = Place.Visibility = Visibility.Visible;
         Width = double.NaN;
         (Wave.Width, Wave.Height) = ((BarCount * BarStep) - 3, TallestBar);
         (Pill.Width, Pill.Height) = (44, 24);
@@ -105,7 +117,7 @@ public sealed partial class VoiceView : UserControl
         _address = address;
         _seconds = seconds;
         _start = start;
-        PlayButton.IsEnabled = address is not null;
+        PlayButton.IsEnabled = Place.IsEnabled = address is not null;
         ShowPosition();
     }
 
@@ -114,6 +126,7 @@ public sealed partial class VoiceView : UserControl
         _timer.Stop();
         _player?.Dispose();
         _player = null;
+        _target = null;
         ShowPosition();
         SetIcon(isPlaying: false);
         if (s_playing == this)
@@ -126,12 +139,16 @@ public sealed partial class VoiceView : UserControl
     {
         var session = _player?.PlaybackSession;
         var length = session?.NaturalDuration.TotalSeconds is > 0 and var known ? known : _seconds;
-        var position = session?.Position.TotalSeconds ?? 0;
+        var position = _target * length ?? session?.Position.TotalSeconds ?? 0;
         var part = Progress.Value = length > 0 ? Math.Min(1, position / length) : 0;
         foreach (var (place, bar) in Wave.Children.Index())
         {
-            bar.Opacity = _player is null || place < part * BarCount ? 1 : 0.4;
+            bar.Opacity = (_player is null && _target is null) || place < part * BarCount ? 1 : 0.4;
         }
+
+        _isShowing = true;
+        Place.Value = part;
+        _isShowing = false;
 
         Time.Text = length > 0 ? $"{TimeSpan.FromSeconds(position > 0 ? length - position : length):m\\:ss}" : "";
     }
@@ -143,6 +160,53 @@ public sealed partial class VoiceView : UserControl
     }
 
     private void OnPlayClick(object sender, RoutedEventArgs e) => Toggle();
+
+    private void OnPlacePressed(object sender, PointerRoutedEventArgs e)
+    {
+        // The right button opens the menu of the message.
+        if (e.GetCurrentPoint(Place).Properties.IsLeftButtonPressed)
+        {
+            Hold();
+        }
+    }
+
+    private void Hold()
+    {
+        // It waits in silence, and goes on from where the user lets go.
+        _isHeld = true;
+        _player?.Pause();
+        _target = Place.Value;
+        ShowPosition();
+    }
+
+    private void OnPlaceReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (_isHeld)
+        {
+            _isHeld = false;
+            Play();
+        }
+    }
+
+    private void OnPlaceChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_isShowing)
+        {
+            return;
+        }
+
+        _target = e.NewValue;
+        ShowPosition();
+
+        // The slider moves before it tells about the press. Only without one, this comes from the keyboard.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_isHeld && _target is not null)
+            {
+                Play();
+            }
+        });
+    }
 
     /// <summary>Plays it, or pauses it if it plays already.</summary>
     public void Toggle()
@@ -159,6 +223,16 @@ public sealed partial class VoiceView : UserControl
             return;
         }
 
+        Play();
+    }
+
+    private void Play()
+    {
+        if (_address is null)
+        {
+            return;
+        }
+
         if (_player is null)
         {
             s_playing?.Stop();
@@ -166,6 +240,8 @@ public sealed partial class VoiceView : UserControl
             var source = MediaSource.CreateFromUri(_address);
             var player = _player = new MediaPlayer { Source = _start is { } start ? new MediaPlaybackItem(source, TimeSpan.FromSeconds(start), TimeSpan.FromSeconds(_seconds)) : source };
             player.CommandManager.IsEnabled = false;
+            player.MediaOpened += (_, _) => DispatcherQueue.TryEnqueue(() => GoOn(player));
+            player.PlaybackSession.SeekCompleted += (_, _) => DispatcherQueue.TryEnqueue(() => Arrive(player));
             player.MediaEnded += (_, _) => DispatcherQueue.TryEnqueue(() => StopIf(player));
             player.MediaFailed += (_, args) => DispatcherQueue.TryEnqueue(() =>
             {
@@ -175,9 +251,39 @@ public sealed partial class VoiceView : UserControl
         }
 
         MiniPlayer.Pause();
-        _player.Play();
+        GoOn(_player);
         _timer.Start();
         SetIcon(isPlaying: true);
+    }
+
+    private void GoOn(MediaPlayer player)
+    {
+        var session = player.PlaybackSession;
+        if (_player != player || _isHeld)
+        {
+            return;
+        }
+
+        if (_target is { } part)
+        {
+            if (session.NaturalDuration == TimeSpan.Zero)
+            {
+                // Before it is open, there is nothing to move in. It comes back here then.
+                return;
+            }
+
+            session.Position = part * session.NaturalDuration;
+        }
+
+        player.Play();
+    }
+
+    private void Arrive(MediaPlayer player)
+    {
+        if (_player == player && !_isHeld)
+        {
+            _target = null;
+        }
     }
 
     private void StopIf(MediaPlayer player)

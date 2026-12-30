@@ -29,6 +29,19 @@
             Foreground="{x:Bind Foreground, Mode=OneWay}"
             Maximum="1" />
         <Canvas x:Name="Wave" Grid.Column="1" VerticalAlignment="Center" Visibility="Collapsed" />
+        <Slider
+            x:Name="Place"
+            Grid.Column="1"
+            AllowFocusOnInteraction="False"
+            AutomationProperties.Name="Position"
+            IsDoubleTapEnabled="False"
+            LargeChange="0.2"
+            Maximum="1"
+            SmallChange="0.05"
+            StepFrequency="0.001"
+            Style="{StaticResource WaveSliderStyle}"
+            ValueChanged="OnPlaceChanged"
+            Visibility="Collapsed" />
         <Border x:Name="Pill" Grid.Column="2" VerticalAlignment="Center" CornerRadius="12">
             <TextBlock x:Name="Time" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" />
         </Border>

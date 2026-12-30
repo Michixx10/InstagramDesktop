@@ -1,3 +1,4 @@
+using InstagramDesktop.App.Controls;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.Core.Integration;
 using Microsoft.Extensions.DependencyInjection;
@@ -136,17 +137,24 @@ public static class Show
     /// <summary>Asks before something that cannot be undone. "Cancel" is the default.</summary>
     public static async Task<bool> ConfirmAsync(FrameworkElement owner, string title, string text, string yes)
     {
-        var dialog = new ContentDialog
+        return await OpenAsync(owner, new ContentDialog
         {
-            XamlRoot = owner.XamlRoot,
-            RequestedTheme = owner.ActualTheme,
             Title = title,
             Content = text,
             PrimaryButtonText = yes,
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,
-        };
-        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        });
+    }
+
+    /// <summary>Shows a card over the window until the user answers.</summary>
+    /// <returns>Whether it was the first button.</returns>
+    public static async Task<bool> OpenAsync(FrameworkElement owner, ContentDialog card)
+    {
+        card.XamlRoot = owner.XamlRoot;
+        card.RequestedTheme = owner.ActualTheme;
+        Motion.Soften(card);
+        return await card.ShowAsync() == ContentDialogResult.Primary;
     }
 
     /// <summary>Asks for a short text.</summary>
@@ -155,17 +163,15 @@ public static class Show
     {
         var box = new TextBox { Header = label, MaxLength = 100, Text = text };
         box.SelectAll();
-        var dialog = new ContentDialog
+        var card = new ContentDialog
         {
-            XamlRoot = owner.XamlRoot,
-            RequestedTheme = owner.ActualTheme,
             Title = title,
             Content = box,
             PrimaryButtonText = yes,
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Primary,
         };
-        return await dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text.Trim() : null;
+        return await OpenAsync(owner, card) ? box.Text.Trim() : null;
     }
 
     public static void Copy(string text)
