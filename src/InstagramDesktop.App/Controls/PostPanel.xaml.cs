@@ -17,6 +17,7 @@ public sealed partial class PostPanel : UserControl
     private IReadOnlyList<FeedPost> _around = [];
     private Control? _opener;
     private string _code = "";
+    private string _id = "";
 
     public PostPanel() => InitializeComponent();
 
@@ -44,11 +45,16 @@ public sealed partial class PostPanel : UserControl
 
     /// <summary>Opens a post that the app only knows by the code in its address.</summary>
     /// <param name="slideId">The photo or video to start at, as in <see cref="PostMedia.Id"/>, or empty for the first one.</param>
-    public async Task OpenAsync(string code, string slideId = "")
+    public Task OpenAsync(string code, string slideId = "")
     {
         Appear(code);
         _around = [];
         ShowPost(null, default);
+        return LoadAsync(code, slideId, from: new Vector3(0, 24, 0));
+    }
+
+    private async Task LoadAsync(string code, string slideId, Vector3 from)
+    {
         Ring.Visibility = Visibility.Visible;
         Ring.IsBusy = true;
         FeedPost? post = null;
@@ -71,7 +77,7 @@ public sealed partial class PostPanel : UserControl
         Ring.Visibility = Visibility.Collapsed;
         if (post is not null)
         {
-            ShowPost(post, from: new Vector3(0, 24, 0));
+            ShowPost(post, from);
             if (slideId.Length > 0)
             {
                 View.MediaView.StartAt(slideId);
@@ -137,9 +143,13 @@ public sealed partial class PostPanel : UserControl
     {
         Problem.Visibility = Visibility.Collapsed;
         Ring.Visibility = Visibility.Collapsed;
-        Card.Visibility = Show.WhenSet(post);
-        View.Post = post;
-        var place = Place(post);
+
+        // The list of liked posts does not say who made them.
+        var isWhole = post is { Username.Length: > 0 };
+        Card.Visibility = Show.When(isWhole);
+        View.Post = isWhole ? post : null;
+        _id = post?.Id ?? "";
+        var place = Place();
         PreviousButton.Visibility = Show.When(place > 0);
         NextButton.Visibility = Show.When(place >= 0 && place < _around.Count - 1);
         if (post is null)
@@ -148,6 +158,12 @@ public sealed partial class PostPanel : UserControl
         }
 
         _code = post.Code;
+        if (!isWhole)
+        {
+            _ = LoadAsync(_code, "", from);
+            return;
+        }
+
         Scroller.ChangeView(null, 0, null, disableAnimation: true);
         Motion.Enter(Card, from);
         View.MediaView.IsActive = IsOnScreen;
@@ -156,11 +172,11 @@ public sealed partial class PostPanel : UserControl
         Show.Window.OnPostShown(post);
     }
 
-    private int Place(FeedPost? post)
+    private int Place()
     {
         for (var i = 0; i < _around.Count; i++)
         {
-            if (_around[i].Id == post?.Id)
+            if (_around[i].Id == _id)
             {
                 return i;
             }
@@ -171,7 +187,7 @@ public sealed partial class PostPanel : UserControl
 
     private void Move(int step)
     {
-        if (Place(View.Post) is >= 0 and var place && place + step >= 0 && place + step < _around.Count)
+        if (Place() is >= 0 and var place && place + step >= 0 && place + step < _around.Count)
         {
             Show.Window.OnPostChanging();
             ShowPost(_around[place + step], from: new Vector3(24 * step, 0, 0));

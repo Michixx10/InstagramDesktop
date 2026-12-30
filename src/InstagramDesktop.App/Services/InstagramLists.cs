@@ -102,6 +102,39 @@ public sealed class InstagramLists(InstagramApi api, FeatureLog features)
 
     public PagedList<FeedPost> Saved() => Posts("interactions", next => api.GetAsync("/api/v1/feed/saved/posts/", query: new { max_id = next }));
 
+    /// <summary>The posts that the user liked, newest first. Whoever opens one has to read the rest of it.</summary>
+    public PagedList<FeedPost> Liked() => new(next => ReadActivityAsync("liked_media_screen", next, ScreenParser.ParseLikes), post => post.Id);
+
+    /// <summary>The comments that the user wrote, newest first.</summary>
+    public PagedList<WrittenComment> Written() => new(next => ReadActivityAsync("comments_screen", next, ScreenParser.ParseComments), comment => comment.Id);
+
+    /// <summary>The accounts that the user has blocked.</summary>
+    public PagedList<Person> Blocked() => new(
+        async next => await ReadPartAsync(
+            // The screen itself comes empty, and gives this the places to put the names in.
+            next is null
+                ? new ScreenCall("com.instagram.portable_settings.blocked_accounts.blocked_accounts_reloader", new Dictionary<string, object?> { ["container_id_of_list"] = 0, ["container_id_of_rows"] = 0 })
+                : JsonSerializer.Deserialize<ScreenCall>(next)!,
+            ScreenParser.ParsePeople),
+        person => person.Id);
+
+    private async Task<Batch<T>> ReadActivityAsync<T>(string screen, string? next, Func<string, Batch<T>> parse)
+    {
+        if (next is not null)
+        {
+            return await ReadPartAsync(JsonSerializer.Deserialize<ScreenCall>(next)!, parse);
+        }
+
+        var text = await api.ReadScreenAsync($"com.instagram.privacy.activity_center.{screen}", new { });
+        return await Task.Run(() => parse(text));
+    }
+
+    private async Task<Batch<T>> ReadPartAsync<T>(ScreenCall part, Func<string, Batch<T>> parse)
+    {
+        var text = await api.ReadScreenAsync(part.Name, part.With, isPart: true);
+        return await Task.Run(() => parse(text));
+    }
+
     /// <summary>The user's collections of saved posts.</summary>
     public PagedList<PostCollection> Collections() => new(
         async next => OwnParser.ParseCollections(await api.QueryAsync(

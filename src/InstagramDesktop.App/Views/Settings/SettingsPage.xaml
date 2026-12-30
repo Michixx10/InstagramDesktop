@@ -114,6 +114,32 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel Spacing="28">
+                        <StackPanel Visibility="{x:Bind ViewModel.Integration.CanSignOut, Mode=OneWay}">
+                            <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Your account" />
+                            <StackPanel Style="{StaticResource CardStyle}">
+                                <controls:SettingRow
+                                    Title="Private account"
+                                    BorderThickness="0"
+                                    Glyph="&#xE72E;"
+                                    Note="Only your followers see your posts and stories">
+                                    <ToggleSwitch x:Name="PrivateSwitch" IsEnabled="False" Toggled="OnPrivateToggled" />
+                                </controls:SettingRow>
+                                <controls:SettingRow
+                                    Title="Show when you're active"
+                                    Glyph="&#xE701;"
+                                    Note="If it is off, you don't see it of others either">
+                                    <ToggleSwitch x:Name="ActiveSwitch" IsEnabled="False" Toggled="OnActiveToggled" />
+                                </controls:SettingRow>
+                                <controls:SettingRow Title="Blocked people" Glyph="&#xE8F8;">
+                                    <Button Click="OnBlockedClick" Content="Show" Style="{StaticResource SecondaryButtonStyle}" />
+                                </controls:SettingRow>
+                                <controls:SettingRow Title="Your activity" Glyph="&#xE81C;" Note="What you liked, and the comments you wrote">
+                                    <Button Click="OnActivityClick" Content="Show" Style="{StaticResource SecondaryButtonStyle}" />
+                                </controls:SettingRow>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource GroupNoteStyle}" Text="These belong to your Instagram account, so they count on your phone too." />
+                        </StackPanel>
+
                         <StackPanel>
                             <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Notifications" />
                             <StackPanel Style="{StaticResource CardStyle}">
@@ -153,6 +179,63 @@
                                     <ToggleSwitch IsEnabled="{x:Bind ViewModel.KeepsRunning, Mode=OneWay}" IsOn="{x:Bind ViewModel.StartsWithWindows, Mode=TwoWay}" />
                                 </controls:SettingRow>
                             </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel x:Name="Second" Grid.Column="1" Spacing="28">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Home and chats" />
+                            <StackPanel Style="{StaticResource CardStyle}">
+                                <controls:SettingRow Title="Latest chats beside the feed" BorderThickness="0" Glyph="&#xE80F;">
+                                    <ToggleSwitch IsOn="{x:Bind ViewModel.ShowsChatsOnHome, Mode=TwoWay}" />
+                                </controls:SettingRow>
+                                <controls:SettingRow Title="Time of every message" Glyph="&#xE121;">
+                                    <ToggleSwitch IsOn="{x:Bind ViewModel.ShowsTimes, Mode=TwoWay}" />
+                                </controls:SettingRow>
+                                <controls:SettingRow Title="Microphone" Glyph="&#xE720;" Note="For voice messages">
+                                    <ComboBox
+                                        Width="240"
+                                        ItemsSource="{x:Bind ViewModel.Microphones, Mode=OneWay}"
+                                        SelectedIndex="{x:Bind ViewModel.MicrophoneIndex, Mode=TwoWay}" />
+                                </controls:SettingRow>
+                                <controls:SettingRow Title="Reactions" Glyph="&#xE76E;" Note="These stand ready when you react to a message. Press one to choose another.">
+                                    <Button
+                                        Click="OnReactionsResetClick"
+                                        Content="Reset"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        ToolTipService.ToolTip="Use the usual ones"
+                                        Visibility="{x:Bind ViewModel.HasOwnReactions, Mode=OneWay}" />
+                                </controls:SettingRow>
+                                <ItemsControl
+                                    Margin="40,-6,8,10"
+                                    IsTabStop="False"
+                                    ItemsSource="{x:Bind ViewModel.Reactions, Mode=OneWay}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Button
+                                                Width="48"
+                                                Height="48"
+                                                AutomationProperties.HelpText="Press to change it"
+                                                Click="OnReactionClick"
+                                                Content="{x:Bind}"
+                                                CornerRadius="24"
+                                                FontFamily="Segoe UI Emoji"
+                                                FontSize="26"
+                                                Style="{StaticResource IconButtonStyle}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Keyboard" />
+                            <StackPanel x:Name="Keys" Style="{StaticResource CardStyle}" />
                         </StackPanel>
 
                         <StackPanel>
@@ -211,63 +294,6 @@
                                 </controls:SettingRow>
                             </StackPanel>
                             <TextBlock Style="{StaticResource GroupNoteStyle}" Text="An unofficial client for personal use. It is not made or endorsed by Instagram or Meta." />
-                        </StackPanel>
-                    </StackPanel>
-
-                    <StackPanel x:Name="Second" Grid.Column="1" Spacing="28">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Home and chats" />
-                            <StackPanel Style="{StaticResource CardStyle}">
-                                <controls:SettingRow Title="Latest chats beside the feed" BorderThickness="0" Glyph="&#xE80F;">
-                                    <ToggleSwitch IsOn="{x:Bind ViewModel.ShowsChatsOnHome, Mode=TwoWay}" />
-                                </controls:SettingRow>
-                                <controls:SettingRow Title="Time of every message" Glyph="&#xE121;">
-                                    <ToggleSwitch IsOn="{x:Bind ViewModel.ShowsTimes, Mode=TwoWay}" />
-                                </controls:SettingRow>
-                                <controls:SettingRow Title="Microphone" Glyph="&#xE720;" Note="For voice messages">
-                                    <ComboBox
-                                        Width="240"
-                                        ItemsSource="{x:Bind ViewModel.Microphones, Mode=OneWay}"
-                                        SelectedIndex="{x:Bind ViewModel.MicrophoneIndex, Mode=TwoWay}" />
-                                </controls:SettingRow>
-                                <controls:SettingRow Title="Reactions" Glyph="&#xE76E;" Note="These stand ready when you react to a message. Press one to choose another.">
-                                    <Button
-                                        Click="OnReactionsResetClick"
-                                        Content="Reset"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        ToolTipService.ToolTip="Use the usual ones"
-                                        Visibility="{x:Bind ViewModel.HasOwnReactions, Mode=OneWay}" />
-                                </controls:SettingRow>
-                                <ItemsControl
-                                    Margin="40,-6,8,10"
-                                    IsTabStop="False"
-                                    ItemsSource="{x:Bind ViewModel.Reactions, Mode=OneWay}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="x:String">
-                                            <Button
-                                                Width="48"
-                                                Height="48"
-                                                AutomationProperties.HelpText="Press to change it"
-                                                Click="OnReactionClick"
-                                                Content="{x:Bind}"
-                                                CornerRadius="24"
-                                                FontFamily="Segoe UI Emoji"
-                                                FontSize="26"
-                                                Style="{StaticResource IconButtonStyle}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </StackPanel>
-
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Keyboard" />
-                            <StackPanel x:Name="Keys" Style="{StaticResource CardStyle}" />
                         </StackPanel>
                     </StackPanel>
                 </Grid>

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text.Json;
 using InstagramDesktop.App.Controls;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.ViewModels;
@@ -34,6 +36,12 @@ public sealed partial class SettingsPage : Page
 
     private readonly ThemeService _themes = App.Services.GetRequiredService<ThemeService>();
     private readonly ThemeFiles _files = App.Services.GetRequiredService<ThemeFiles>();
+    private readonly InstagramLists _lists = App.Services.GetRequiredService<InstagramLists>();
+    private readonly OwnContent _own = App.Services.GetRequiredService<OwnContent>();
+
+    // What Instagram said last. The switches only stay where they agree with it.
+    private bool _isPrivate;
+    private bool _showsActivity;
 
     public SettingsPage()
     {
@@ -65,6 +73,7 @@ public sealed partial class SettingsPage : Page
             }
 
             ShowOwnThemes();
+            _ = ReadAccountAsync();
             await ViewModel.ReadMicrophonesAsync();
         };
     }
@@ -198,6 +207,68 @@ public sealed partial class SettingsPage : Page
             await UpdateDialog.OpenAsync(this, ViewModel.Updater);
         }
     }
+
+    /// <summary>A switch that Instagram has said nothing about stays off limits.</summary>
+    private async Task ReadAccountAsync()
+    {
+        if (App.Services.GetRequiredService<HomeFeed>().OwnUsername is not { Length: > 0 } username)
+        {
+            return;
+        }
+
+        var feed = App.Services.GetRequiredService<Profiles>().Open(username);
+        await feed.RefreshAsync();
+        if (feed.Profile is { } profile)
+        {
+            PrivateSwitch.IsOn = _isPrivate = profile.IsPrivate;
+            PrivateSwitch.IsEnabled = true;
+        }
+
+        try
+        {
+            ActiveSwitch.IsOn = _showsActivity = await _own.ShowsActivityAsync();
+            ActiveSwitch.IsEnabled = true;
+        }
+        catch (Exception ex) when (ex is InstagramException or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            Trace.TraceWarning($"Whether others see when the user is active could not be read: {ex.GetType().Name}");
+        }
+    }
+
+    private async void OnPrivateToggled(object sender, RoutedEventArgs e)
+    {
+        var isOn = PrivateSwitch.IsOn;
+        if (isOn == _isPrivate)
+        {
+            return;
+        }
+
+        var isSure = isOn
+            ? await Show.ConfirmAsync(this, "Make your account private?", "Only people you approve can follow you and see your posts and stories. Those who follow you already still can.", "Make it private")
+            : await Show.ConfirmAsync(this, "Make your account public?", "Anyone can see your posts and stories. Everyone who has asked to follow you follows you right away.", "Make it public");
+        if (isSure && await _own.SetPrivateAsync(isOn))
+        {
+            _isPrivate = isOn;
+        }
+
+        PrivateSwitch.IsOn = _isPrivate;
+    }
+
+    private async void OnActiveToggled(object sender, RoutedEventArgs e)
+    {
+        var isOn = ActiveSwitch.IsOn;
+        if (isOn != _showsActivity)
+        {
+            ActiveSwitch.IsEnabled = false;
+            _showsActivity = await _own.SetShowsActivityAsync(isOn) ? isOn : !isOn;
+            ActiveSwitch.IsOn = _showsActivity;
+            ActiveSwitch.IsEnabled = true;
+        }
+    }
+
+    private void OnBlockedClick(object sender, RoutedEventArgs e) => Show.Window.OpenSide("Blocked people", new PeopleBody(_lists.Blocked()) { EmptyTitle = "You haven't blocked anyone" });
+
+    private void OnActivityClick(object sender, RoutedEventArgs e) => Show.Window.Push(typeof(YourActivityPage), new OwnActivity(_lists));
 
     private async void OnLogOutClick(object sender, RoutedEventArgs e)
     {

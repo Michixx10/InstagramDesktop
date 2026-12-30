@@ -243,8 +243,10 @@ internal static partial class InstagramJson
         Get(element, path) is { ValueKind: JsonValueKind.True };
 
     /// <summary>An address on Instagram's own media servers, otherwise null.</summary>
-    public static Uri? Address(JsonElement? element, params ReadOnlySpan<string> path) =>
-        Uri.TryCreate(Text(element, path), UriKind.Absolute, out var address)
+    public static Uri? Address(JsonElement? element, params ReadOnlySpan<string> path) => Address(Text(element, path));
+
+    public static Uri? Address(string text) =>
+        Uri.TryCreate(text, UriKind.Absolute, out var address)
         && address.Scheme == Uri.UriSchemeHttps
         && (address.Host.EndsWith(".cdninstagram.com", StringComparison.OrdinalIgnoreCase)
             || address.Host.EndsWith(".fbcdn.net", StringComparison.OrdinalIgnoreCase)

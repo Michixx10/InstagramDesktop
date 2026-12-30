@@ -9,6 +9,7 @@ public sealed class OwnContent(InstagramApi api, PostActions actions, Profiles p
     // These make the website load its code for the change.
     private const string DeleteDialog = "PolarisPostFastDeleteModal.next.react";
     private const string EditPage = "/accounts/edit/";
+    private const string StatusPage = "/accounts/activity_status/";
 
     /// <summary>What the website's form says that the profile does not.</summary>
     /// <exception cref="InstagramException" />
@@ -22,6 +23,30 @@ public sealed class OwnContent(InstagramApi api, PostActions actions, Profiles p
     public Task<bool> SaveProfileAsync(UserProfile profile, string biography, bool isSuggestedToOthers) => DoAsync(
         () => api.RunAsync("PolarisAPISaveProfile", "saveProfile", [new { bio = biography, chainingEnabled = isSuggestedToOthers, fullName = profile.FullName, username = profile.Username }], partOf: EditPage),
         "Your profile is changed.");
+
+    /// <summary>Whether others see when the user is active, and the user sees it of them.</summary>
+    /// <exception cref="InstagramException" />
+    public async Task<bool> ShowsActivityAsync()
+    {
+        using var answer = JsonDocument.Parse(await api.QueryAsync("PolarisSettingsActivityStatusRootQuery", new { }, partOf: StatusPage));
+        return answer.RootElement.GetProperty("data").GetProperty("xdt_api__v1__get__presence__disabled").GetProperty("disabled").ValueKind == JsonValueKind.False;
+    }
+
+    public Task<bool> SetShowsActivityAsync(bool isOn) => actions.TryAsync(
+        () => api.SendAsync("PolarisActivityStatusSectionPresenceDisabledMutation", new { disabled = isOn ? 0 : 1 }, partOf: StatusPage),
+        isOn ? "Others can see when you're active." : "Nobody can see when you're active.");
+
+    /// <summary>Only followers see the posts and stories of a private account.</summary>
+    public Task<bool> SetPrivateAsync(bool isOn) => DoAsync(
+        async () =>
+        {
+            var answer = await api.SendAsync("usePolarisSetPrivateAccountMutation", new { callsite = "polaris_pbd_nux", storage_id = "account_privacy_setting", value = isOn }, partOf: "/accounts/account_privacy/");
+            if (!answer.Contains("\"error_name_value\":null", StringComparison.Ordinal))
+            {
+                throw new InstagramException("Instagram did not change it.");
+            }
+        },
+        isOn ? "Your account is private." : "Your account is public.");
 
     public Task<bool> SetPictureAsync(DraftItem picture) => DoAsync(
         async () =>

@@ -100,6 +100,8 @@ internal static class InstagramPage
     // The website's code is split into parts with fixed names, and it hands them out to its own scripts like this.
     private const string Find = "const find = name => { try { return require(name); } catch { } };";
 
+    internal const string ScreenLoader = "IGWebBloksAppLoader";
+
     // Only the website knows these values. They never leave the page.
     private const string Fill = """
         const messageId = find('IGDOfflineThreadingID')?.generateOfflineThreadingID(Date.now());
@@ -168,6 +170,30 @@ internal static class InstagramPage
                 return JSON.stringify({ state: 'ok', text: JSON.stringify(await part[{{Quote(function)}}](...{{arguments}}) ?? null) });
             } catch (error) {
                 return JSON.stringify({ state: 'failed', text: `status ${error?.statusCode ?? error?.errorRawTransportStatus}` });
+            }
+        })()
+        """;
+
+    /// <summary>Asks for a screen that Instagram's server builds, or for what changes in it. Returns the same as <see cref="Call"/>. The text is a list of the programs in it.</summary>
+    /// <param name="with">JSON.</param>
+    public static string Screen(string name, string with, bool isChange) => $$"""
+        (async () => {
+            {{Find}}
+            {{UntilReady}}
+            const Loader = find('{{ScreenLoader}}')?.{{ScreenLoader}}, version = find('igWebVersioningId');
+            if (!Loader || !version) return JSON.stringify({ state: 'missing', text: '' });
+            const loader = new Loader();
+            loader.setVersioningID(version);
+            try {
+                const programs = [];
+                const walk = part => {
+                    if (typeof part === 'string') part.startsWith('(') && programs.push(part);
+                    else if (part && typeof part === 'object') Object.values(part).forEach(walk);
+                };
+                walk(await loader.{{(isChange ? "fetchAction" : "fetchApp")}}({{Quote(name)}}, {{with}}));
+                return JSON.stringify({ state: 'ok', text: JSON.stringify(programs) });
+            } catch (error) {
+                return JSON.stringify({ state: 'failed', text: String(error?.message).slice(0, 120) });
             }
         })()
         """;

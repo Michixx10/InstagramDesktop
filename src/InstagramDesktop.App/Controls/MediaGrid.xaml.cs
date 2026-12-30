@@ -56,6 +56,11 @@ public sealed partial class MediaGrid : UserControl
 
     public static string TileName(FeedPost post)
     {
+        if (post.Username.Length == 0)
+        {
+            return post.Media[0].Description;
+        }
+
         var kind = post.Media.Count > 1 ? $"Post with {post.Media.Count} photos or videos" : post.Media[0].Video is null ? "Photo" : "Video";
         return $"{(post.IsPinned ? "Pinned. " : "")}{kind} by {post.Username}, {FeedText.Age(post.TakenAt, DateTimeOffset.Now)}. {post.Media[0].Description}";
     }
@@ -64,7 +69,7 @@ public sealed partial class MediaGrid : UserControl
 
     /// <summary>The icon in the corner of a tile, or empty for a single photo.</summary>
     public static string TileMark(FeedPost post) =>
-        post.IsPinned ? "\uE840" : post.Media.Count > 1 ? "\uE8B9" : post.Media[0].Video is null ? "" : "\uF5B0";
+        post.IsPinned ? "\uE840" : post.Media.Count > 1 ? "\uE8B9" : post.Media[0].Video is null && !post.IsReel ? "" : "\uF5B0";
 
     public static Visibility WhenMarked(FeedPost post) => Show.WhenText(TileMark(post));
 

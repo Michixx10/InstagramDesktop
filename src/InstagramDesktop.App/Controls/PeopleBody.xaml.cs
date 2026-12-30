@@ -28,6 +28,11 @@ public sealed partial class PeopleBody : UserControl
         };
     }
 
+    public string EmptyTitle
+    {
+        set => State.Title = value;
+    }
+
     private void SetSource(PagedList<Person> people)
     {
         List.ItemsSource = people.Items;

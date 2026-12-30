@@ -152,6 +152,11 @@ public sealed partial class ProfileHeader : UserControl
             Add(ViewPicture, "\uE8B9", OpenPicture);
         }
 
+        if (profile.IsOwn)
+        {
+            Add("Your activity", "\uE81C", () => Show.Window.Push(typeof(YourActivityPage), new OwnActivity(_lists)));
+        }
+
         Add("Copy link", "\uE71B", () => Show.Copy($"{InstagramSite.Origin}/{profile.Username}/"));
         if (!profile.IsOwn)
         {

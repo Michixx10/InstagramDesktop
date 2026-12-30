@@ -64,6 +64,12 @@ public sealed class InstagramApi(WebSession session)
         null,
         MostAttempts);
 
+    /// <summary>Reads one of the screens that Instagram's server builds, for <see cref="Core.Integration.ScreenParser"/>.</summary>
+    /// <param name="isPart">Whether this is not the screen itself but something that it loads later.</param>
+    /// <exception cref="InstagramException" />
+    public Task<string> ReadScreenAsync(string name, object with, bool isPart = false) =>
+        AskAsync(InstagramPage.ScreenLoader, InstagramPage.Screen(name, JsonSerializer.Serialize(with), isPart), partOf: "/your_activity/interactions/likes/", MostAttempts);
+
     /// <summary>Reads something whose question is too long for an address. It changes nothing.</summary>
     /// <exception cref="InstagramException" />
     public Task<string> ReadByPostAsync(string address, object body) =>
