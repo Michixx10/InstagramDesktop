@@ -224,7 +224,7 @@ public sealed partial class CommentFeed(InstagramApi api, FeedPost post, Func<st
 
         try
         {
-            await api.SendAsync($"usePolarisCommentPinActions{(isOn ? "Pin" : "Unpin")}Mutation", new { input = new { comment_id = comment.Id, compound_media_id = post.Id } }, partOf: post.Path);
+            await api.SendAsync(isOn ? "usePolarisCommentPinActionsPinMutation" : "usePolarisCommentPinActionsUnpinMutation", new { input = new { comment_id = comment.Id, compound_media_id = post.Id } }, partOf: post.Path);
             if (Comments.ToList().FindIndex(other => other.Id == comment.Id) is not (>= 0 and var place))
             {
                 return;

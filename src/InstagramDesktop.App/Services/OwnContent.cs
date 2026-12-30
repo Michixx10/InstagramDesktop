@@ -7,9 +7,9 @@ namespace InstagramDesktop.App.Services;
 public sealed class OwnContent(InstagramApi api, PostActions actions, Profiles profiles, HomeFeed home, Stories stories)
 {
     // These make the website load its code for the change.
-    private const string DeleteDialog = "PolarisPostFastDeleteModal.next.react";
-    private const string EditPage = "/accounts/edit/";
-    private const string StatusPage = "/accounts/activity_status/";
+    internal const string DeleteDialog = "PolarisPostFastDeleteModal.next.react";
+    internal const string EditPage = "/accounts/edit/";
+    internal const string StatusPage = "/accounts/activity_status/";
 
     /// <summary>What the website's form says that the profile does not.</summary>
     /// <exception cref="InstagramException" />

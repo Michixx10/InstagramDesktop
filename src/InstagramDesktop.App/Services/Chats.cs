@@ -9,17 +9,17 @@ namespace InstagramDesktop.App.Services;
 public sealed class Chats(InstagramApi api)
 {
     // What makes the website load the parts it only needs inside its inbox.
-    private const string Inbox = "PolarisDirectInboxRoot.entrypoint PolarisDirectInbox.react";
-    private const string Info = Inbox + " IGDInboxInfoWrapper.react";
-    private const string Themes = Info + " IGDInboxInfoThemesDialog.react";
-    private const string ThreadMenu = Inbox + " IGDThreadListActionsButtonOffMsys.react IGDThreadListActionsPopoverOffMsys.react";
-    private const string MessageMenu = Inbox + " IGDUserMessageRowMoreActionsMenuOffMsys.react";
+    internal const string Inbox = "PolarisDirectInboxRoot.entrypoint PolarisDirectInbox.react";
+    internal const string Info = Inbox + " IGDInboxInfoWrapper.react";
+    internal const string Themes = Info + " IGDInboxInfoThemesDialog.react";
+    internal const string ThreadMenu = Inbox + " IGDThreadListActionsButtonOffMsys.react IGDThreadListActionsPopoverOffMsys.react";
+    internal const string MessageMenu = Inbox + " IGDUserMessageRowMoreActionsMenuOffMsys.react";
 
-    private const string NoteMenu = Inbox + " IGDInboxTray.react PolarisInboxTrayItemPopover.react";
-    private const string NoteMusic = Inbox + " PolarisInboxTrayComposer.react PolarisInboxTrayComposerMusicPopover.react";
-    private const string Tray = Inbox + " IGDComposerRichContentTray.react";
-    private const string TrayStickers = Tray + " IGDComposerRichContentStickersV2.react";
-    private const string TrayMusic = Tray + " IGDComposerRichContentMusic.react";
+    internal const string NoteMenu = Inbox + " IGDInboxTray.react PolarisInboxTrayItemPopover.react";
+    internal const string NoteMusic = Inbox + " PolarisInboxTrayComposer.react PolarisInboxTrayComposerMusicPopover.react";
+    internal const string Tray = Inbox + " IGDComposerRichContentTray.react";
+    internal const string TrayStickers = Tray + " IGDComposerRichContentStickersV2.react";
+    internal const string TrayMusic = Tray + " IGDComposerRichContentMusic.react";
 
     /// <summary>The lists of music that Instagram's website has, as it calls them.</summary>
     public static readonly IReadOnlyList<(string Key, string Title)> SongLists = [("2282005535164995", "For you"), ("top_trends", "Trending"), ("bookmarked", "Saved")];

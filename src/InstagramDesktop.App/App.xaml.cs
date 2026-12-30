@@ -57,6 +57,7 @@ public partial class App : Application
         .AddSingleton<Publisher>()
         .AddSingleton<OwnContent>()
         .AddSingleton<ActivityFeed>()
+        .AddSingleton<Checkup>()
         .AddSingleton(new ThemeFiles(AppPaths.Themes))
         .AddSingleton<ThemeService>()
         .AddSingleton<IntegrationStatusViewModel>()

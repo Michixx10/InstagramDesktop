@@ -20,7 +20,13 @@ public sealed class InstagramApi(WebSession session)
     /// <summary>Stands for a new number, so a message that is sent twice only appears once.</summary>
     public const string NewMessage = "$message";
 
+    // Where the website loads what shows such screens.
+    internal const string Screens = "/your_activity/interactions/likes/";
+
     private const int MostAttempts = 3;
+
+    /// <summary>Whoever puts a list here hears why Instagram refuses what they ask from then on. Others who ask at the same time are not in it.</summary>
+    internal static readonly AsyncLocal<List<string>?> Refusals = new();
 
     private readonly SlowDown _slowDown = new();
 
@@ -68,7 +74,7 @@ public sealed class InstagramApi(WebSession session)
     /// <param name="isPart">Whether this is not the screen itself but something that it loads later.</param>
     /// <exception cref="InstagramException" />
     public Task<string> ReadScreenAsync(string name, object with, bool isPart = false) =>
-        AskAsync(InstagramPage.ScreenLoader, InstagramPage.Screen(name, JsonSerializer.Serialize(with), isPart), partOf: "/your_activity/interactions/likes/", MostAttempts);
+        AskAsync(InstagramPage.ScreenLoader, InstagramPage.Screen(name, JsonSerializer.Serialize(with), isPart), partOf: Screens, MostAttempts);
 
     /// <summary>Reads something whose question is too long for an address. It changes nothing.</summary>
     /// <exception cref="InstagramException" />
@@ -121,6 +127,43 @@ public sealed class InstagramApi(WebSession session)
     /// <summary>Makes sure that the website has a part of its code. See <see cref="InstagramPage.LoadPart"/>.</summary>
     public Task<bool> LoadPartAsync(string source, string name) => session.LoadPartAsync(source, name);
 
+    /// <summary>Looks for parts of the website's code without using them. Returns those that it does not have.</summary>
+    /// <param name="names">See <see cref="InstagramPage.FindMissing"/>.</param>
+    /// <param name="partOf">As in <see cref="QueryAsync"/>, or empty.</param>
+    /// <exception cref="InstagramException" />
+    public async Task<IReadOnlyList<string>> FindMissingAsync(IReadOnlyList<string> names, string partOf)
+    {
+        async Task<string[]> LookAsync() => JsonSerializer.Deserialize<string[]>(await session.EvaluateAsync(InstagramPage.FindMissing(JsonSerializer.Serialize(names))))!;
+
+        var missing = await LookAsync();
+        foreach (var name in names)
+        {
+            if (partOf.Length == 0 || !missing.Contains(name))
+            {
+                continue;
+            }
+
+            var isThere = false;
+            try
+            {
+                isThere = await session.LoadPartAsync(partOf, name.Split('.')[0]);
+            }
+            catch (InstagramException)
+            {
+                // It took too long.
+            }
+
+            missing = await LookAsync();
+            if (!isThere)
+            {
+                // Everything that could bring the others has been tried as well.
+                break;
+            }
+        }
+
+        return missing;
+    }
+
     private async Task<string> AskAsync(string name, string script, string? partOf, int attempts)
     {
         if (attempts > 1)
@@ -170,7 +213,10 @@ public sealed class InstagramApi(WebSession session)
 
     private static InstagramException Refused(string name, string reason)
     {
-        Trace.TraceWarning($"Instagram refused {name}: {reason}");
+        // What follows an address can be words that the user searched for.
+        var refusal = $"{name.Split('?')[0]}: {reason}";
+        Trace.TraceWarning($"Instagram refused {refusal}");
+        Refusals.Value?.Add(refusal);
         return new InstagramException("Instagram did not answer as expected. Try again in a moment.");
     }
 }

@@ -14,6 +14,12 @@ namespace InstagramDesktop.App.Services;
 /// </summary>
 public sealed partial class PostActions : ObservableObject, IInstagramAdapter
 {
+    // What makes the website load the parts that it only needs in its own dialogs.
+    internal const string Following = "/instagram/ PolarisFollowingActionsModal.next.react";
+    internal const string Answer = "PolarisMediaNoteReplyPopover.react";
+    internal const string OwnRepost = "PolarisMediaNoteSelfRepostDialog.react";
+    internal const string OtherOptions = "PolarisProfileOtherOptionsDialog.react";
+
     /// <summary>Instagram does not take more with a repost.</summary>
     public const int MostRepostLetters = 80;
 
@@ -75,6 +81,9 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
 
     /// <param name="undo">Takes back what the message tells, or null if that is not possible.</param>
     public void Report(string message, Action? undo = null) => Reported?.Invoke(message, undo);
+
+    // The website only knows how to like a story once it has been to one. The user's own is the one that nobody else notices.
+    internal string StoryPage => OwnUsername.Length > 0 ? $"/stories/{OwnUsername}/ PolarisStoriesV3Root.entrypoint" : "PolarisStoriesV3Root.entrypoint";
 
     public bool IsLiked(FeedPost post) => IsOn("like", post.Id, post.IsLiked, post.ReadAt);
 
@@ -209,7 +218,7 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
     public async Task<bool> SayWithRepostAsync(FeedPost post, string words)
     {
         if (RepostOf(post) is not { } repost || !await TryAsync(
-            () => _api.SendAsync("usePolarisUpdateMediaRepostMutation", new { input = new { media_note_id = repost.Id, text = words } }, partOf: "PolarisMediaNoteSelfRepostDialog.react"),
+            () => _api.SendAsync("usePolarisUpdateMediaRepostMutation", new { input = new { media_note_id = repost.Id, text = words } }, partOf: OwnRepost),
             words.Length > 0 ? "Your comment is on your repost." : "Your repost has no comment now."))
         {
             return false;
@@ -239,7 +248,6 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
 
     private void ToggleLikeOfNote(string id, bool isLiked) => Set("repost like", id, !isLiked, async isOn =>
     {
-        const string Answer = "PolarisMediaNoteReplyPopover.react";
         var answer = isOn
             ? await _api.SendAsync("PolarisRepostLikeButtonLikeMutation", new { input = new { emoji = "❤️", note_id = id } }, partOf: Answer)
             : await _api.SendAsync("PolarisRepostLikeButtonUnlikeMutation", new { input = new { note_id = id } }, partOf: Answer);
@@ -279,11 +287,10 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
 
     public void ToggleLike(Story story) => Set("story", story.Id, !IsLiked(story), async isOn =>
     {
-        // The website only knows how to like a story once it has been to one. The user's own is the one that nobody else notices.
         var answer = await _api.SendAsync(
             isOn ? "usePolarisStoriesV4LikeMutationLikeMutation" : "usePolarisStoriesV4LikeMutationUnlikeMutation",
             new { input = new { media_id = story.Id } },
-            partOf: OwnUsername.Length > 0 ? $"/stories/{OwnUsername}/ PolarisStoriesV3Root.entrypoint" : "PolarisStoriesV3Root.entrypoint");
+            partOf: StoryPage);
         if (!answer.Contains("\"status\":true", StringComparison.Ordinal))
         {
             throw new InstagramException("Instagram did not accept it.");
@@ -319,7 +326,6 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
     /// <summary>Changes how the user stands to someone. They are not told.</summary>
     public Task<bool> SetAsync(UserProfile profile, Relation relation, bool isOn)
     {
-        const string Following = "/instagram/ PolarisFollowingActionsModal.next.react";
         var (id, name) = (profile.Id, profile.Username);
         var (add, remove) = isOn ? (new[] { id }, Array.Empty<string>()) : ([], [id]);
         return relation switch
@@ -330,7 +336,7 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
             Relation.Blocked => TryAsync(
                 () => isOn
                     ? _api.PostAsync("/api/v1/web/friendships/{user_id}/block/", path: new { user_id = id })
-                    : _api.SendAsync("usePolarisUnblockMutation", new { target_user_id = id }, partOf: "PolarisProfileOtherOptionsDialog.react"),
+                    : _api.SendAsync("usePolarisUnblockMutation", new { target_user_id = id }, partOf: OtherOptions),
                 isOn ? $"{name} is blocked." : $"{name} is no longer blocked."),
             Relation.CloseFriend => TryAsync(
                 () => _api.SendAsync("usePolarisSetBestiesMutation", new { add, remove, source = "profile" }, partOf: Following),

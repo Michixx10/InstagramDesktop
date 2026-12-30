@@ -15,7 +15,7 @@ namespace InstagramDesktop.App.Services;
 public sealed partial class Publisher : ObservableObject
 {
     // What makes the website load its code for new posts.
-    private const string Creation = "PolarisCreationModal.next.react";
+    internal const string Creation = "PolarisCreationModal.next.react";
     private const string PlaceQuery = "PolarisAPILocationSearchQuery";
 
     private static readonly JsonSerializerOptions WithoutNull = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };

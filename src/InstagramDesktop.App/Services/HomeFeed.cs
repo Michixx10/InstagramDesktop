@@ -69,6 +69,9 @@ public sealed partial class HomeFeed : ObservableObject
         return feed;
     }
 
+    /// <summary>The first feed again, apart from the one on screen.</summary>
+    public PagedList<FeedPost> Again() => new(next => LoadAsync(Kinds[0].Key, next), post => post.Id);
+
     /// <summary>Shows what the last visit left until Instagram has answered.</summary>
     public void Preload(LastVisit visit)
     {

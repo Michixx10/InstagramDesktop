@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -42,6 +43,23 @@ public sealed partial class WebSession : ObservableObject, IInstagramAdapter
 
     /// <summary>Whether the user is looking at the website, so nothing else may move it.</summary>
     public bool IsOnScreen { get; set; }
+
+    /// <summary>The part of Windows that shows websites: its version, and when Microsoft made it. Null if there is none, or if Windows does not say.</summary>
+    public (string Version, DateTime BuiltAt)? Browser
+    {
+        get
+        {
+            try
+            {
+                using var browser = _web is null ? null : Process.GetProcessById((int)_web.BrowserProcessId);
+                return browser is null ? null : (_web!.Environment.BrowserVersionString, File.GetLastWriteTime(browser.MainModule!.FileName));
+            }
+            catch (Exception ex) when (ex is Win32Exception or ArgumentException or InvalidOperationException or COMException)
+            {
+                return null;
+            }
+        }
+    }
 
     private readonly SemaphoreSlim _taking = new(1);
 

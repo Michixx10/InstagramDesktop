@@ -404,6 +404,21 @@ internal static class InstagramPage
         })()
         """;
 
+    /// <summary>Which of these parts the website does not have right now, as a JSON list. It loads and calls nothing.</summary>
+    /// <param name="names">JSON. What follows a dot is a function of the part.</param>
+    public static string FindMissing(string names) => $$"""
+        (async () => {
+            {{Find}}
+            {{UntilReady}}
+            return JSON.stringify({{names}}.filter(name => {
+                // The website often has something else under the bare name of a query, which is of no use here.
+                if (/Query|Mutation|Subscription/.test(name)) return !(find(name + '.graphql') ?? find(name + '$Parameters'));
+                const [part, member] = name.split('.');
+                return !(member ? find(part)?.[member] : find(part));
+            }));
+        })()
+        """;
+
     /// <summary>Returns the posts and stories that the home page was delivered with, as a list of JSON documents.</summary>
     public const string ReadFeed = $$"""
         [...document.querySelectorAll('script[type="application/json"]')].map(script => script.textContent).filter(text => text.includes('{{FeedMarker}}'))

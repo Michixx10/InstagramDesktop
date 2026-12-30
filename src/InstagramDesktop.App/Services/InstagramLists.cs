@@ -10,16 +10,16 @@ namespace InstagramDesktop.App.Services;
 public sealed class InstagramLists(InstagramApi api, FeatureLog features)
 {
     // Any large account. Its page only serves to make the website load the code for profile tabs.
-    private const string AnyProfile = "/instagram/";
+    internal const string AnyProfile = "/instagram/";
 
     // The profile itself brings the code for its other tabs only after 10 seconds or more, and what continues them not at all.
-    private static string TabOf(string name) => $"{AnyProfile}{name}/";
+    internal static string TabOf(string name) => $"{AnyProfile}{name}/";
 
     // The website loads its search a moment after the page, so a quick user can be there first.
-    private const string SearchPanel = "PolarisSearchSubpanel.react";
+    internal const string SearchPanel = "PolarisSearchSubpanel.react";
 
     internal const string CollectionPicker = "PolarisSavedCollectionPicker.react";
-    private const string KeywordPage = "/explore/search/keyword/?q=instagram";
+    internal const string KeywordPage = "/explore/search/keyword/?q=instagram";
 
     // Most profiles are opened from a post or list that has said the number already.
     private readonly Dictionary<string, string> _ids = new(StringComparer.OrdinalIgnoreCase);

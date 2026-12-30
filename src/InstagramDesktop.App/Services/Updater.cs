@@ -36,11 +36,12 @@ public sealed partial class Updater(Releases releases, PostActions actions) : Ob
         }
     }
 
-    public async Task CheckAsync()
+    /// <returns>Whether GitHub could be asked.</returns>
+    public async Task<bool> CheckAsync()
     {
         if (IsInstalling)
         {
-            return;
+            return true;
         }
 
         Status = "Looking for a new version…";
@@ -48,11 +49,13 @@ public sealed partial class Updater(Releases releases, PostActions actions) : Ob
         {
             Available = await releases.FindAsync(Current);
             Status = Available is { } update ? $"Version {update.Version} is here." : "This is the newest version.";
+            return true;
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
         {
             Trace.TraceWarning($"Looking for a new version failed: {(ex as HttpRequestException)?.StatusCode.ToString() ?? ex.GetType().Name}");
             Status = "GitHub could not be reached. Try again later.";
+            return false;
         }
     }
 
