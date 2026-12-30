@@ -166,6 +166,13 @@ public sealed class Chats(InstagramApi api)
     public Task UnsendAsync(ChatThread thread, string messageId) => api.SendAsync(
         "IGDMessageUnsendDialogOffMsysMutation", new { message_id = messageId, send_data = new { thread_id = thread.ReadId } }, partOf: MessageMenu + " IGDMessageUnsendDialogOffMsys.react");
 
+    /// <summary>Keeps a message at the top of the conversation for everyone in it, or lets it go.</summary>
+    /// <param name="replacesOldest">Whether the oldest pinned message makes room for it.</param>
+    /// <exception cref="InstagramException" />
+    public Task PinMessageAsync(ChatThread thread, string messageId, bool isOn, bool replacesOldest) => isOn
+        ? api.SendAsync("useIGDPinMessageOffMsysMutation", new { message_id = messageId, should_replace_oldest_pin = replacesOldest, thread_fbid = thread.Id }, partOf: MessageMenu)
+        : api.SendAsync("useIGDUnpinMessageOffMsysMutation", new { message_id = messageId, thread_fbid = thread.Id }, partOf: MessageMenu);
+
     /// <summary>What a conversation looks like, and what it could look like.</summary>
     /// <exception cref="InstagramException" />
     public async Task<(ChatTheme? Theme, IReadOnlyList<ChatThemeOffer> Offers)> ReadThemesAsync(ChatThread thread)

@@ -695,7 +695,7 @@ public sealed partial class MediaView : UserControl
         Motion.FadeTo(PausedMark, 1);
     }
 
-    private void OnZoomClick(object sender, RoutedEventArgs e) => MediaFlyout.Open(this, _media[_index], PostMenu.FileName(_post!, _index));
+    private void OnZoomClick(object sender, RoutedEventArgs e) => Views.Show.Window.OpenPhotos([(PostMenu.FileName(_post!, _index), _media[_index])]);
 
     private void OnZoomFocusChanged(object sender, RoutedEventArgs e) => Motion.FadeTo(ZoomButton, ZoomButton.FocusState == FocusState.Keyboard ? 1 : 0);
 

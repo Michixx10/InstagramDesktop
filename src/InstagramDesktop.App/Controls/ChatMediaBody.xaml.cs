@@ -24,6 +24,7 @@ public sealed partial class ChatMediaBody : UserControl
 
     private readonly Chats _chats = App.Services.GetRequiredService<Chats>();
     private readonly ChatThread _thread;
+    private readonly PagedList<ChatPicture> _pictures;
     private string? _next;
     private bool _isClosed;
 
@@ -34,9 +35,9 @@ public sealed partial class ChatMediaBody : UserControl
     {
         _thread = thread;
         InitializeComponent();
-        var pictures = new PagedList<ChatPicture>(_ => ReadAsync(), picture => picture.FileName);
-        Tiles.ItemsSource = pictures.Items;
-        State.Source = pictures;
+        _pictures = new PagedList<ChatPicture>(_ => ReadAsync(), picture => picture.FileName);
+        Tiles.ItemsSource = _pictures.Items;
+        State.Source = _pictures;
         Unloaded += (_, _) => _isClosed = true;
     }
 
@@ -86,8 +87,8 @@ public sealed partial class ChatMediaBody : UserControl
 
     private void OnTileClick(object sender, RoutedEventArgs e)
     {
-        var picture = (ChatPicture)((Button)sender).Tag;
-        MediaFlyout.Open(this, picture.Media, picture.FileName);
+        var pictures = _pictures.Items.ToList();
+        Show.Window.OpenPhotos([.. pictures.Select(picture => (picture.FileName, picture.Media))], pictures.IndexOf((ChatPicture)((Button)sender).Tag));
     }
 
     private void OnTileOpened(object sender, RoutedEventArgs e) => Motion.FadeIn((UIElement)sender);

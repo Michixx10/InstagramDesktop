@@ -249,22 +249,36 @@ public sealed partial class MessageView : UserControl
         var at = 0;
         foreach (Match match in WebAddress().Matches(message.Text))
         {
-            used.Inlines.Add(new Run { Text = message.Text[at..match.Index] });
+            WriteWords(message.Text[at..match.Index]);
             at = match.Index + match.Length;
-            if (Uri.TryCreate(match.Value, UriKind.Absolute, out var address))
+            Write(match.Value, Uri.TryCreate(match.Value, UriKind.Absolute, out var address) ? () => Show.Open(address) : null);
+        }
+
+        WriteWords(message.Text[at..]);
+
+        void WriteWords(string words)
+        {
+            foreach (var (part, path) in FeedText.Split(words))
             {
-                var link = new Hyperlink { Foreground = used.Foreground };
-                link.Inlines.Add(new Run { Text = match.Value });
-                link.Click += (_, _) => Show.Open(address);
-                used.Inlines.Add(link);
-            }
-            else
-            {
-                used.Inlines.Add(new Run { Text = match.Value });
+                // In a chat, "#1" is seldom a hashtag.
+                Write(part, path is not null && part[0] == '@' ? () => Show.Window.Open(path) : null);
             }
         }
 
-        used.Inlines.Add(new Run { Text = message.Text[at..] });
+        void Write(string part, Action? open)
+        {
+            var run = new Run { Text = part };
+            if (open is null)
+            {
+                used.Inlines.Add(run);
+                return;
+            }
+
+            var link = new Hyperlink { Foreground = used.Foreground };
+            link.Inlines.Add(run);
+            link.Click += (_, _) => open();
+            used.Inlines.Add(link);
+        }
     }
 
     private void ShowMedia(ChatMessage message, HorizontalAlignment side)
@@ -461,9 +475,14 @@ public sealed partial class MessageView : UserControl
         AutomationProperties.SetName(button, isVideo ? "Video" : "Photo");
         button.Click += (_, _) =>
         {
-            if (ToMedia(attachment) is { } media)
+            // With all others of the conversation, to go on to them.
+            if (Show.Parent<ChatView>(button)?.Chat is { } chat)
             {
-                MediaFlyout.Open(button, media, fileName);
+                var files = chat.Rows.SelectMany(row => Files(row.Item.Message)).ToArray();
+                if (Array.FindIndex(files, file => file.Name == fileName) is >= 0 and var place)
+                {
+                    Show.Window.OpenPhotos(files, place);
+                }
             }
         };
         return button;
@@ -544,6 +563,12 @@ public sealed partial class MessageView : UserControl
             Add("Forward", "\uE72D", () => ForwardRequested?.Invoke(message));
         }
 
+        if (Chat is { IsRequest: false, Thread: { HasLeft: false } thread } && message.Attachments.All(attachment => attachment.Kind != AttachmentKind.Once))
+        {
+            var isPinned = thread.PinnedMessages.Any(pinned => pinned.Id == message.Id);
+            Add(isPinned ? "Unpin" : "Pin", isPinned ? "\uE77A" : "\uE718", () => _ = PinAsync(message, !isPinned));
+        }
+
         var files = Files(message);
         if (files.Length > 0)
         {
@@ -562,6 +587,17 @@ public sealed partial class MessageView : UserControl
         }
 
         return menu;
+    }
+
+    private async Task PinAsync(ChatMessage message, bool isOn)
+    {
+        // The row may show another message once the question is answered.
+        var chat = Chat;
+        if (!isOn || chat?.Thread.PinnedMessages.Count < ChatFeed.MostPinned || await Show.ConfirmAsync(
+            this, "Replace the oldest pinned message?", $"Only {ChatFeed.MostPinned} messages can be pinned in a conversation. Everyone in it sees them.", "Replace"))
+        {
+            await (chat?.PinAsync(message, isOn) ?? Task.CompletedTask);
+        }
     }
 
     private async Task UnsendAsync(ChatMessage message)

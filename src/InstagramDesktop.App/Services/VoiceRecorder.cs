@@ -5,6 +5,7 @@ using Windows.Media;
 using Windows.Media.Capture;
 using Windows.Media.Devices;
 using Windows.Media.MediaProperties;
+using Windows.Media.Transcoding;
 using Windows.Storage.Streams;
 
 namespace InstagramDesktop.App.Services;
@@ -72,9 +73,26 @@ public sealed partial class VoiceRecorder : IDisposable
             throw new InvalidOperationException("Nothing was recorded.");
         }
 
-        var file = FilePicker.NewFile(".wav");
-        await File.WriteAllBytesAsync(file, wav);
-        return (file, (double)levels.Count / VoiceSound.LevelsPerSecond, levels);
+        // Phones draw the waves as high as this says. A voice is mostly far below the loudest sound there can be, and would be a flat line.
+        return (await CompressAsync(wav), (double)levels.Count / VoiceSound.LevelsPerSecond, [.. levels.Select(Math.Sqrt)]);
+    }
+
+    /// <summary>Makes a file of a WAV sound that is a seventh of its size, so a long message does not take long to send.</summary>
+    internal static async Task<string> CompressAsync(byte[] wav)
+    {
+        var file = FilePicker.NewFile(".m4a");
+        var profile = MediaEncodingProfile.CreateM4a(AudioEncodingQuality.Low);
+        profile.Audio = AudioEncodingProperties.CreateAac(VoiceSound.SamplesPerSecond, 1, 96_000);
+        using var source = new MemoryStream(wav).AsRandomAccessStream();
+        using var target = File.Create(file).AsRandomAccessStream();
+        var work = await new MediaTranscoder().PrepareStreamTranscodeAsync(source, target, profile);
+        if (!work.CanTranscode)
+        {
+            throw new InvalidOperationException($"The recording could not be compressed: {work.FailureReason}.");
+        }
+
+        await work.TranscodeAsync();
+        return file;
     }
 
     /// <summary>Stops without keeping anything.</summary>

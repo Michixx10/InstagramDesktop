@@ -65,13 +65,21 @@ The setup and the removal can't close a hidden window. They end the app with the
 
 ## Live messages
 
-`LiveChats` waits for news in the website's own connection (`InstagramPage.Listen`): a new message in a chat, or somebody typing. The news only say that something happened, so `ChatFeed` and `InboxFeed` then read the chat again. While the connection is off, both ask every few seconds as before.
+`LiveChats` waits for news in the website's own connection (`InstagramPage.Listen`): a new message in a chat, or somebody typing. A new message comes with the news, so `ChatFeed.OnNews` shows it at once and only then reads the chat to confirm it. Everything else only says that something happened, so `ChatFeed` and `InboxFeed` read again. A read that began before a message came does not have it yet: `ChatFeed` remembers those (`_heard`), keeps them, and reads once more. While the connection is off, both ask every few seconds as before.
 
 Each of these reads brings everything again, so what is on screen must stay. `Merging` only touches what changed, and a row of the chat list or of a conversation is a `Place` whose `Item` changes, because Windows draws the whole row anew for another item. Instagram gives the same picture a new address nearly every time, so `Show.SmallPicture` knows faces by the name of the file.
 
-A message that the user sends stands there at once and is faint until Instagram has it. "Sending…" only comes after 2 seconds. The real message then takes the same place (`ChatFeed.Show`).
+A message that the user sends stands there at once. After 2 seconds without an answer it turns faint and says "Sending…"; one with a file is faint from the start. The real message then takes the same place (`ChatFeed.Show`). Instagram still works on a long voice message after it was sent, so the own one stays until the real one was read.
 
 Instagram tells who is active only to people who show it themselves. `Chats.ReadActiveAsync` asks for that setting first.
+
+## Pinned messages
+
+Every read of a chat brings its pinned messages (`ChatThread.PinnedMessages`), but not the inbox. `ChatView` shows them below the name and goes to one with `ChatFeed.GoToAsync`. Instagram allows 3, so `MessageView` asks before a fourth takes the place of the oldest.
+
+## Large pictures
+
+`PhotoPanel` is a layer of the window, like `PostPanel`. It is not a flyout, because Windows closes those when the user turns to another app.
 
 ## Old messages
 
@@ -181,7 +189,7 @@ Each adapter reports a status per feature: `native`, `partial`, `web_view` or `u
 | A theme of the user is one JSON file with a name and three colours at least | `OwnTheme` finds the rest, so files stay short, and those of older versions still work when a new choice is added. It can only hold colours, choices and the names of fonts and pictures. It refuses links and paths, because Windows would follow them even to another computer. So a file from someone else is safe to use |
 | Pictures of a theme are small copies beside its file, named after what is in them | The theme can be shared, and WinUI keeps showing a picture that it knows by a name. Only the editor fetches an icon from a link, once, and never the theme |
 | The font of a theme replaces `ContentControlThemeFontFamily`, and the light or dark look is changed for a moment | Controls that are there already only look the font up again when that changes. Words that are in no control take it from the navigation and the side panel |
-| Voice messages are recorded without the filters of the sound driver (`AudioProcessing.Raw`) | Some drivers take a quiet voice for noise and leave only the room. `VoiceSound` takes out the hum and the click at the start, `NoiseFilter` the hiss, and then a quiet voice is made louder. The hiss goes at the end, when the recording is complete, because the pauses of all of it show best what is only noise |
+| Voice messages are recorded without the filters of the sound driver (`AudioProcessing.Raw`) | Some drivers take a quiet voice for noise and leave only the room. `VoiceSound` takes out the hum and the click at the start, `NoiseFilter` the hiss, and then a quiet voice is made louder. A microphone that is switched on swings for about a second, which only a steep low cut hides. The file goes out as AAC, because Instagram takes much longer to get a WAV file. The hiss goes at the end, when the recording is complete, because the pauses of all of it show best what is only noise |
 | Cards that ask something open through `Show.OpenAsync` | Windows fades them within 80 ms. `Motion.Soften` puts the app's own motion in its place, and lets the card finish it before it closes |
 | An answer to a friend's like or comment is the post and a message | Instagram has a way to answer a repost, but none for a like. So the friend can see what the words are about |
 | Slideshows are a `ScrollViewer` that stops at each picture | Windows moves it with a finger, or two on a touchpad |

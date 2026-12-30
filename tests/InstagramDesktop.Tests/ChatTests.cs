@@ -106,6 +106,18 @@ public sealed class ChatTests
     public void DoesNotOfferCallsInEncryptedConversations() => Assert.Empty(Only(Thread(""","instamadillo_cutover":"CUTOVER" """)).CallId);
 
     [Fact]
+    public void SaysWhatThePinnedMessagesAre()
+    {
+        static string Pinned(string id, string content) => $$"""{"message_id":"{{id}}","content":{{content}}}""";
+        var pinned = string.Join(',', Pinned("m9", Words("Two\\nlines")), Pinned("m8", """{"__typename":"SlideMessageImageContent"}"""), Pinned("m7", """{"__typename":"SlideMessageCutoutStickerXMAContent"}"""), Pinned("m6", "null"));
+
+        var thread = ChatParser.ParseThread(Thread($""","pinned_messages":[{pinned}]""")).Thread!;
+
+        Assert.Equal([new("m9", "Two lines"), new("m8", "Photo"), new("m7", "Sticker"), new("m6", "Message")], thread.PinnedMessages);
+        Assert.Empty(Only(Thread()).PinnedMessages);
+    }
+
+    [Fact]
     public void ReadsMessagesWithTheNewestLast()
     {
         var batch = ChatParser.ParseThread(Thread(messages: string.Join(
@@ -334,12 +346,14 @@ public sealed class ChatTests
     public void ReadsWhatInstagramTells()
     {
         var news = ChatParser.ParseLive("""
-            {"isConnected":true,"news":[{"kind":"SlideUQPPNewMessage","thread":"555"},{"kind":"SlideUQPPReadReceipt","thread":"555"},{"chat":"340","person":"2","isTyping":true}]}
+            {"isConnected":true,"news":[{"kind":"SlideUQPPNewMessage","thread":"555","message":{"message_id":"m1","sender_fbid":"2","timestamp_ms":"1000","text_body":"Hi","content":{"__typename":"SlideMessageText","text_body":"Hi"}}},{"kind":"SlideUQPPReadReceipt","thread":"555"},{"chat":"340","person":"2","isTyping":true}]}
             """);
 
         Assert.True(news is { IsConnected: true, HasMessage: true });
         Assert.Equal(["555"], news.ThreadIds);
         Assert.Equal([new TypingSign("340", "2", true)], news.Typing);
+        var (thread, message) = Assert.Single(news.Messages);
+        Assert.Equal(("555", "m1", "2", "Hi"), (thread, message.Id, message.SenderId, message.Text));
         Assert.False(ChatParser.ParseLive("""{"isConnected":false,"news":[]}""") is { IsConnected: true } or { HasMessage: true });
     }
 

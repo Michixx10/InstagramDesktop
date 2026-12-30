@@ -108,7 +108,7 @@ public sealed partial class HomeRail : UserControl
     // One update of the inbox changes several rows.
     private void OnThreadsChanged(object? sender, NotifyCollectionChangedEventArgs e) => DispatcherQueue.TryEnqueue(ShowThreads);
 
-    private void OnPictureClick(object sender, RoutedEventArgs e) => _ = MediaFlyout.OpenFaceAsync(this, Username.Text);
+    private void OnPictureClick(object sender, RoutedEventArgs e) => _ = Show.Window.OpenFaceAsync(this, Username.Text);
 
     private void OnAccountClick(object sender, RoutedEventArgs e) => Show.Window.Open($"/{Username.Text}/");
 

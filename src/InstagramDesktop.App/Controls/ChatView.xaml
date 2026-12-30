@@ -21,6 +21,10 @@
         </Border>
         <!-- The space at the top belongs to the window's own buttons. -->
         <Grid x:Name="Header" Margin="0,-32,0,0" Padding="16,42,16,10" BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="0,0,0,1" ColumnSpacing="4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -91,6 +95,25 @@
                 Style="{StaticResource IconButtonStyle}"
                 ToolTipService.ToolTip="Conversation details">
                 <FontIcon FontSize="18" Glyph="&#xE946;" />
+            </Button>
+            <Button
+                x:Name="PinnedButton"
+                Grid.Row="1"
+                Grid.ColumnSpan="6"
+                Margin="0,10,0,0"
+                Click="OnPinnedClick"
+                Style="{StaticResource PlainButtonStyle}"
+                Visibility="Collapsed">
+                <Grid Padding="4,2" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon FontSize="14" Glyph="&#xE840;" />
+                    <TextBlock x:Name="PinnedText" Grid.Column="1" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    <TextBlock x:Name="PinnedCount" Grid.Column="2" FontSize="12" VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" />
+                </Grid>
             </Button>
         </Grid>
 

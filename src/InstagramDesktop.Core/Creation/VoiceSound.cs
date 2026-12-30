@@ -16,19 +16,18 @@ public sealed class VoiceSound
     // Below this is no voice, only hum, and the slow drift of a microphone that was just switched on.
     private const double LowestPitch = 80;
 
-    // A quiet voice becomes this loud, but a quiet room does not become a storm.
+    // A quiet voice becomes this loud, but a quiet room does not become a storm. With this limit, a voice is as loud as from Instagram's website.
     private const double Goal = 0.5;
-    private const double MostGain = 8;
+    private const double MostGain = 12;
 
     // Switching a microphone on makes a click.
     private const int FadeIn = SamplesPerSecond / 4;
 
-    private static readonly double Keep = 1 / (1 + (2 * Math.PI * LowestPitch / SamplesPerSecond));
+    // Two in a row. When a microphone is switched on, it swings as far as it can and needs more than a second to settle. One soft filter leaves as much of that as there is voice.
+    private readonly LowCut[] _lowCuts = [new(0.541), new(1.307)];
 
     // shortcut: a recording stays in memory, 5 MB a minute. Write it to a file as it grows if someone records for hours.
     private readonly List<short> _samples = [];
-    private double _last;
-    private double _filtered;
 
     /// <summary>Takes the next piece of sound: one channel with 16 bits.</summary>
     /// <returns>How loud it is, from 0 to 1.</returns>
@@ -38,10 +37,9 @@ public sealed class VoiceSound
         for (var i = 0; i + 1 < sound.Length; i += 2)
         {
             var sample = BinaryPrimitives.ReadInt16LittleEndian(sound[i..]);
-            _filtered = _samples.Count == 0 ? 0 : Keep * (_filtered + sample - _last);
-            _last = sample;
-            loudest = Math.Max(loudest, Math.Abs((int)ToSample(_filtered * Fade(_samples.Count))));
-            _samples.Add(ToSample(_filtered));
+            var filtered = _lowCuts.Aggregate((double)sample, (value, cut) => cut.Next(value));
+            loudest = Math.Max(loudest, Math.Abs((int)ToSample(filtered * Fade(_samples.Count))));
+            _samples.Add(ToSample(filtered));
         }
 
         return loudest / 32768d;
@@ -116,5 +114,36 @@ public sealed class VoiceSound
         BinaryPrimitives.WriteInt16LittleEndian(wav[34..], 16);
         "data"u8.CopyTo(wav[36..]);
         BinaryPrimitives.WriteInt32LittleEndian(wav[40..], wav.Length - 44);
+    }
+
+    /// <summary>Takes out what is lower than a voice. Two of them with the right sharpness make a fourth order Butterworth filter.</summary>
+    private sealed class LowCut
+    {
+        private readonly double _now, _before, _after1, _after2;
+        private double _in1, _in2, _out1, _out2;
+        private bool _hasStarted;
+
+        public LowCut(double sharpness)
+        {
+            var turn = 2 * Math.PI * LowestPitch / SamplesPerSecond;
+            var width = Math.Sin(turn) / (2 * sharpness);
+            _now = (1 + Math.Cos(turn)) / 2 / (1 + width);
+            _before = -2 * _now;
+            _after1 = -2 * Math.Cos(turn) / (1 + width);
+            _after2 = (1 - width) / (1 + width);
+        }
+
+        public double Next(double value)
+        {
+            if (!_hasStarted)
+            {
+                // As if it had been like this for long, so the first sample is no jump.
+                (_in1, _in2, _hasStarted) = (value, value, true);
+            }
+
+            var result = (_now * value) + (_before * _in1) + (_now * _in2) - (_after1 * _out1) - (_after2 * _out2);
+            (_in2, _in1, _out2, _out1) = (_in1, value, _out1, result);
+            return result;
+        }
     }
 }

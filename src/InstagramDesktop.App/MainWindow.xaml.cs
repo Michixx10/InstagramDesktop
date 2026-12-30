@@ -134,12 +134,15 @@ public sealed partial class MainWindow : Window
 
             UpdateLayers();
         };
-        Viewer.OpenChanged += () =>
+        void OnCovered()
         {
-            // The viewer is always dark.
-            AppWindow.TitleBar.ButtonForegroundColor = Viewer.IsOpen || themes.HasDarkTop ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+            // Both are always dark.
+            AppWindow.TitleBar.ButtonForegroundColor = Viewer.IsOpen || Photos.IsOpen || themes.HasDarkTop ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
             UpdateLayers();
-        };
+        }
+
+        Viewer.OpenChanged += OnCovered;
+        Photos.OpenChanged += OnCovered;
         _noticeTimer.Tick += (_, _) =>
         {
             _noticeTimer.Stop();
@@ -243,6 +246,26 @@ public sealed partial class MainWindow : Window
 
     public void ClosePost() => Post.Close();
 
+    /// <summary>Shows photos and videos over the whole window.</summary>
+    /// <param name="files">Each with what the file is called if the user saves it, without an ending.</param>
+    public void OpenPhotos(IReadOnlyList<(string Name, PostMedia Media)> files, int first = 0) => Photos.Open(files, first);
+
+    /// <summary>Shows the picture of an account. Lists only know a small one, so this asks for the profile first.</summary>
+    /// <param name="opener">Nothing opens if the user has left it in the meantime.</param>
+    public async Task OpenFaceAsync(FrameworkElement opener, string username)
+    {
+        var profile = _profiles.Open(username);
+        await profile.EnsureLoadedAsync();
+        if (profile.Profile?.Avatar is not { } picture)
+        {
+            _actions.Report("This picture could not be loaded.");
+        }
+        else if (opener.IsLoaded)
+        {
+            OpenPhotos([($"{username} profile picture", new PostMedia(picture, null, 1, $"Profile picture of {username}"))]);
+        }
+    }
+
     /// <summary>Another post is about to show on top of the page. Comments go along with it, but likes or the Send panel belong to the one before.</summary>
     public void OnPostChanging()
     {
@@ -341,7 +364,7 @@ public sealed partial class MainWindow : Window
 
     public void GoBack()
     {
-        if (Viewer.Close())
+        if (Viewer.Close() || Photos.Close())
         {
             return;
         }
@@ -439,6 +462,7 @@ public sealed partial class MainWindow : Window
     private void CloseOverlays()
     {
         Viewer.Close();
+        Photos.Close();
         Side.Close();
         Post.Close();
     }
@@ -884,6 +908,7 @@ public sealed partial class MainWindow : Window
         Session.IsMuted = !_isWeb || !AppWindow.IsVisible;
         Session.IsOnScreen = _isWeb;
         Viewer.IsOnScreen = _isVisible;
+        Photos.IsOnScreen = _isVisible;
         Post.IsOnScreen = !_isWeb && _isVisible && !Viewer.IsOpen;
         if (_frame.Content is INativePage page)
         {

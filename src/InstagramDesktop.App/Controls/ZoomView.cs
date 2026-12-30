@@ -23,27 +23,25 @@ public sealed partial class ZoomView : UserControl
     private const VirtualKey Minus = (VirtualKey)189;
 
     private readonly ScrollViewer _scroller;
+    private readonly Grid _picture;
 
     // Where the zoom is going. The real one is still on its way while it moves.
     private double _zoom = 1;
     private (Point Pointer, double X, double Y)? _grip;
 
-    public ZoomView(PostMedia media, double width, double height)
+    /// <param name="around">What stays free around the photo while it is whole.</param>
+    public ZoomView(PostMedia media, Thickness around)
     {
         // The small version is there at once, because the page behind shows it too.
-        var full = new Image { Source = new BitmapImage(media.Largest) };
+        var full = new Image { Margin = around, Source = new BitmapImage(media.Largest) };
         full.ImageOpened += (_, _) => Motion.FadeIn(full);
-        var picture = new Grid
+        var picture = _picture = new Grid
         {
-            Width = width,
-            Height = height,
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            Children = { new Image { Source = Show.Picture(media.Image, 600) }, full },
+            Children = { new Image { Margin = around, Source = Show.Picture(media.Image, 600) }, full },
         };
         _scroller = new ScrollViewer
         {
-            Width = width,
-            Height = height,
             Content = picture,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
             HorizontalScrollMode = ScrollMode.Enabled,
@@ -53,6 +51,7 @@ public sealed partial class ZoomView : UserControl
             VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
             ZoomMode = ZoomMode.Enabled,
         };
+        _scroller.SizeChanged += (_, e) => (picture.Width, picture.Height) = (e.NewSize.Width, e.NewSize.Height);
         _scroller.ViewChanged += (_, e) => _zoom = e.IsIntermediate ? _zoom : _scroller.ZoomFactor;
         picture.PointerWheelChanged += (_, e) =>
         {
@@ -86,6 +85,9 @@ public sealed partial class ZoomView : UserControl
         AutomationProperties.SetName(this, $"Photo. {media.Description}".TrimEnd());
     }
 
+    /// <summary>Whether a click on this was one beside the photo.</summary>
+    public bool IsBeside(object clicked) => ReferenceEquals(clicked, _picture);
+
     /// <param name="at">The place that stays where it is.</param>
     private void Zoom(double zoom, Point at)
     {
@@ -106,7 +108,7 @@ public sealed partial class ZoomView : UserControl
             case VirtualKey.Subtract or Minus:
                 Zoom(_zoom / 1.5, middle);
                 break;
-            case VirtualKey.Left or VirtualKey.Right:
+            case VirtualKey.Left or VirtualKey.Right when _zoom > 1:
                 _scroller.ChangeView(_scroller.HorizontalOffset + (e.Key == VirtualKey.Right ? KeyStep : -KeyStep), null, null);
                 break;
             case VirtualKey.Up or VirtualKey.Down:

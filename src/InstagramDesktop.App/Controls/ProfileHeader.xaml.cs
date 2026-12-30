@@ -124,7 +124,7 @@ public sealed partial class ProfileHeader : UserControl
         Show.Window.OpenStories(author, [author]);
     }
 
-    private void OpenPicture() => _ = MediaFlyout.OpenFaceAsync(this, Profile!.Username);
+    private void OpenPicture() => _ = Show.Window.OpenFaceAsync(this, Profile!.Username);
 
     private void OnFollowersClick(object sender, RoutedEventArgs e) => OpenPeople("Followers", _lists.FollowersOf, canRemove: Profile!.IsOwn);
 

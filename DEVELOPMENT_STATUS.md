@@ -4,7 +4,7 @@ Last updated: 2026-12-30
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.17.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.18.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -31,6 +31,7 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | Notes with words, a song from the lists or the search, or both. Liking those of others | Native. Instagram does not tell websites whether the user liked a note before, so the heart is only filled until the app is closed |
 | Profile pictures large: from a profile, the details of a chat and the account card on Home | Native |
 | Searching the words of all chats or of one, and jumping to an old message | Native |
+| Pinning messages for everyone in a chat, and jumping to them | Native |
 | Number of unread chats on the app's icon in the taskbar | Native |
 | Looking closely at photos of posts and chats: up to 8 times larger | Native |
 | Translating captions and comments, by Instagram | Native |
@@ -148,6 +149,17 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.18.0
+
+- Speed of a chat, measured in the chat with oneself with messages that were taken back. Before: an own message was faint for 0.7 to 0.9 seconds, and the real one was there after 1.3 to 1.5. Now it is firm after about 0.02 seconds, and the real one is there after about 0.57. A message from someone else used to wait 0.55 to 0.7 seconds for a read after the news, and now it doesn't
+- 8 messages sent 0.25 seconds apart: none was gone or there twice for a moment. A read that starts together with the news always had the message
+- Refused, slow, equal and changed messages, and a photo, with sending pretended
+- Pinning as the first thing after a start, jumping, and unpinning, in the chat with oneself. Instagram said the same each time, and left a notice about it. Three pinned messages, and the question before a fourth, in an invented chat
+- Names in messages: an @name is a link and opens the profile. An email address, "#1" and an @ inside a web address stay as they are
+- A voice message of 30 seconds, for real to oneself and taken back: sent after 11 seconds and always on screen. Before, it was sent after 17 and then gone for more than 20. Uploading the same sound takes 4 to 8 seconds, before 28 to 31
+- Large pictures in an invented chat: 6 across several messages with a video among them, a click beside them, a smaller window and the light theme
+- Not checked: how a voice message sounds to the ear, a real mouse and keyboard in the large pictures, turning to another app while one is open, a message from another person that arrives with the new code, and pinning in a chat with others
 
 ## Checked for version 1.17.0
 
@@ -384,7 +396,7 @@ Not checked: a note with a chosen part that is really shared.
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - Without the live connection, the app looks for more every 20 seconds for 10 minutes after the first message, because Instagram only counts conversations.
 
-364 automated tests pass (352 xUnit, 12 pytest).
+366 automated tests pass (354 xUnit, 12 pytest).
 
 ## Integration limits
 

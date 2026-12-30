@@ -142,6 +142,23 @@ public sealed class CreationTests
     }
 
     [Fact]
+    public void The_pop_of_a_microphone_that_is_switched_on_is_not_heard()
+    {
+        // As a real one does it: at its limit for 30 ms, and back to the middle within half a second. The voice starts after one second and is quiet.
+        const int Second = VoiceSound.SamplesPerSecond;
+        var sound = new VoiceSound();
+        sound.Add([.. Enumerable.Range(0, Second * 4).SelectMany(i =>
+        {
+            var time = (double)i / Second;
+            var swing = -1.3 * Math.Exp(-time / 0.12);
+            var voice = time < 1 ? 0 : 0.012 * Math.Abs(Math.Sin(9 * time)) * Math.Sin(200 * 2 * Math.PI * time);
+            return BitConverter.GetBytes((short)(Math.Clamp(swing + voice, -1, 1) * 32767));
+        })]);
+        var loudness = sound.Finish().Loudness;
+        Assert.InRange(loudness.Take(9).Max(), 0, loudness.Skip(11).Max() / 4);
+    }
+
+    [Fact]
     public void A_long_note_is_no_noise()
     {
         const int Second = VoiceSound.SamplesPerSecond;

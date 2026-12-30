@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
+using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
 using InstagramDesktop.Infrastructure.Settings;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,9 @@ public sealed partial class ChatView : UserControl
     // No room is louder than this without a voice in it, from 0 to 1.
     private const double QuietRoom = 0.008;
     private static readonly TimeSpan LongestPause = TimeSpan.FromSeconds(4);
+
+    // How much of a pinned message its entry in the menu shows.
+    private const int LongestPinned = 60;
 
     private static readonly string[] VideoTypes = [".mp4", ".mov", ".webm"];
     private static readonly string[] PhotoTypes = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
@@ -205,6 +209,29 @@ public sealed partial class ChatView : UserControl
         }
     }
 
+    // The message itself says more, if it is there.
+    private string WordsOf(PinnedMessage pinned) =>
+        Chat!.Rows.FirstOrDefault(row => row.Item.Message.Id == pinned.Id)?.Item.Message.Summary.ReplaceLineEndings(" ") ?? pinned.Text;
+
+    private void OnPinnedClick(object sender, RoutedEventArgs e)
+    {
+        var chat = Chat!;
+        if (chat.Thread.PinnedMessages is [var only])
+        {
+            _ = chat.GoToAsync(only.Id);
+            return;
+        }
+
+        var menu = new MenuFlyout();
+        foreach (var pinned in chat.Thread.PinnedMessages)
+        {
+            var words = FeedText.Symbols(WordsOf(pinned));
+            PostMenu.Add(menu, string.Concat(words.Take(LongestPinned)) + (words.Length > LongestPinned ? "\u2026" : ""), "\uE840", () => _ = chat.GoToAsync(pinned.Id));
+        }
+
+        menu.ShowAt(PinnedButton);
+    }
+
     private void UpdateHeader()
     {
         var thread = Chat!.Thread;
@@ -213,6 +240,11 @@ public sealed partial class ChatView : UserControl
         Title.Text = thread.Title;
         UpdateActive();
         AutomationProperties.SetName(TitleButton, partner is null ? $"{thread.Title}, details" : $"{thread.Title}, open profile");
+        var pinned = thread.PinnedMessages;
+        PinnedButton.Visibility = Show.WhenAny(pinned.Count);
+        PinnedText.Text = pinned.Count > 0 ? WordsOf(pinned[0]) : "";
+        PinnedCount.Text = pinned.Count > 1 ? $"{pinned.Count} pinned" : "";
+        AutomationProperties.SetName(PinnedButton, pinned.Count > 1 ? $"{pinned.Count} pinned messages" : $"Pinned message: {PinnedText.Text}. Press to go there");
         CallButton.Visibility = VideoButton.Visibility = Composer.Visibility = Show.Unless(Chat.IsRequest || thread.HasLeft);
         LeftText.Visibility = Show.When(thread.HasLeft && !Chat.IsRequest);
         RequestBar.Visibility = Show.When(Chat.IsRequest);

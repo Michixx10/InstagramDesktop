@@ -27,7 +27,7 @@ public sealed partial class ChatInfoBody : UserControl
 
     private ChatThread Thread => _chat.Thread;
 
-    private void OnAvatarClick(object sender, RoutedEventArgs e) => _ = MediaFlyout.OpenFaceAsync(this, Thread.People[0].Username);
+    private void OnAvatarClick(object sender, RoutedEventArgs e) => _ = Show.Window.OpenFaceAsync(this, Thread.People[0].Username);
 
     private void OnChatChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -62,7 +62,7 @@ public sealed partial class ChatInfoBody : UserControl
         foreach (var person in Thread.People)
         {
             var menu = new MenuFlyout();
-            Add(menu, "View profile picture", () => _ = MediaFlyout.OpenFaceAsync(this, person.Username));
+            Add(menu, "View profile picture", () => _ = Show.Window.OpenFaceAsync(this, person.Username));
             Add(menu, "Set nickname", () => _ = SetNicknameAsync(person.Id, person.Username));
             if (Thread.IsGroup && Thread.IsAdmin)
             {

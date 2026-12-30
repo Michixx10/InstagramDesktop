@@ -405,14 +405,14 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
 
     private void OnHeard(LiveNews news)
     {
-        foreach (var chat in _open.Values.Where(chat => chat.IsWatched).ToArray())
+        foreach (var chat in _open.Values.ToArray())
         {
             if (news.ThreadIds.Contains(chat.Thread.Id))
             {
-                chat.OnNews();
+                chat.OnNews([.. news.Messages.Where(item => item.ThreadId == chat.Thread.Id).Select(item => item.Message)]);
             }
 
-            foreach (var sign in news.Typing.Where(sign => sign.ReadId == chat.Thread.ReadId))
+            foreach (var sign in news.Typing.Where(sign => chat.IsWatched && sign.ReadId == chat.Thread.ReadId))
             {
                 chat.OnTyping(sign);
             }

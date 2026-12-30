@@ -200,7 +200,7 @@ internal static class InstagramPage
                     processor[name] = function (_, change) {
                         const result = process.apply(this, arguments);
                         try {
-                            tell((change.slide_delta_processor ?? [change]).filter(one => one.thread_fbid).map(one => ({ kind: one.__typename, thread: String(one.thread_fbid) })));
+                            tell((change.slide_delta_processor ?? [change]).filter(one => one.thread_fbid).map(one => ({ kind: one.__typename, thread: String(one.thread_fbid), message: one.message })));
                         } catch { }
                         return result;
                     };

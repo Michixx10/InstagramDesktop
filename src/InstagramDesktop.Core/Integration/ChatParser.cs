@@ -144,7 +144,8 @@ public static class ChatParser
             IsTrue(document.RootElement, "isConnected"),
             [.. news.Select(item => Text(item, "thread")).Where(id => id.Length > 0).Distinct()],
             news.Any(item => Text(item, "kind").EndsWith("NewMessage", StringComparison.Ordinal)),
-            [.. news.Where(item => Text(item, "chat").Length > 0).Select(item => new TypingSign(Text(item, "chat"), Text(item, "person"), IsTrue(item, "isTyping")))]);
+            [.. news.Where(item => Text(item, "chat").Length > 0).Select(item => new TypingSign(Text(item, "chat"), Text(item, "person"), IsTrue(item, "isTyping")))],
+            [.. news.Select(item => (Text(item, "thread"), Message: ToMessage(Get(item, "message"), ""))).Where(item => item.Message is not null).Select(item => (item.Item1, item.Message!))]);
     }
 
     /// <summary>Whether the user lets others see when they are active. Only then does Instagram say it about others.</summary>
@@ -528,6 +529,7 @@ public static class ChatParser
             othersRead > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(othersRead) : null,
             [.. Items(thread, "adminUserIds").Concat(Items(thread, "admin_user_ids")).Select(id => id.ToString())])
         {
+            PinnedMessages = [.. Items(thread, "pinned_messages").Select(ToPinned)],
             ContactIds = [.. Items(thread, "users")
                 .Select(user => (IsOwn: Id(user) == ownNumber, Number: LongNumber(user, "interop_messaging_user_fbid")))
                 .Where(user => !user.IsOwn && user.Number > 0)
@@ -547,6 +549,23 @@ public static class ChatParser
 
     /// <summary>Whether a message goes away some time after it was sent or seen.</summary>
     private static bool Disappears(JsonElement? message) => LongNumber(message, "expiration_timestamp_ms") > 0 || LongNumber(message, "view_expiration_timestamp_ms") > 0;
+
+    // Instagram says less about these than about other messages.
+    private static PinnedMessage ToPinned(JsonElement message)
+    {
+        var type = Text(message, "content", "__typename");
+        var words = Text(message, "content", "text_body");
+        return new PinnedMessage(IdOf(message), words.Length > 0 ? words.ReplaceLineEndings(" ") : type switch
+        {
+            "SlideMessageImageContent" => "Photo",
+            "SlideMessageVideosContent" => "Video",
+            "SlideMessageMultiMediaContent" => "Photos and videos",
+            "SlideMessageAnimatedMediaContent" => "GIF",
+            "SlideMessageAudiosContent" => "Voice message",
+            "SlideMessageXMAContent" => "Attachment",
+            _ => type.Contains("Sticker", StringComparison.Ordinal) ? "Sticker" : "Message",
+        });
+    }
 
     private static string IdOf(JsonElement? message) => Text(message, "message_id") is { Length: > 0 } number ? number : Text(message, "id");
 

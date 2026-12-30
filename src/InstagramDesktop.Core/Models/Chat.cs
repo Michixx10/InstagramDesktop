@@ -32,6 +32,9 @@ public sealed record ChatThread(
     /// <summary>Whether the user keeps it above all others.</summary>
     public bool IsPinned { get; init; }
 
+    /// <summary>What everyone in it sees at its top. Only reading the conversation itself brings them, not the inbox.</summary>
+    public IReadOnlyList<PinnedMessage> PinnedMessages { get; init; } = [];
+
     /// <summary>Whether it is a group that the user is no longer in. Instagram refuses to send to it, to leave it and to delete it.</summary>
     public bool HasLeft { get; init; }
 
@@ -43,6 +46,9 @@ public sealed record ChatThread(
 
     public bool IsAdmin => Admins.Contains(OwnId) || Admins.Contains(OwnNumber);
 }
+
+/// <param name="Text">Its words, or what it is if it has none.</param>
+public sealed record PinnedMessage(string Id, string Text);
 
 /// <summary>How a conversation looks to everyone in it. Each colour is ARGB, and null where the app's own fits.</summary>
 /// <param name="Own">The colours of the user's own messages, from the top of the window to its end.</param>
@@ -63,7 +69,9 @@ public sealed record ChatThemeOffer(string Id, string Name, string Details, IRea
 /// <summary>What Instagram told the website by itself.</summary>
 /// <param name="IsConnected">Whether it goes on telling. Otherwise, whoever needs news has to ask.</param>
 /// <param name="ThreadIds">The conversations that have changed, as in <see cref="ChatThread.Id"/>.</param>
-public sealed record LiveNews(bool IsConnected, IReadOnlyList<string> ThreadIds, bool HasMessage, IReadOnlyList<TypingSign> Typing);
+/// <param name="Messages">The new messages, each with its conversation. This does not say which are the user's own.</param>
+public sealed record LiveNews(
+    bool IsConnected, IReadOnlyList<string> ThreadIds, bool HasMessage, IReadOnlyList<TypingSign> Typing, IReadOnlyList<(string ThreadId, ChatMessage Message)> Messages);
 
 /// <summary>Someone has started or stopped typing.</summary>
 /// <param name="ReadId">The conversation, as in <see cref="ChatThread.ReadId"/>.</param>

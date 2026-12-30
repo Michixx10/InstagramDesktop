@@ -158,6 +158,7 @@
             Visibility="Collapsed">
             <FontIcon FontSize="14" Glyph="&#xE72B;" />
         </Button>
+        <controls:PhotoPanel x:Name="Photos" />
         <controls:StoryViewer x:Name="Viewer" />
         <!-- In front of stories too, because they say here what went wrong. -->
         <Border

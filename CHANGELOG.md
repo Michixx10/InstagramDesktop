@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.18.0
+
+### Added
+
+- **Pin messages in a chat.** Choose Pin in the menu of a message. Pinned messages stand below the name of the chat, and pressing one takes you to it, however old it is. Everyone in the chat sees them, and Instagram allows 3
+- **Go through the pictures of a chat** with the arrows at the sides or on the keyboard, without closing the large one first
+- **An @name in a message opens the profile**
+
+### Changed
+
+- **Chats are faster.** A new message is there about half a second sooner, because the app no longer asks for the whole chat first. What you send stands there at once, no longer pale for a moment, and going to a loaded message no longer waits
+- **Large pictures lie over the chat like a post does**, with the chat shining through. A click beside the picture closes it, and it stays open while you use another app
+- **Voice messages are sent much faster**, because their files are a seventh of the size. They are a little louder too, and their waves are easier to see on a phone
+
+### Fixed
+
+- A voice message that was sent could be gone for a while before it came back. It now stays until Instagram has it
+- The crackling in the first second of a voice message, from the microphone being switched on
+
 ## 1.17.0
 
 ### Added
