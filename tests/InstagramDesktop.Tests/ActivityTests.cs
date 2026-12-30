@@ -78,6 +78,19 @@ public sealed class ActivityTests
     }
 
     [Fact]
+    public void ReadsWhoLikedAStoryAndWhoOnlySawIt()
+    {
+        var batch = PeopleParser.ParseViewers("""
+            {"users":[{"pk":"2","username":"first"},{"pk":"3","username":"fan"}],
+            "viewers":[{"has_liked":false,"user":{"pk":"2","username":"first"}},{"has_liked":true,"user":{"pk":"3","username":"fan"}}],
+            "next_max_id":"n","updated_media":{"user":{"pk":"1","username":"me"}}}
+            """);
+
+        Assert.Equal([("fan", true), ("first", false)], batch.Items.Select(person => (person.Username, person.HasLiked)));
+        Assert.Equal("n", batch.Next);
+    }
+
+    [Fact]
     public void ReadsWhatTheSearchFinds()
     {
         var hits = PeopleParser.ParseSearch("""

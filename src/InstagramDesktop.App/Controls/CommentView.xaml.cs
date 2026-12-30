@@ -21,7 +21,7 @@ public sealed partial class CommentView : UserControl
     public CommentView()
     {
         InitializeComponent();
-        Show.WhileLoaded(this, () => { _actions.Changed += OnChanged; ShowLike(); }, () => _actions.Changed -= OnChanged);
+        Show.WhileLoaded(this, () => { _actions.Changed += OnChanged; ShowLike(); ShowPin(); }, () => _actions.Changed -= OnChanged);
         Show.AgeWhileLoaded(this, ShowAge);
     }
 
@@ -59,6 +59,17 @@ public sealed partial class CommentView : UserControl
         Replies.Content = comment.IsOpen ? "Hide replies" : FeedText.Replies(comment.Replies);
         Replies.Visibility = Show.When(comment.Replies > 0);
         ShowLike();
+        ShowPin();
+    }
+
+    private void ShowPin()
+    {
+        if (Comment is { } comment)
+        {
+            Pinned.Visibility = Show.When(comment.IsPinned);
+            PinButton.Content = comment.IsPinned ? "Unpin" : "Pin";
+            PinButton.Visibility = Show.When(comment.ParentId.Length == 0 && List?.Feed.Post.Username == _actions.OwnUsername);
+        }
     }
 
     private void ShowLike()
@@ -96,6 +107,8 @@ public sealed partial class CommentView : UserControl
     private void OnReplyClick(object sender, RoutedEventArgs e) => List!.Reply(Comment!);
 
     private void OnRepliesClick(object sender, RoutedEventArgs e) => _ = List!.Feed.ToggleRepliesAsync(Comment!);
+
+    private void OnPinClick(object sender, RoutedEventArgs e) => _ = List!.Feed.SetPinnedAsync(Comment!, !Comment!.IsPinned);
 
     private async void OnDeleteClick(object sender, RoutedEventArgs e)
     {

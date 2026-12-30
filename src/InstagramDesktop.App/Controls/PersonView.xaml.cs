@@ -34,7 +34,8 @@ public sealed partial class PersonView : UserControl
         Username.Text = person.Username;
         Verified.Visibility = Show.When(person.IsVerified);
         Show.Text(Details, person.Details);
-        AutomationProperties.SetName(Open, $"{person.Username}, {person.Details}");
+        Liked.Visibility = Show.When(person.HasLiked);
+        AutomationProperties.SetName(Open, $"{person.Username}, {person.Details}{(person.HasLiked ? ", liked it" : "")}");
         Follow.Set(person.Id, person.Username, person.IsFollowing, person.HasRequested);
     }
 

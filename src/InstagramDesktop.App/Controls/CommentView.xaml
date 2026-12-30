@@ -26,6 +26,11 @@
                 <Button x:Name="AuthorButton" Click="OnAuthorClick" FontWeight="SemiBold" Foreground="{ThemeResource IgNameBrush}" Style="{StaticResource PlainButtonStyle}" />
                 <controls:VerifiedMark x:Name="Verified" VerticalAlignment="Center" />
                 <TextBlock x:Name="Age" Style="{StaticResource SecondaryTextStyle}" />
+                <StackPanel x:Name="Pinned" Orientation="Horizontal" Spacing="4">
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="•" />
+                    <FontIcon AutomationProperties.AccessibilityView="Raw" FontSize="11" Foreground="{ThemeResource IgSecondaryTextBrush}" Glyph="&#xE840;" />
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="Pinned" />
+                </StackPanel>
             </StackPanel>
             <TextBlock x:Name="Body" LineHeight="20" TextAlignment="DetectFromContent" TextWrapping="Wrap" />
             <!-- The height is known before the GIF is, so nothing below it moves. -->
@@ -61,6 +66,13 @@
                     Foreground="{ThemeResource IgSecondaryTextBrush}"
                     Style="{StaticResource PlainButtonStyle}"
                     Toggled="OnTranslationToggled" />
+                <Button
+                    x:Name="PinButton"
+                    Click="OnPinClick"
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource IgSecondaryTextBrush}"
+                    Style="{StaticResource PlainButtonStyle}" />
                 <Button
                     x:Name="DeleteButton"
                     Click="OnDeleteClick"

@@ -12,6 +12,9 @@ namespace InstagramDesktop.App.Services;
 /// <param name="asOwn">Makes a comment of the user from its id, its text and the id of the comment it answers.</param>
 public sealed partial class CommentFeed(InstagramApi api, FeedPost post, Func<string, string, string, Comment> asOwn) : ObservableObject, IPagedList
 {
+    // Instagram allows no more.
+    private const int MostPinned = 2;
+
     private readonly HashSet<string> _known = [];
     private string? _next;
 
@@ -206,6 +209,40 @@ public sealed partial class CommentFeed(InstagramApi api, FeedPost post, Func<st
         catch (InstagramException)
         {
             SendError = "The comment could not be deleted.";
+        }
+    }
+
+    /// <summary>Keeps a comment on the user's own post above all others for everyone, or lets it go.</summary>
+    public async Task SetPinnedAsync(Comment comment, bool isOn)
+    {
+        SendError = "";
+        if (isOn && Comments.Count(other => other.IsPinned) >= MostPinned)
+        {
+            SendError = $"You can only pin {MostPinned} comments. Unpin another one first.";
+            return;
+        }
+
+        try
+        {
+            await api.SendAsync($"usePolarisCommentPinActions{(isOn ? "Pin" : "Unpin")}Mutation", new { input = new { comment_id = comment.Id, compound_media_id = post.Id } }, partOf: post.Path);
+            if (Comments.ToList().FindIndex(other => other.Id == comment.Id) is not (>= 0 and var place))
+            {
+                return;
+            }
+
+            Comments[place] = Comments[place] with { IsPinned = isOn };
+            if (isOn)
+            {
+                // Its replies move along.
+                foreach (var (to, moved) in Comments.Where(other => other.Id == comment.Id || other.ParentId == comment.Id).ToArray().Index())
+                {
+                    Comments.Move(Comments.IndexOf(moved), to);
+                }
+            }
+        }
+        catch (InstagramException)
+        {
+            SendError = $"The comment could not be {(isOn ? "pinned" : "unpinned")}.";
         }
     }
 

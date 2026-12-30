@@ -26,6 +26,10 @@ public sealed class CommentTests
     }
 
     [Fact]
+    public void KnowsPinnedComments() => Assert.Equal(
+        [true, false], CommentParser.Parse(Page(false, Node("1", ",\"is_pinned\":true"), Node("2", ",\"is_pinned\":false"))).Comments.Select(comment => comment.IsPinned));
+
+    [Fact]
     public void FindsCommentsDeepInsideThePageItself()
     {
         var batch = CommentParser.Parse($"{{\"require\":[[\"x\",null,[{{\"result\":{Page(false, Node("1"))}}}]]]}}");

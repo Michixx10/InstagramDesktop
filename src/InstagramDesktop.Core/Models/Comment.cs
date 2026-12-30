@@ -24,6 +24,9 @@ public sealed record Comment(
     /// <summary>The comment this one answers, or empty.</summary>
     public string ParentId { get; init; } = "";
 
+    /// <summary>Whether the author of the post keeps it above all others.</summary>
+    public bool IsPinned { get; init; }
+
     /// <summary>Whether its replies are shown below it.</summary>
     public bool IsOpen { get; init; }
 
@@ -34,3 +37,8 @@ public sealed record Comment(
 /// <param name="Next">Where the next comments start, or null if these were the last.</param>
 /// <param name="HasList">False if the data holds no list of comments at all, which is different from a post without comments.</param>
 public sealed record CommentBatch(IReadOnlyList<Comment> Comments, string? Next, bool HasList);
+
+/// <summary>A comment that the user wrote, as their activity lists it.</summary>
+/// <param name="Age">In Instagram's own words, such as <c>3w</c>.</param>
+/// <param name="PostAuthor">Whose post it is on.</param>
+public sealed record WrittenComment(string Id, string Text, string Age, string PostAuthor, Uri? PostPicture, string PostCode);

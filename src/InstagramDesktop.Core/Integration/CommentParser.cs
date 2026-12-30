@@ -94,6 +94,7 @@ public static class CommentParser
                 Gif = gif,
                 HasPhoto = hasPhoto,
                 HasTranslation = IsTrue(node, "has_translation"),
+                IsPinned = IsTrue(node, "is_pinned"),
             };
     }
 }

@@ -61,7 +61,7 @@ public sealed class Stories(InstagramApi api, FeatureLog features, HomeFeed home
 
     /// <summary>Who has seen one of the user's own stories.</summary>
     public PagedList<Person> ViewersOf(Story story) => new(
-        async next => PeopleParser.Parse(await api.GetAsync(
+        async next => PeopleParser.ParseViewers(await api.GetAsync(
             "/api/v1/media/{media_id}/list_reel_media_viewer/", path: new { media_id = story.Id }, query: new { max_id = next })),
         person => person.Id);
 

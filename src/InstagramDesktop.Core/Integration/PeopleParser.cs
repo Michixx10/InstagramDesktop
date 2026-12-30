@@ -33,6 +33,17 @@ public static class PeopleParser
         return new Batch<Person>(people, next);
     }
 
+    /// <summary>Reads who has seen a story. Those who liked it come first.</summary>
+    /// <exception cref="JsonException">The text is not JSON.</exception>
+    public static Batch<Person> ParseViewers(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+        var viewers = Get(document.RootElement, "viewers") is { ValueKind: JsonValueKind.Array } list ? list.EnumerateArray().ToArray() : [];
+        return new Batch<Person>(
+            [.. viewers.Select(viewer => ToPerson(Get(viewer, "user")) is { } person ? person with { HasLiked = IsTrue(viewer, "has_liked") } : null).OfType<Person>().OrderByDescending(person => person.HasLiked)],
+            Text(document.RootElement, "next_max_id") is { Length: > 0 } next ? next : null);
+    }
+
     /// <summary>Reads what the search found or remembers, in Instagram's order.</summary>
     /// <exception cref="JsonException">The text is not JSON.</exception>
     public static IReadOnlyList<SearchHit> ParseSearch(string text)

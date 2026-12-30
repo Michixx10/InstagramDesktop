@@ -14,6 +14,12 @@ public sealed record Person(
     bool? IsFollowing = null,
     bool HasRequested = false)
 {
+    /// <summary>What Instagram calls the account in conversations, or empty if this data does not say.</summary>
+    public string ContactId { get; init; } = "";
+
+    /// <summary>Whether they liked what the list is about. Only the viewers of a story say so.</summary>
+    public bool HasLiked { get; init; }
+
     public string Path => $"/{Username}/";
 
     /// <summary>What stands under the username.</summary>
