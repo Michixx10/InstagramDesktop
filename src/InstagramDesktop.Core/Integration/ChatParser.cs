@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using InstagramDesktop.Core.Models;
 using static InstagramDesktop.Core.Integration.InstagramJson;
 
 namespace InstagramDesktop.Core.Integration;
 
 /// <summary>Reads conversations, messages and notes.</summary>
-public static class ChatParser
+public static partial class ChatParser
 {
     private static readonly string[] MediaLists = ["attachments", "videos", "ordered_photo_video_attachments"];
 
@@ -489,12 +490,15 @@ public static class ChatParser
 
         var ownId = Text(thread, "viewer", "interop_messaging_user_fbid");
         var ownNumber = Text(thread, "viewer_id") is { Length: > 0 } viewer ? viewer : Text(thread, "viewer", "id");
-        Person[] people = [.. Items(thread, "users").Select(user => PeopleParser.ToPerson(user)).OfType<Person>().Where(person => person.Id != ownNumber)];
+        Person[] people = [.. Items(thread, "users")
+            .Select(user => PeopleParser.ToPerson(user) is { } person ? person with { ContactId = LongNumber(user, "interop_messaging_user_fbid") is > 0 and var number ? $"{number}" : "" } : null)
+            .OfType<Person>()
+            .Where(person => person.Id != ownNumber)];
         JsonElement?[] messages = [.. Items(Get(thread, "slide_messages"), "edges").Select(edge => Get(edge, "node"))];
         var last = messages.FirstOrDefault();
         var lastAt = Math.Max(LongNumber(thread, "last_activity_timestamp_ms"), LongNumber(last, "timestamp_ms"));
         long ownRead = 0;
-        long othersRead = 0;
+        var reads = new Dictionary<string, DateTimeOffset>();
         foreach (var receipt in Items(thread, "slide_read_receipts"))
         {
             var until = LongNumber(receipt, "watermark_timestamp_ms");
@@ -502,9 +506,9 @@ public static class ChatParser
             {
                 ownRead = until;
             }
-            else
+            else if (until > 0)
             {
-                othersRead = Math.Max(othersRead, until);
+                reads[Text(receipt, "participant_fbid")] = DateTimeOffset.FromUnixTimeMilliseconds(until);
             }
         }
 
@@ -526,14 +530,11 @@ public static class ChatParser
             isUnread,
             preview,
             DateTimeOffset.FromUnixTimeMilliseconds(lastAt),
-            othersRead > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(othersRead) : null,
+            reads.Count > 0 ? reads.Values.Max() : null,
             [.. Items(thread, "adminUserIds").Concat(Items(thread, "admin_user_ids")).Select(id => id.ToString())])
         {
             PinnedMessages = [.. Items(thread, "pinned_messages").Select(ToPinned)],
-            ContactIds = [.. Items(thread, "users")
-                .Select(user => (IsOwn: Id(user) == ownNumber, Number: LongNumber(user, "interop_messaging_user_fbid")))
-                .Where(user => !user.IsOwn && user.Number > 0)
-                .Select(user => $"{user.Number}")],
+            Reads = reads,
             IsPinned = IsTrue(thread, "is_pin"),
 
             HasLeft = IsTrue(thread, "is_group") && LongNumber(thread, "input_mode") == 1,
@@ -596,7 +597,7 @@ public static class ChatParser
         }
 
         var sender = Text(node, "sender_fbid");
-        var reactions = Items(node, "reactions").Select(reaction => (By: Text(reaction, "sender_fbid"), Emoji: Text(reaction, "reaction"))).Where(reaction => reaction.Emoji.Length > 0).ToArray();
+        var reactions = Items(node, "reactions").Select(reaction => new Reaction(Text(reaction, "sender_fbid"), Text(reaction, "reaction"))).Where(reaction => reaction.Emoji.Length > 0).ToArray();
         return new ChatMessage(
             id,
             sender,
@@ -608,8 +609,8 @@ public static class ChatParser
             DateTimeOffset.FromUnixTimeMilliseconds(LongNumber(node, "timestamp_ms")),
             attachments,
             ToMessage(Get(node, "replied_to_message"), ownId),
-            [.. reactions.Select(reaction => reaction.Emoji).Distinct()],
-            reactions.FirstOrDefault(reaction => reaction.By == ownId).Emoji ?? "",
+            reactions,
+            reactions.FirstOrDefault(reaction => reaction.SenderId == ownId)?.Emoji ?? "",
             Items(node, "slide_edit_history").Any());
     }
 
@@ -618,7 +619,10 @@ public static class ChatParser
         var type = Text(content, "__typename");
         foreach (var item in MediaLists.SelectMany(name => Items(content, name)))
         {
-            yield return ToMedia(item, type.Contains("Video", StringComparison.Ordinal) || Text(item, "attachment_type").Contains("VIDEO", StringComparison.OrdinalIgnoreCase));
+            yield return ToMedia(item, type.Contains("Video", StringComparison.Ordinal) || Text(item, "attachment_type").Contains("VIDEO", StringComparison.OrdinalIgnoreCase)) with
+            {
+                Forward = ToForward(ForwardKind.File, Text(item, "attachment_fbid")),
+            };
         }
 
         foreach (var voice in Items(content, "audio_attachments"))
@@ -649,23 +653,33 @@ public static class ChatParser
         foreach (var moving in Items(content, "animated_media"))
         {
             // A GIF moves when it is opened. A sticker moves by itself.
-            var video = IsTrue(moving, "is_sticker") ? null : Address(moving, "attachment_mp4_url");
+            var isSticker = IsTrue(moving, "is_sticker");
+            var video = isSticker ? null : Address(moving, "attachment_mp4_url");
             yield return new Attachment(
                 video is null ? AttachmentKind.Sticker : AttachmentKind.Video,
                 Address(moving, "attachment_webp_url") ?? Address(moving, "preview_cdn_url"),
                 video,
                 Ratio(moving, "preview_width", "preview_height"),
-                Text(moving, "alt_text"));
+                Text(moving, "alt_text"))
+            {
+                Forward = ToForward(isSticker ? ForwardKind.Sticker : ForwardKind.Gif, GiphyId().Match(Uri.UnescapeDataString(Text(moving, "attachment_webp_url"))).Groups[1].Value),
+            };
         }
 
         if (Get(content, "audio_track") is { } track)
         {
             yield return new Attachment(
-                AttachmentKind.Song, Address(content, "preview_url"), Address(track, "web_30s_preview_download_url"), 1, Text(track, "title"), Text(track, "display_artist"));
+                AttachmentKind.Song, Address(content, "preview_url"), Address(track, "web_30s_preview_download_url"), 1, Text(track, "title"), Text(track, "display_artist"))
+            {
+                Forward = ToForward(ForwardKind.Song, Text(content, "audio_asset_id")),
+            };
         }
         else if (type.Contains("Sticker", StringComparison.Ordinal) && Address(content, "preview_url") is { } sticker)
         {
-            yield return new Attachment(AttachmentKind.Sticker, sticker, null, Ratio(content, "preview_width", "preview_height"), Text(content, "alt_text"));
+            yield return new Attachment(AttachmentKind.Sticker, sticker, null, Ratio(content, "preview_width", "preview_height"), Text(content, "alt_text"))
+            {
+                Forward = ToForward(ForwardKind.Cutout, Text(content, "sticker_fbid")),
+            };
         }
 
         foreach (var file in Items(content, "file_attachments"))
@@ -696,9 +710,24 @@ public static class ChatParser
                 Text(share, "header_title_text"),
                 Text(share, "title_text") is { Length: > 0 } title ? title : Text(share, "caption_body_text"),
                 path ?? "",
-                path is null && target?.Scheme is "https" or "http" ? target : null);
+                path is null && target?.Scheme is "https" or "http" ? target : null)
+            {
+                Forward = path?.Split('/', '?') switch
+                {
+                    ["", "p", ..] => ToForward(ForwardKind.Post, Text(share, "target_id")),
+                    ["", "reel", ..] => ToForward(ForwardKind.Reel, Text(share, "target_id")),
+                    ["", "stories", not "highlights", var story, ..] when story.Length > 0 && story.All(char.IsAsciiDigit) && !IsTrue(share, "is_quoted") => new Forward(ForwardKind.Story, story),
+                    _ => null,
+                },
+            };
         }
     }
+
+    // Instagram hands GIFs out itself, but keeps GIPHY's address in its own: …?url=https%3A%2F%2Fmedia1.giphy.com%2Fmedia%2Fv1.…%2F<id>%2F200.webp
+    [GeneratedRegex(@"giphy\.com/media/(?:v1\.[^/]+/)?(\w+)/")]
+    private static partial Regex GiphyId();
+
+    private static Forward? ToForward(ForwardKind kind, string id) => id.Length > 0 ? new Forward(kind, id) : null;
 
     private static Attachment ToMedia(JsonElement item, bool isVideo) => new(
         isVideo ? AttachmentKind.Video : AttachmentKind.Photo,

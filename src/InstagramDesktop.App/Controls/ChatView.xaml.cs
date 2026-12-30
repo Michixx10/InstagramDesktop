@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -51,6 +52,10 @@ public sealed partial class ChatView : UserControl
     private TimeSpan _heardAt;
     private ScrollViewer? _scroller;
     private ChatColors? _colors;
+
+    // Whom the user can name right now, and which of them is marked.
+    private IReadOnlyList<string> _names = [];
+    private int _name;
 
     public ChatView()
     {
@@ -110,6 +115,7 @@ public sealed partial class ChatView : UserControl
             UpdateHeader();
             UpdateState();
             UpdateContext();
+            ShowNames();
 
             // With an answer already begun, its glass has no size before the page shows this view.
             DispatcherQueue.TryEnqueue(MakeRoom);
@@ -202,6 +208,8 @@ public sealed partial class ChatView : UserControl
                 break;
             case nameof(ChatFeed.Theme):
                 UpdateTheme();
+                break;
+            case nameof(ChatFeed.Draft):
                 break;
             default:
                 UpdateState();
@@ -457,17 +465,21 @@ public sealed partial class ChatView : UserControl
         FocusBox();
     }
 
-    private void OnForwardRequested(ChatMessage message) =>
-        Show.Window.OpenSide("Forward", new ShareBody("Send", people => _ = ForwardAsync(message.Text, people)));
+    private void OnForwardRequested(ChatMessage message)
+    {
+        // Another conversation may be open once the people are chosen.
+        var thread = Chat!.Thread;
+        Show.Window.OpenSide("Forward", new ShareBody("Send", people => _ = ForwardAsync(thread, message, people)));
+    }
 
-    private async Task ForwardAsync(string text, IReadOnlyList<Recipient> people)
+    private async Task ForwardAsync(ChatThread thread, ChatMessage message, IReadOnlyList<Recipient> people)
     {
         List<string> missed = [];
         foreach (var person in people)
         {
             try
             {
-                await _chats.SendTextAsync(person, text);
+                await _chats.ForwardAsync(thread, message, person);
             }
             catch (InstagramException)
             {
@@ -502,9 +514,102 @@ public sealed partial class ChatView : UserControl
         UpdateSending();
     }
 
+    private void OnSelectionChanged(object sender, RoutedEventArgs e) => ShowNames();
+
+    private void OnBoxLostFocus(object sender, RoutedEventArgs e) => HideNames();
+
+    private void HideNames()
+    {
+        NameCard.Visibility = Visibility.Collapsed;
+        _names = [];
+    }
+
+    /// <summary>Offers the people of a group while a name is typed.</summary>
+    private void ShowNames()
+    {
+        var people = Chat?.Thread is { IsGroup: true } thread ? thread.People : [];
+        var names = people.Count > 0 && Box.SelectionLength == 0 && Mentions.Find(Box.Text, Box.SelectionStart) is { } typed ? Mentions.Suggest(typed.Word, people) : [];
+        if (names.SequenceEqual(_names))
+        {
+            return;
+        }
+
+        var wasOpen = _names.Count > 0;
+        _names = names;
+        NameCard.Visibility = Show.WhenAny(names.Count);
+        Names.Children.Clear();
+        foreach (var name in names)
+        {
+            var person = people.FirstOrDefault(person => person.Username == name);
+            var row = FriendBubbles.PersonRow(
+                person is null ? new Border { Width = 32, Height = 32, Child = new FontIcon { FontSize = 16, Glyph = "\uE716" } } : FriendBubbles.Picture(person, 32),
+                name,
+                person is null ? "Tell all people in this group" : person.FullName);
+
+            // The words go on where the user has stopped typing.
+            row.AllowFocusOnInteraction = row.IsTabStop = false;
+            row.CornerRadius = new CornerRadius(12);
+            row.Padding = new Thickness(8, 6, 8, 6);
+            row.Click += (_, _) => PickName(name);
+            var place = Names.Children.Count;
+            row.PointerEntered += (_, _) => PointAt(place);
+            Names.Children.Add(row);
+        }
+
+        if (names.Count > 0)
+        {
+            PointAt(0);
+            if (!wasOpen)
+            {
+                Motion.Enter(NameCard, new Vector3(0, 8, 0));
+            }
+        }
+    }
+
+    /// <summary>Marks the name that Enter takes over.</summary>
+    private void PointAt(int place)
+    {
+        _name = place;
+        foreach (var (at, row) in Names.Children.Cast<Button>().Index())
+        {
+            // Transparent and not null, so the whole line can be pressed.
+            row.Background = at == place ? (Brush)Application.Current.Resources["IgHoverBrush"] : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        }
+
+        FrameworkElementAutomationPeer.FromElement(Box)?.RaiseNotificationEvent(
+            AutomationNotificationKind.Other, AutomationNotificationProcessing.MostRecent, _names[place], "names");
+    }
+
+    private void PickName(string name)
+    {
+        if (Mentions.Find(Box.Text, Box.SelectionStart) is { } typed)
+        {
+            Box.Text = Box.Text.Remove(typed.Start, typed.Word.Length + 1).Insert(typed.Start, $"@{name} ");
+            Box.SelectionStart = typed.Start + name.Length + 2;
+        }
+
+        HideNames();
+    }
+
     private void OnBoxKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Enter && !Show.IsShiftDown)
+        if (_names.Count > 0 && e.Key is VirtualKey.Up or VirtualKey.Down or VirtualKey.Enter or VirtualKey.Tab or VirtualKey.Escape)
+        {
+            e.Handled = true;
+            switch (e.Key)
+            {
+                case VirtualKey.Up or VirtualKey.Down:
+                    PointAt((_name + (e.Key == VirtualKey.Up ? _names.Count - 1 : 1)) % _names.Count);
+                    break;
+                case VirtualKey.Escape:
+                    HideNames();
+                    break;
+                default:
+                    PickName(_names[_name]);
+                    break;
+            }
+        }
+        else if (e.Key == VirtualKey.Enter && !Show.IsShiftDown)
         {
             e.Handled = true;
             Send();

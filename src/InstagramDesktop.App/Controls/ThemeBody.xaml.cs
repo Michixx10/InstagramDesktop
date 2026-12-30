@@ -185,7 +185,7 @@ public sealed partial class ThemeBody : UserControl
         foreach (var (place, (isOwn, text)) in talk.Index())
         {
             var message = new ChatMessage($"{place}", "", "", null, isOwn, false, text, DateTimeOffset.Now, [], null, [], "");
-            Talk.Children.Add(new MessageView { IsEnabled = false, Row = new ChatRow(message, "", IsFirst: place % 2 == 0, IsLast: place % 2 == 1, false, "", IsWaiting: true) });
+            Talk.Children.Add(new MessageView { IsEnabled = false, Row = new ChatRow(message, "", IsFirst: place % 2 == 0, IsLast: place % 2 == 1, false, "", [], IsWaiting: true) });
         }
     }
 

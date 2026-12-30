@@ -12,14 +12,15 @@ namespace InstagramDesktop.App.Services;
 /// <param name="Time">Stands above it after a pause, otherwise empty.</param>
 /// <param name="IsFirst">The first of several messages that one person sent in a row.</param>
 /// <param name="Status">Stands below it, such as "Seen", or is empty.</param>
+/// <param name="Readers">Who of a group has read up to here and no further.</param>
 /// <param name="IsWaiting">Stands there until the real message was read.</param>
 /// <param name="IsSending">Instagram does not have it yet, and that takes a while.</param>
 public sealed record ChatRow(
-    ChatMessage Message, string Time, bool IsFirst, bool IsLast, bool ShowsName, string Status, bool IsWaiting = false, bool IsSending = false, bool HasFailed = false)
+    ChatMessage Message, string Time, bool IsFirst, bool IsLast, bool ShowsName, string Status, IReadOnlyList<Person> Readers, bool IsWaiting = false, bool IsSending = false, bool HasFailed = false)
 {
     /// <summary>What the user sees of it, to tell whether it changed.</summary>
     public string Look =>
-        $"{Message.Text}|{Message.IsEdited}|{string.Concat(Message.Reactions)}|{Message.OwnReaction}|{Message.Attachments.Count}|{Time}|{IsFirst}|{IsLast}|{ShowsName}|{Status}|{IsWaiting}|{IsSending}|{HasFailed}";
+        $"{Message.Text}|{Message.IsEdited}|{string.Concat(Message.Reactions)}|{Message.OwnReaction}|{Message.Attachments.Count}|{Time}|{IsFirst}|{IsLast}|{ShowsName}|{Status}|{string.Concat(Readers.Select(person => person.Id + ","))}|{IsWaiting}|{IsSending}|{HasFailed}";
 }
 
 /// <summary>One conversation. It keeps itself fresh while someone looks at it. Use this class on the UI thread only.</summary>
@@ -126,7 +127,8 @@ public sealed partial class ChatFeed : ObservableObject
     public partial ChatTheme? Theme { get; private set; }
 
     /// <summary>What the user has typed but not sent.</summary>
-    public string Draft { get; set; } = "";
+    [ObservableProperty]
+    public partial string Draft { get; set; } = "";
 
     /// <summary>The message the user is answering, or null.</summary>
     [ObservableProperty]
@@ -522,8 +524,11 @@ public sealed partial class ChatFeed : ObservableObject
         ReplyingTo = null;
         return SendAsync(
             NewMessage(text, [], answered),
-            () => PostAsync(() => _chats.SendTextAsync(new Recipient("", Thread.Id, "", "", null), text, answered?.Id)));
+            () => SendTextAsync(text, answered?.Id));
     }
+
+    private Task SendTextAsync(string text, string? answeredId) => PostAsync(() => _chats.SendTextAsync(
+        new Recipient("", Thread.Id, "", "", null), text, answeredId, mentions: Thread.IsGroup && Mentions.In(text, Thread.People) is { Count: > 0 } mentions ? mentions : null));
 
     /// <summary>Sends words from outside the conversation. Whoever answers has read what they answer.</summary>
     /// <returns>Whether they were sent.</returns>
@@ -531,7 +536,7 @@ public sealed partial class ChatFeed : ObservableObject
     {
         _isAnswering = true;
         var message = NewMessage(text, [], null);
-        await SendAsync(message, () => PostAsync(() => _chats.SendTextAsync(new Recipient("", Thread.Id, "", "", null), text, null)));
+        await SendAsync(message, () => SendTextAsync(text, null));
         _isAnswering = false;
         return !_waiting.Any(waiting => waiting.Message == message && waiting.HasFailed);
     }
@@ -579,10 +584,10 @@ public sealed partial class ChatFeed : ObservableObject
     public Task ReactAsync(ChatMessage message, string emoji)
     {
         var isOn = message.OwnReaction != emoji;
-        var others = message.Reactions.Where(reaction => reaction != message.OwnReaction);
+        var others = message.Reactions.Where(reaction => reaction.SenderId != Thread.OwnId);
         return ChangeAsync(
             message,
-            message with { OwnReaction = isOn ? emoji : "", Reactions = [.. others.Concat(isOn ? [emoji] : []).Distinct()] },
+            message with { OwnReaction = isOn ? emoji : "", Reactions = [.. others, .. isOn ? [new Reaction(Thread.OwnId, emoji)] : Array.Empty<Reaction>()] },
             () => _chats.ReactAsync(Thread, message.Id, emoji, isOn),
             "Your reaction could not be sent.");
     }
@@ -778,6 +783,13 @@ public sealed partial class ChatFeed : ObservableObject
 
         ChatMessage[] messages = [.. _messages.Values, .. _waiting.Where(waiting => !IsPast && !_replaced.ContainsValue(waiting.Message.Id)).Select(waiting => waiting.Message)];
         var lastOwn = messages.LastOrDefault(message => message.IsOwn && !message.IsNotice);
+
+        // In a group, each picture stands where its person has stopped reading. Below their own message, it would say nothing new.
+        var readers = (Thread.IsGroup && !IsPast ? Thread.People : [])
+            .Where(person => Thread.Reads.ContainsKey(person.ContactId))
+            .Select(person => (Person: person, Last: messages.LastOrDefault(message => !message.IsNotice && message.SentAt <= Thread.Reads[person.ContactId])))
+            .Where(read => read.Last is not null && read.Last.SenderId != read.Person.ContactId)
+            .ToLookup(read => read.Last!.Id, read => read.Person);
         List<ChatRow> rows = [];
         for (var i = 0; i < messages.Length; i++)
         {
@@ -791,12 +803,12 @@ public sealed partial class ChatFeed : ObservableObject
                 { HasFailed: true } => "Not sent",
                 { IsSent: false, IsSlow: true } => "Sending…",
                 not null => "",
-                _ when message == lastOwn && ReferenceEquals(message, messages[^1]) && !IsPast && Thread.ReadUntil >= message.SentAt => "Seen",
+                _ when !Thread.IsGroup && message == lastOwn && ReferenceEquals(message, messages[^1]) && !IsPast && Thread.ReadUntil >= message.SentAt => "Seen",
                 _ when message.IsEdited => "Edited",
                 _ => "",
             };
             rows.Add(new ChatRow(
-                message, hasPause ? When(message.SentAt) : "", isFirst, isLast, isFirst && Thread.IsGroup && !message.IsOwn && !message.IsNotice, status, waiting is not null, waiting is { IsSent: false, HasFailed: false } && (waiting.IsSlow || waiting.HasFile), waiting?.HasFailed == true));
+                message, hasPause ? When(message.SentAt) : "", isFirst, isLast, isFirst && Thread.IsGroup && !message.IsOwn && !message.IsNotice, status, [.. readers[message.Id]], waiting is not null, waiting is { IsSent: false, HasFailed: false } && (waiting.IsSlow || waiting.HasFile), waiting?.HasFailed == true));
         }
 
         rows.MergeInto(Rows, row => new RowPlace(row), row => _replaced.GetValueOrDefault(row.Message.Id, row.Message.Id), row => row.Look);

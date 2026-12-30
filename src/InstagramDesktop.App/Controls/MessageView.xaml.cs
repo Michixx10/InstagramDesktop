@@ -25,10 +25,12 @@ public sealed partial class MessageView : UserControl
         nameof(Row), typeof(ChatRow), typeof(MessageView), new PropertyMetadata(null, (view, _) => ((MessageView)view).Update()));
 
     private const double MediaWidth = 240;
+    private const int MostReaders = 8;
 
     private static readonly Brush Clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
 
     private static readonly SettingsStore s_settings = App.Services.GetRequiredService<SettingsStore>();
+    private static readonly PostActions s_actions = App.Services.GetRequiredService<PostActions>();
 
     private LinearGradientBrush? _gradient;
     private Border? _voice;
@@ -193,16 +195,33 @@ public sealed partial class MessageView : UserControl
 
         Reactions.Visibility = Show.WhenAny(message.Reactions.Count);
         Reactions.HorizontalAlignment = side;
-        // Only an own reaction can be pressed. A disabled button would fade the others.
-        Reactions.IsHitTestVisible = Reactions.IsTabStop = message.OwnReaction.Length > 0;
-        ReactionText.Text = string.Concat(message.Reactions);
-        AutomationProperties.SetName(Reactions, message.OwnReaction.Length > 0 ? $"Reactions: {ReactionText.Text}. Press to take yours away" : $"Reactions: {ReactionText.Text}");
+        var emojis = message.Reactions.Select(reaction => reaction.Emoji).Distinct().ToArray();
+        ReactionText.Text = string.Concat(emojis) + (message.Reactions.Count > emojis.Length ? $" {message.Reactions.Count}" : "");
+        AutomationProperties.SetName(Reactions, $"Reactions: {ReactionText.Text}. Press to see who");
+        ShowReaders(row.Readers);
 
         Body.Opacity = row.IsSending ? 0.6 : 1;
         Failed.Visibility = Show.When(row.HasFailed);
         Failed.HorizontalAlignment = Status.HorizontalAlignment = side;
         Show.Text(Status, row.HasFailed ? "" : row.Status);
         AutomationProperties.SetName(this, $"{(isOwn ? "You" : message.SenderName)}: {message.Summary}, {message.SentAt.ToLocalTime():t}");
+    }
+
+    private void ShowReaders(IReadOnlyList<Person> readers)
+    {
+        Readers.Visibility = Show.WhenAny(readers.Count);
+        ReaderFaces.Children.Clear();
+        foreach (var reader in readers.Take(MostReaders))
+        {
+            ReaderFaces.Children.Add(FriendBubbles.Picture(reader, 16));
+        }
+
+        if (readers.Count > MostReaders)
+        {
+            ReaderFaces.Children.Add(new TextBlock { FontSize = 12, Style = (Style)Application.Current.Resources["SecondaryTextStyle"], Text = $"+{readers.Count - MostReaders}" });
+        }
+
+        AutomationProperties.SetName(Readers, $"Seen by {string.Join(", ", readers.Select(reader => reader.Username))}");
     }
 
     private void ShowStamp() => Show.Text(Stamp, s_settings.Current.ShowsTimes && Row is { } row ? $"{row.Message.SentAt.ToLocalTime():t}" : "");
@@ -560,6 +579,10 @@ public sealed partial class MessageView : UserControl
         if (message.Text.Length > 0)
         {
             Add("Copy", "\uE8C8", () => Show.Copy(message.Text));
+        }
+
+        if (message.Text.Length > 0 || message.Forward is not null)
+        {
             Add("Forward", "\uE72D", () => ForwardRequested?.Invoke(message));
         }
 
@@ -624,7 +647,54 @@ public sealed partial class MessageView : UserControl
 
     private void OnMoreClick(object sender, RoutedEventArgs e) => CreateMenu().ShowAt(MoreButton);
 
-    private void OnReactionsClick(object sender, RoutedEventArgs e) => _ = Chat?.ReactAsync(Message, Message.OwnReaction);
+    private void OnReactionsClick(object sender, RoutedEventArgs e)
+    {
+        var (chat, message) = (Chat, Message);
+        List<Button> rows = [];
+        foreach (var (senderId, emoji) in message.Reactions)
+        {
+            var isOwn = senderId == chat?.Thread.OwnId;
+            var person = isOwn
+                ? new Person("", s_actions.OwnUsername, "", s_actions.OwnPicture, IsVerified: false)
+                : chat?.Thread.People.FirstOrDefault(person => person.ContactId == senderId) ?? new Person("", "", "", null, IsVerified: false);
+            var row = FriendBubbles.PersonRow(
+                FriendBubbles.Badged(person, 40, FriendBubbles.Emoji(emoji, 11)), isOwn ? "You" : person.Username.Length > 0 ? person.Username : "Someone who left", isOwn ? "Press to take it away" : person.FullName);
+            row.Click += (_, _) =>
+            {
+                if (isOwn)
+                {
+                    _ = chat!.ReactAsync(message, emoji);
+                }
+                else if (person.Username.Length > 0)
+                {
+                    Show.Window.Open(person.Path);
+                }
+            };
+            rows.Add(row);
+        }
+
+        ShowPeople(Reactions, "Reactions", rows);
+    }
+
+    private void OnReadersClick(object sender, RoutedEventArgs e) => ShowPeople(Readers, "Seen by", Row!.Readers.Select(person =>
+    {
+        var row = FriendBubbles.PersonRow(FriendBubbles.Picture(person, 40), person.Username, person.FullName);
+        row.Click += (_, _) => Show.Window.Open(person.Path);
+        return row;
+    }));
+
+    private static void ShowPeople(FrameworkElement anchor, string title, IEnumerable<Button> rows)
+    {
+        var list = new StackPanel { MinWidth = 180, Spacing = 8, Children = { new TextBlock { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = title } } };
+        var flyout = new Flyout { Content = new ScrollViewer { Content = list, MaxHeight = 320 }, Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Top };
+        foreach (var row in rows)
+        {
+            row.Click += (_, _) => flyout.Hide();
+            list.Children.Add(row);
+        }
+
+        flyout.ShowAt(anchor);
+    }
 
     private void OnRetryClick(object sender, RoutedEventArgs e) => _ = Chat?.RetryAsync(Message);
 

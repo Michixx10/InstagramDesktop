@@ -137,22 +137,7 @@ public sealed partial class FriendBubbles : UserControl
 
         foreach (var reaction in reactions)
         {
-            var row = new Button
-            {
-                Content = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 12,
-                    Children =
-                    {
-                        Badged(reaction.Person, 40, Sign(reaction, 11)),
-                        new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { Line(reaction.Person.Username, isStrong: true), Line(reaction.Text, isStrong: false) } },
-                    },
-                },
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
-                Style = (Style)Application.Current.Resources["PlainButtonStyle"],
-            };
+            var row = PersonRow(Badged(reaction.Person, 40, Sign(reaction, 11)), reaction.Person.Username, reaction.Text);
             AutomationProperties.SetName(row, $"{reaction.Person.Username}: {reaction.Text} {reaction.Emoji}");
             row.Click += (_, _) =>
             {
@@ -163,16 +148,37 @@ public sealed partial class FriendBubbles : UserControl
         }
     }
 
-    private static FrameworkElement Sign(RepostReaction reaction, double size) => reaction.Emoji.Length == 0
-        ? Icon(FriendActionKind.Reposted, size, isOnPicture: true)
-        : new TextBlock
+    /// <summary>One person in a small card: the picture, the name and what they did.</summary>
+    internal static Button PersonRow(FrameworkElement picture, string name, string details) => new()
+    {
+        Content = PersonCard(picture, name, details),
+        HorizontalAlignment = HorizontalAlignment.Stretch,
+        HorizontalContentAlignment = HorizontalAlignment.Left,
+        Style = (Style)Application.Current.Resources["PlainButtonStyle"],
+    };
+
+    private static StackPanel PersonCard(FrameworkElement picture, string name, string details)
+    {
+        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { Line(name, isStrong: true) } };
+        if (details.Length > 0)
         {
-            Text = reaction.Emoji,
-            FontFamily = new FontFamily("Segoe UI Emoji"),
-            FontSize = size,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+            words.Children.Add(Line(details, isStrong: false));
+        }
+
+        return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { picture, words } };
+    }
+
+    private static FrameworkElement Sign(RepostReaction reaction, double size) =>
+        reaction.Emoji.Length == 0 ? Icon(FriendActionKind.Reposted, size, isOnPicture: true) : Emoji(reaction.Emoji, size);
+
+    internal static TextBlock Emoji(string emoji, double size) => new()
+    {
+        Text = emoji,
+        FontFamily = new FontFamily("Segoe UI Emoji"),
+        FontSize = size,
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
 
     private void ShowIfAny() => Visibility = Views.Show.When(_own is not null || Faces.Children.Count > 0);
 
@@ -211,7 +217,7 @@ public sealed partial class FriendBubbles : UserControl
     }
 
     /// <summary>The picture of whoever did it, with a small sign for what it was.</summary>
-    private static Grid Badged(Person person, int size, FrameworkElement sign)
+    internal static Grid Badged(Person person, int size, FrameworkElement sign)
     {
         var picture = Picture(person, size);
         picture.HorizontalAlignment = HorizontalAlignment.Left;
@@ -332,7 +338,7 @@ public sealed partial class FriendBubbles : UserControl
     private static string Summary(IReadOnlyList<FriendAction> did) =>
         string.Join(", ", did.Select(action => action.Words.Length > 0 ? $"{action.Text}: {action.Words}" : action.Text));
 
-    private static Border Picture(Person person, int size)
+    internal static Border Picture(Person person, int size)
     {
         var picture = new Border
         {
@@ -340,7 +346,7 @@ public sealed partial class FriendBubbles : UserControl
             Height = size,
             Background = Brush("IgHoverBrush"),
             BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.White),
-            BorderThickness = new Thickness(size > 40 ? 0 : 1.5),
+            BorderThickness = new Thickness(size is > 40 or < 20 ? 0 : 1.5),
             Child = new Image { Source = Views.Show.Picture(person.Avatar, size), Stretch = Stretch.UniformToFill },
         };
         Look.SetIsPicture(picture, true);

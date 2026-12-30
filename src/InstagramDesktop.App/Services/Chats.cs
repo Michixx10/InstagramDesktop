@@ -265,7 +265,7 @@ public sealed class Chats(InstagramApi api)
     }
 
     /// <exception cref="InstagramException" />
-    public Task SendGifAsync(ChatThread thread, Gif gif, string? answeredMessageId) => SendGiphyAsync(thread, gif.Id, isSticker: false, answeredMessageId);
+    public Task SendGifAsync(ChatThread thread, Gif gif, string? answeredMessageId) => SendGiphyAsync(In(thread), gif.Id, isSticker: false, answeredMessageId);
 
     /// <summary>The user's recent stickers, their own ones, GIPHY's popular ones and Instagram's packs, or what a search finds.</summary>
     /// <exception cref="InstagramException" />
@@ -289,41 +289,46 @@ public sealed class Chats(InstagramApi api)
     /// <exception cref="InstagramException" />
     public Task SendStickerAsync(ChatThread thread, Sticker sticker, string? answeredMessageId) => sticker.Kind switch
     {
-        StickerKind.Giphy => SendGiphyAsync(thread, sticker.Id, isSticker: true, answeredMessageId),
+        StickerKind.Giphy => SendGiphyAsync(In(thread), sticker.Id, isSticker: true, answeredMessageId),
         StickerKind.Pack => api.SendAsync("IGDirectStoreStickerSendMutation", new
         {
             data = new { ig_thread_igid = thread.Id, offline_threading_id = InstagramApi.NewMessage, sticker_id = sticker.Id },
             send_data = new { offline_threading_id = InstagramApi.NewMessage, reply_to_message_id = answeredMessageId, thread_id = thread.Id },
         }, partOf: TrayStickers),
-        _ => api.SendAsync("IGDirectCutoutStickerShareMutation", new { data = new { sticker_id = sticker.Id }, send_data = ToThread(thread, answeredMessageId) }, partOf: TrayStickers),
+        _ => SendCutoutAsync(In(thread), sticker.Id, answeredMessageId),
     };
+
+    private Task SendCutoutAsync(Recipient recipient, string id, string? answeredMessageId, Origin? origin = null) => api.SendAsync(
+        "IGDirectCutoutStickerShareMutation", new { data = new { sticker_id = id }, send_data = AnswerTo(recipient, answeredMessageId, origin) }, partOf: TrayStickers);
 
     /// <exception cref="InstagramException" />
-    public Task SendSongAsync(ChatThread thread, Song song) => api.SendAsync(
-        "IGDirectMusicStickerShareMutation", new { data = new { audio_asset_id = song.GroupId }, send_data = ToThread(thread, null) }, partOf: TrayMusic);
+    public Task SendSongAsync(ChatThread thread, Song song) => SendSongAsync(In(thread), song.GroupId);
 
-    private static object ToThread(ChatThread thread, string? answeredMessageId) => new
+    private Task SendSongAsync(Recipient recipient, string id, Origin? origin = null) => api.SendAsync(
+        "IGDirectMusicStickerShareMutation", new { data = new { audio_asset_id = id }, send_data = AnswerTo(recipient, null, origin) }, partOf: TrayMusic);
+
+    private static object AnswerTo(Recipient recipient, string? answeredMessageId, Origin? origin) => new
     {
-        forwarded_from_thread_id = (string?)null,
-        is_forwarded_from_own_message = (bool?)null,
+        forwarded_from_thread_id = origin?.ThreadId,
+        is_forwarded_from_own_message = origin?.IsOwn,
         offline_threading_id = InstagramApi.NewMessage,
-        recipient_users = (string?)null,
+        recipient_users = UserOf(recipient),
         reply_to_message_id = answeredMessageId,
-        thread_id = thread.Id,
+        thread_id = ThreadOf(recipient),
     };
 
-    private Task SendGiphyAsync(ChatThread thread, string id, bool isSticker, string? answeredMessageId) => api.SendAsync("IGDirectAnimatedMediaSendMutation", new
+    private Task SendGiphyAsync(Recipient recipient, string id, bool isSticker, string? answeredMessageId, Origin? origin = null) => api.SendAsync("IGDirectAnimatedMediaSendMutation", new
     {
         data = new { is_random = false, is_sticker = isSticker, reply_to_message_id = answeredMessageId, sticker_id = id },
         send_data = new
         {
-            forwarded_from_thread_id = (string?)null,
-            is_forwarded_from_own_message = (bool?)null,
+            forwarded_from_thread_id = origin?.ThreadId,
+            is_forwarded_from_own_message = origin?.IsOwn,
             offline_threading_id = InstagramApi.NewMessage,
-            recipient_users = (string?)null,
+            recipient_users = UserOf(recipient),
             reply_to_message_id = answeredMessageId,
             send_attribution = "thread_view",
-            thread_id = thread.Id,
+            thread_id = ThreadOf(recipient),
         },
     }, partOf: Tray);
 
@@ -463,26 +468,28 @@ public sealed class Chats(InstagramApi api)
     public async Task SendPostAsync(FeedPost post, int index, Recipient recipient, string message)
     {
         await (post.IsReel
-            ? api.SendAsync("IGDirectReelShareMutation", new
-            {
-                clip_share_params = new
-                {
-                    inventory_source = (string?)null,
-                    send_attribution = "igd_web_share_sheet:reel",
-                    social_context_share_type = (string?)null,
-                    text = (string?)null,
-                    tracking_token = (string?)null,
-                },
-                data = To(recipient),
-                ig_media_igid = post.Id,
-                otid = InstagramApi.NewMessage,
-            })
+            ? SendReelAsync(recipient, post.Id)
             : api.SendAsync("IGDirectMediaShareMutation", new { data = PostAt(post, index), send_data = To(recipient) }));
         if (!string.IsNullOrWhiteSpace(message))
         {
             await SendTextAsync(recipient, message);
         }
     }
+
+    private Task SendReelAsync(Recipient recipient, string id, Origin? origin = null) => api.SendAsync("IGDirectReelShareMutation", new
+    {
+        clip_share_params = new
+        {
+            inventory_source = (string?)null,
+            send_attribution = origin is null ? "igd_web_share_sheet:reel" : null,
+            social_context_share_type = (string?)null,
+            text = (string?)null,
+            tracking_token = (string?)null,
+        },
+        data = To(recipient, origin),
+        ig_media_igid = id,
+        otid = InstagramApi.NewMessage,
+    });
 
     // Like the phone app. The website always sends the first photo, but Instagram takes this from it too.
     private static object PostAt(FeedPost post, int index) => index > 0 && post.Media[index].Id is { Length: > 0 } slide
@@ -493,25 +500,58 @@ public sealed class Chats(InstagramApi api)
     /// <exception cref="InstagramException" />
     public async Task SendStoryAsync(StoryReel reel, Story story, Recipient recipient, string message)
     {
-        await api.SendAsync("IGDirectStoryShareMutation", new
-        {
-            data = new
-            {
-                is_shh_mode = false,
-                mutation_token = InstagramApi.NewMessage,
-                nullable_text = (string?)null,
-                reel_id = reel.Id,
-                sampled = false,
-                share_client_context = InstagramApi.NewMessage,
-                story_media_id = story.Id,
-                story_share_type = (string?)null,
-            },
-            send_data = To(recipient),
-        });
+        await SendStoryAsync(recipient, story.Id, reel.Id);
         if (!string.IsNullOrWhiteSpace(message))
         {
             await SendTextAsync(recipient, message);
         }
+    }
+
+    private Task SendStoryAsync(Recipient recipient, string id, string? reelId, Origin? origin = null) => api.SendAsync("IGDirectStoryShareMutation", new
+    {
+        data = new
+        {
+            is_shh_mode = false,
+            mutation_token = InstagramApi.NewMessage,
+            nullable_text = (string?)null,
+            reel_id = reelId,
+            sampled = false,
+            share_client_context = InstagramApi.NewMessage,
+            story_media_id = id,
+            story_share_type = (string?)null,
+        },
+        send_data = To(recipient, origin),
+    });
+
+    /// <summary>Sends a message on to someone else: its words, or what it holds if it has none.</summary>
+    /// <exception cref="InstagramException" />
+    public Task ForwardAsync(ChatThread from, ChatMessage message, Recipient recipient)
+    {
+        var origin = new Origin(from.ReadId, message.IsOwn);
+        return message switch
+        {
+            { Text.Length: > 0 } => SendTextAsync(recipient, message.Text, origin: origin),
+            { Forward: var (kind, id) } => kind switch
+            {
+                ForwardKind.File => api.SendAsync("IGDMediaForwardPublisherMutation", new
+                {
+                    attachment_fbid = id,
+                    forwarded_from_thread_id = from.ReadId,
+                    forwarded_from_thread_item_id = message.Id,
+                    is_forwarded_from_own_message = message.IsOwn,
+                    offline_threading_id = InstagramApi.NewMessage,
+                    recipient_users = UserOf(recipient),
+                    thread_id = ThreadOf(recipient),
+                }, partOf: Inbox),
+                ForwardKind.Gif or ForwardKind.Sticker => SendGiphyAsync(recipient, id, kind == ForwardKind.Sticker, null, origin),
+                ForwardKind.Cutout => SendCutoutAsync(recipient, id, null, origin),
+                ForwardKind.Song => SendSongAsync(recipient, id, origin),
+                ForwardKind.Reel => SendReelAsync(recipient, id, origin),
+                ForwardKind.Story => SendStoryAsync(recipient, id, null, origin),
+                _ => api.SendAsync("IGDirectMediaShareMutation", new { data = new { media_id = id }, send_data = To(recipient, origin) }),
+            },
+            _ => throw new InstagramException("This message can't be sent on."),
+        };
     }
 
     /// <summary>Answers a story with words or with one emoji.</summary>
@@ -532,20 +572,21 @@ public sealed class Chats(InstagramApi api)
     });
 
     /// <exception cref="InstagramException" />
-    public Task SendTextAsync(Recipient recipient, string text, string? answeredMessageId = null) => api.SendAsync("IGDirectTextSendMutation", new
+    public Task SendTextAsync(Recipient recipient, string text, string? answeredMessageId = null, Origin? origin = null, IReadOnlyList<Mention>? mentions = null) => api.SendAsync("IGDirectTextSendMutation", new
     {
-        ig_thread_igid = recipient.ThreadId.Length > 0 ? recipient.ThreadId : null,
+        ig_thread_igid = ThreadOf(recipient),
         recipient_igids = recipient.ThreadId.Length > 0 ? null : new[] { recipient.UserId },
         offline_threading_id = InstagramApi.NewMessage,
         text = new { sensitive_string_value = text },
         reply_to_message_id = answeredMessageId,
         replied_to_item_id = (string?)null,
-        mentions = (string?)null,
-        mentioned_user_ids = (string?)null,
-        commands = (string?)null,
+        mentions = mentions is null ? null : from mention in mentions where mention.ContactId.Length > 0 select new { fbid = mention.ContactId, length = mention.Length, offset = mention.Offset },
+        mentioned_user_ids = mentions?.Select(mention => mention.ContactId).Where(id => id.Length > 0),
+        commands = mentions?.Any(mention => mention.ContactId.Length == 0) != true ? null
+            : from mention in mentions where mention.ContactId.Length == 0 select new { length = mention.Length, offset = mention.Offset, type = "EVERYONE", user_or_thread_fbid = recipient.ThreadId },
         send_attribution = (string?)null,
-        forwarded_from_thread_id = (string?)null,
-        is_forwarded_from_own_message = (bool?)null,
+        forwarded_from_thread_id = origin?.ThreadId,
+        is_forwarded_from_own_message = origin?.IsOwn,
     });
 
     private async Task<ChatBatch> ReadAroundAsync(ChatThread thread, string query, object variables)
@@ -554,12 +595,23 @@ public sealed class Chats(InstagramApi api)
         return await Task.Run(() => ChatParser.ParseThread(text, thread.OwnId));
     }
 
-    private static object To(Recipient recipient) => new
+    private static object To(Recipient recipient, Origin? origin = null) => new
     {
         offline_threading_id = InstagramApi.NewMessage,
-        recipient_users = recipient.ThreadId.Length > 0 ? null : $"[\"{recipient.UserId}\"]",
-        thread_id = recipient.ThreadId.Length > 0 ? recipient.ThreadId : null,
-        forwarded_from_thread_id = (string?)null,
-        is_forwarded_from_own_message = (bool?)null,
+        recipient_users = UserOf(recipient),
+        thread_id = ThreadOf(recipient),
+        forwarded_from_thread_id = origin?.ThreadId,
+        is_forwarded_from_own_message = origin?.IsOwn,
     };
+
+    private static string? ThreadOf(Recipient recipient) => recipient.ThreadId.Length > 0 ? recipient.ThreadId : null;
+
+    private static string? UserOf(Recipient recipient) => recipient.ThreadId.Length > 0 ? null : $"[\"{recipient.UserId}\"]";
+
+    private static Recipient In(ChatThread thread) => new("", thread.Id, "", "", null);
+
+    /// <summary>Where a message that is sent on comes from.</summary>
+    /// <param name="ThreadId">As in <see cref="ChatThread.ReadId"/>.</param>
+    /// <param name="IsOwn">Whether the user wrote it.</param>
+    public sealed record Origin(string ThreadId, bool IsOwn);
 }

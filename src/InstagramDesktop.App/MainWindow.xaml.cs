@@ -154,6 +154,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _visits.Save();
+            _inbox.SaveUnsent();
             MiniPlayer.CloseAny();
         };
         AppWindow.Closing += (_, e) =>

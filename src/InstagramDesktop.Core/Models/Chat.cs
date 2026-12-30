@@ -27,7 +27,10 @@ public sealed record ChatThread(
     public string CallId { get; init; } = "";
 
     /// <summary>What Instagram calls the others when it says who is active.</summary>
-    public IReadOnlyList<string> ContactIds { get; init; } = [];
+    public IReadOnlyList<string> ContactIds => [.. People.Select(person => person.ContactId).Where(id => id.Length > 0)];
+
+    /// <summary>When each of the others read it last, by their <see cref="Person.ContactId"/>.</summary>
+    public IReadOnlyDictionary<string, DateTimeOffset> Reads { get; init; } = new Dictionary<string, DateTimeOffset>();
 
     /// <summary>Whether the user keeps it above all others.</summary>
     public bool IsPinned { get; init; }
@@ -171,6 +174,24 @@ public enum AttachmentKind
     Quote,
 }
 
+/// <summary>What is sent on. Each kind goes its own way, like on Instagram's website.</summary>
+public enum ForwardKind
+{
+    File,
+    Gif,
+
+    /// <summary>A sticker that moves.</summary>
+    Sticker,
+    Cutout,
+    Song,
+    Post,
+    Reel,
+    Story,
+}
+
+/// <param name="Id">What Instagram calls the file, sticker, song or post.</param>
+public sealed record Forward(ForwardKind Kind, string Id);
+
 /// <param name="Address">The full version: what plays or opens. Null if there is only a preview.</param>
 /// <param name="Path">Where a shared post leads on instagram.com, or empty.</param>
 /// <param name="Link">Where a link to another website leads, or null.</param>
@@ -179,13 +200,18 @@ public sealed record Attachment(
 {
     public bool IsVideo => Kind == AttachmentKind.Video || Path.StartsWith("/reel", StringComparison.Ordinal);
 
+    /// <summary>How it can be sent on, or null if Instagram's website can't do that, such as for a voice message.</summary>
+    public Forward? Forward { get; init; }
+
     /// <summary>How loud a voice message is over time. Only the differences matter.</summary>
     public IReadOnlyList<double> Loudness { get; init; } = [];
 }
 
+/// <param name="SenderId">As in <see cref="Person.ContactId"/>.</param>
+public sealed record Reaction(string SenderId, string Emoji);
+
 /// <param name="IsNotice">Written by Instagram, such as "liked a message".</param>
 /// <param name="Answered">The message this one answers, or null.</param>
-/// <param name="Reactions">The emojis others and the user left, without repeats.</param>
 /// <param name="OwnReaction">The emoji the user left, or empty.</param>
 public sealed record ChatMessage(
     string Id,
@@ -198,10 +224,13 @@ public sealed record ChatMessage(
     DateTimeOffset SentAt,
     IReadOnlyList<Attachment> Attachments,
     ChatMessage? Answered,
-    IReadOnlyList<string> Reactions,
+    IReadOnlyList<Reaction> Reactions,
     string OwnReaction,
     bool IsEdited = false)
 {
+    /// <summary>What is sent on besides words, or null. Several photos in one message can't be.</summary>
+    public Forward? Forward => Attachments is [{ Forward: { } forward }] ? forward : null;
+
     /// <summary>Its words, or what it is if it has none.</summary>
     public string Summary => Text.Length > 0 ? Text : Attachments.FirstOrDefault() switch
     {

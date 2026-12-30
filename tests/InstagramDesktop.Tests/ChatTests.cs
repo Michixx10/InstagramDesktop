@@ -118,6 +118,33 @@ public sealed class ChatTests
     }
 
     [Fact]
+    public void KnowsWhoHasReadHowFar()
+    {
+        var thread = Only(Thread(""","slide_read_receipts":[{"participant_fbid":"100","watermark_timestamp_ms":"900"},{"participant_fbid":"200","watermark_timestamp_ms":"500"},{"participant_fbid":"300","watermark_timestamp_ms":"700"}]"""));
+
+        Assert.Equal([new("200", DateTimeOffset.FromUnixTimeMilliseconds(500)), new("300", DateTimeOffset.FromUnixTimeMilliseconds(700))], thread.Reads);
+        Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(700), thread.ReadUntil);
+    }
+
+    [Theory]
+    [InlineData("""{"__typename":"SlideMessageImageContent","attachments":[{"attachment_fbid":"9","attachment_cdn_url":"https://x.cdninstagram.com/1.jpg"}]}""", ForwardKind.File, "9")]
+    [InlineData("""{"__typename":"SlideMessageXMAContent","xma":{"target_id":"8","target_url":"https://www.instagram.com/p/Abc/"}}""", ForwardKind.Post, "8")]
+    [InlineData("""{"__typename":"SlideMessageXMAContent","xma":{"target_id":"8","target_url":"https://www.instagram.com/reel/Abc/"}}""", ForwardKind.Reel, "8")]
+    [InlineData("""{"__typename":"SlideMessageXMAContent","xma":{"target_url":"https://www.instagram.com/stories/some.one/7?reel_id=5"}}""", ForwardKind.Story, "7")]
+    [InlineData("""{"__typename":"SlideMessageXMAContent","xma":{"is_quoted":true,"target_url":"https://www.instagram.com/stories/some.one/7?reel_id=5"}}""", null, "")]
+    [InlineData("""{"__typename":"SlideMessageXMAContent","xma":{"target_id":"8","target_url":"https://example.com/"}}""", null, "")]
+    [InlineData("""{"__typename":"SlideMessageImageContent","attachments":[{"attachment_fbid":"9","attachment_cdn_url":"https://x.cdninstagram.com/1.jpg"},{"attachment_fbid":"10","attachment_cdn_url":"https://x.cdninstagram.com/2.jpg"}]}""", null, "")]
+    [InlineData("""{"__typename":"SlideMessageAnimatedMediaContent","animated_media":[{"attachment_webp_url":"https://external.fbcdn.net/emg1/1?a=b&url=https%3A%2F%2Fmedia1.giphy.com%2Fmedia%2Fv1.Y2lk_a%2FxT9IgG%2F200.webp&c=d","is_sticker":false}]}""", ForwardKind.Gif, "xT9IgG")]
+    [InlineData("""{"__typename":"SlideMessageAnimatedMediaContent","animated_media":[{"attachment_webp_url":"https://media0.giphy.com/media/xT9IgG/giphy.webp","is_sticker":true}]}""", ForwardKind.Sticker, "xT9IgG")]
+    public void KnowsWhatCanBeForwarded(string content, ForwardKind? kind, string id)
+    {
+        var message = Assert.Single(ChatParser.ParseThread(Thread(messages: Message("m1", "200", content))).Messages);
+
+        Assert.NotEmpty(message.Attachments);
+        Assert.Equal(kind is { } known ? new Forward(known, id) : null, message.Forward);
+    }
+
+    [Fact]
     public void ReadsMessagesWithTheNewestLast()
     {
         var batch = ChatParser.ParseThread(Thread(messages: string.Join(
@@ -130,7 +157,7 @@ public sealed class ChatTests
         Assert.Equal("older", batch.Next);
         var first = batch.Messages[0];
         Assert.Equal((true, "Hi", "m0", "Before", "❤"), (first.IsOwn, first.Text, first.Answered?.Id, first.Answered?.Summary, first.OwnReaction));
-        Assert.Equal(["❤"], first.Reactions);
+        Assert.Equal([new("200", "❤"), new("100", "❤")], first.Reactions);
         Assert.Equal((true, "A notice"), (batch.Messages[1].IsNotice, batch.Messages[1].Text));
         Assert.Equal(("", "Photo • Only on your phone"), (batch.Messages[2].Text, batch.Messages[2].Summary));
     }
@@ -393,6 +420,7 @@ public sealed class ChatTests
 
         Assert.True(thread.IsPinned);
         Assert.Equal(["200"], thread.ContactIds);
+        Assert.Equal("200", thread.People.Single().ContactId);
         Assert.False(Only(Thread()).IsPinned);
     }
 

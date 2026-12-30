@@ -195,6 +195,22 @@
                 <FontIcon FontSize="12" Glyph="&#xE711;" />
             </Button>
         </Grid>
+        <!-- Whom of a group the user can name after an @. -->
+        <Border
+            x:Name="NameCard"
+            Grid.Row="1"
+            MinWidth="260"
+            Margin="16,0"
+            Padding="6"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Background="{ThemeResource IgGlassBrush}"
+            BorderBrush="{ThemeResource IgGlassBorderBrush}"
+            BorderThickness="1"
+            controls:Look.Corner="18"
+            Visibility="Collapsed">
+            <StackPanel x:Name="Names" />
+        </Border>
         <controls:StoryRing x:Name="Ring" Grid.Row="1" Width="56" Height="56" Visibility="Collapsed" />
         <TextBlock
             x:Name="Problem"
@@ -269,10 +285,12 @@
                             AutomationProperties.Name="Message"
                             Background="Transparent"
                             BorderThickness="0"
+                            LostFocus="OnBoxLostFocus"
                             MaxLength="20000"
                             Paste="OnPaste"
                             PlaceholderText="Message…"
                             PreviewKeyDown="OnBoxKeyDown"
+                            SelectionChanged="OnSelectionChanged"
                             TextAlignment="DetectFromContent"
                             TextChanged="OnTextChanged"
                             TextWrapping="Wrap">

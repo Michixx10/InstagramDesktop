@@ -16,6 +16,9 @@ public static class AppPaths
     /// <summary>Whom the user has pinned for sending. Windows encrypts it for this user.</summary>
     public static string Pinned { get; } = Path.Combine(Root, "pinned.bin");
 
+    /// <summary>What the user has typed in conversations but not sent. Windows encrypts it for this user.</summary>
+    public static string Unsent { get; } = Path.Combine(Root, "unsent.bin");
+
     /// <summary>The posts and stories that were put aside. Windows encrypts it for this user.</summary>
     public static string Drafts { get; } = Path.Combine(Root, "drafts.bin");
 

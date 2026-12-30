@@ -4,6 +4,7 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
+using InstagramDesktop.Infrastructure.Settings;
 using Microsoft.UI.Xaml;
 
 namespace InstagramDesktop.App.Services;
@@ -31,14 +32,20 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
     private readonly DispatcherTimer _soon = new() { Interval = Soon };
     private readonly Dictionary<string, ChatFeed> _open = [];
     private readonly HashSet<string> _marked = [];
+    private readonly PrivateStore<Dictionary<string, string>> _unsentStore;
+    private readonly Dictionary<string, string> _unsent;
+    private readonly DispatcherTimer _typingPause = new() { Interval = TimeSpan.FromSeconds(1) };
     private IReadOnlyDictionary<string, ActiveSign> _active = new Dictionary<string, ActiveSign>();
     private int _ticks;
     private string _mailbox = "";
     private string? _next;
     private int _version;
 
-    public InboxFeed(Chats chats, LiveChats live, PostActions actions, FeatureLog features, WebSession session)
+    public InboxFeed(Chats chats, LiveChats live, PostActions actions, FeatureLog features, WebSession session, PrivateStore<Dictionary<string, string>> unsent)
     {
+        _unsentStore = unsent;
+        _unsent = unsent.Load() ?? [];
+        _typingPause.Tick += (_, _) => SaveUnsent();
         _chats = chats;
         _live = live;
         _actions = actions;
@@ -65,6 +72,9 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
                 _version++;
                 Selected = null;
                 _open.Clear();
+                _typingPause.Stop();
+                _unsent.Clear();
+                unsent.Delete();
                 _active = new Dictionary<string, ActiveSign>();
                 Threads.Clear();
                 Requests.Clear();
@@ -147,11 +157,53 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
     {
         if (!_open.TryGetValue(thread.Id, out var chat))
         {
-            _open[thread.Id] = chat = new ChatFeed(_chats, _live, _actions, thread) { IsRequest = isRequest };
+            _open[thread.Id] = chat = new ChatFeed(_chats, _live, _actions, thread) { IsRequest = isRequest, Draft = _unsent.GetValueOrDefault(thread.Id, "") };
             chat.Sent += () => _ = RefreshAsync();
+            chat.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ChatFeed.Draft))
+                {
+                    KeepUnsent(thread.Id, chat.Draft);
+                }
+            };
         }
 
         return chat;
+    }
+
+    private void KeepUnsent(string threadId, string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            _unsent.Remove(threadId);
+        }
+        else
+        {
+            _unsent[threadId] = text;
+        }
+
+        // Saving at every letter would write the file all the time.
+        _typingPause.Stop();
+        _typingPause.Start();
+    }
+
+    /// <summary>Keeps what the user has typed but not sent, if that has changed.</summary>
+    public void SaveUnsent()
+    {
+        if (!_typingPause.IsEnabled)
+        {
+            return;
+        }
+
+        _typingPause.Stop();
+        if (_unsent.Count > 0)
+        {
+            _unsentStore.Save(_unsent);
+        }
+        else
+        {
+            _unsentStore.Delete();
+        }
     }
 
     /// <summary>Sends a message without opening its conversation. If that fails, the message waits there to be tried again.</summary>
@@ -430,6 +482,7 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
         Remove(Threads, thread);
         Remove(Requests, thread);
         _open.Remove(thread.Id);
+        KeepUnsent(thread.Id, "");
         if (Selected?.Thread.Id == thread.Id)
         {
             Selected = null;

@@ -29,6 +29,7 @@ public partial class App : Application
         .AddSingleton(new SettingsStore(AppPaths.Settings))
         .AddSingleton(new PrivateStore<LastVisit>(AppPaths.LastVisit))
         .AddSingleton(new PrivateStore<Recipient[]>(AppPaths.Pinned))
+        .AddSingleton(new PrivateStore<Dictionary<string, string>>(AppPaths.Unsent))
         .AddSingleton(new DraftStore(AppPaths.Drafts, AppPaths.DraftFiles))
         .AddSingleton(IntegrationServiceOptions.FindFrom(AppContext.BaseDirectory))
         .AddSingleton<IIntegrationService, IntegrationService>()
