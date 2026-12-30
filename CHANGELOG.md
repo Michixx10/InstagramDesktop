@@ -1,12 +1,34 @@
 # Changelog
 
+## 1.19.0
+
+### Added
+
+- **Forward more than words.** Photos, videos, GIFs, stickers, songs, posts, reels and stories in a chat can go on to other people, from the menu of the message. Voice messages and messages with several photos can't, because Instagram's website does not offer it
+- **See who reacted.** Press the reactions under a message
+- **See who has read a message in a group**, as small round pictures under it. Press them for the names
+- **Names while you type @ in a group.** Choose one with the mouse or the arrow keys, or tell everyone
+- **What you typed but did not send stays**, also when the app is closed. It is encrypted on this PC
+- **Who liked your story** has a heart in the list of who saw it, and stands first
+- **Pin a comment on your own post.** Up to two stand at the top
+- **Your activity**: the posts you liked and the comments you wrote, from the menu of your profile or from Settings
+- **Your account in Settings**: make it private or public, choose whether others see when you're active, and see whom you blocked
+
+### Changed
+
+- A message that you send on is marked as forwarded, as in Instagram's own apps
+
+### Fixed
+
+- **The app could close by itself while a page was refreshing.** It switched off a video in the same moment in which the window was being drawn
+
 ## 1.18.0
 
 ### Added
 
 - **Pin messages in a chat.** Choose Pin in the menu of a message. Pinned messages stand below the name of the chat, and pressing one takes you to it, however old it is. Everyone in the chat sees them, and Instagram allows 3
 - **Go through the pictures of a chat** with the arrows at the sides or on the keyboard, without closing the large one first
-- **An @name in a message opens the profile**
+- **A name with an @ in a message opens the profile**
 
 ### Changed
 

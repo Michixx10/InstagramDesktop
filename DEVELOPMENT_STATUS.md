@@ -4,7 +4,7 @@ Last updated: 2026-12-30
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.18.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.19.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -32,6 +32,11 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | Profile pictures large: from a profile, the details of a chat and the account card on Home | Native |
 | Searching the words of all chats or of one, and jumping to an old message | Native |
 | Pinning messages for everyone in a chat, and jumping to them | Native |
+| Sending on photos, videos, GIFs, stickers, songs, posts, reels and stories from a chat | Native |
+| Who reacted to a message, who has read it in a group, and names after an @ | Native |
+| Words that were typed but not sent | Native, in an encrypted file on this PC |
+| Who liked the user's own story | Native, in the list of who saw it |
+| The user's likes and comments, blocked people, a private account, and whether others see when the user is active | Native. Instagram's server builds the first three as screens for its apps, and the app reads only the lists in them |
 | Number of unread chats on the app's icon in the taskbar | Native |
 | Looking closely at photos of posts and chats: up to 8 times larger | Native |
 | Translating captions and comments, by Instagram | Native |
@@ -59,6 +64,7 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 - Answering polls, questions, quizzes and sliders in stories: the website can't do it either.
 - Adding music to an own post, mentions as stickers, and stories for close friends only.
 - Name and username (Accounts Center) and profile links (phone app).
+- Sending on voice messages, messages with several photos, and packs' stickers. The website does not offer it.
 - Turning on disappearing messages. The website can't do it, and shows such messages only as a notice, like the app.
 - Words on a story that is a video, so a video from a post goes on a story as a still picture.
 - Photos in comments: Instagram tells websites that there is one, but answers "Photo unavailable" instead of its address. Only imitating the phone app would get further, which this app does not do.
@@ -149,6 +155,18 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.19.0
+
+- The crash while refreshing: closing 8 video players on the UI thread in the middle of a layout ended the test copy in the same place of WinUI as the user's crash. Closing them the new way, 8 times, did not
+- Sending on words, a photo, a GIF, a sticker, a song, a post, a reel and an own story, for real in the chat with oneself and taken back. Each copy had the same content, and Instagram marked it as forwarded
+- 144 real messages in 8 chats, only counted: everything the website can send on is offered, and voice messages and answers to stories are not
+- Reactions, readers, names after an @ and pinned comments with invented people. Choosing names and sending was pretended, and so was pinning a comment
+- The viewers of a real own story: those who liked it stand first
+- The real likes, page by page: a post opens whole, and the arrows go on to the next. The real comments: each leads to its post
+- The two switches of the account: Instagram accepted the values that were set already. Turning them was pretended: cancelling, agreeing and being refused
+- Unsent words were still there after the app was ended by force
+- Not checked: really making the account public or private, a blocked person in the list (there is none), a real group, really pinning a comment (there is no own post), sending something on to another person, and the names with a real keyboard
 
 ## Checked for version 1.18.0
 
@@ -391,12 +409,12 @@ Not checked: a note with a chosen part that is really shared.
 - Jumping to a post from code many times a second (`ScrollIntoView`) can close the app inside WinUI. Home never does this; a chat does it once per new message.
 - The setup file is not signed, so Windows may warn about it on another PC.
 - The Python service only answers its health check and a list of features. Nothing in the app depends on it.
-- SQLite is not used. Settings are a small file, the last visit, the pinned people and the drafts are three encrypted files, and the login stays in WebView2's protected profile.
+- SQLite is not used. Settings are a small file, the last visit, the pinned people, the drafts and unsent messages are four encrypted files, and the login stays in WebView2's protected profile.
 - Likes, comments and followers can be told up to 5 minutes late, because the website only counts them when it is asked. At most 3 are told at a time.
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - Without the live connection, the app looks for more every 20 seconds for 10 minutes after the first message, because Instagram only counts conversations.
 
-366 automated tests pass (354 xUnit, 12 pytest).
+397 automated tests pass (385 xUnit, 12 pytest).
 
 ## Integration limits
 

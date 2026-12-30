@@ -39,6 +39,8 @@ The website brings some of its code only when it is needed. `LoadPart` makes it 
 
 A change needs `partOf` too, unless the website has its part right after a start. Pretending to send hides a missing part, so try a new change once for real, or look up its part right after a start. The part for liking a story only comes with a story page, so `PostActions.ToggleLike` passes through the address of the user's own stories: with anyone else's, that person could notice.
 
+The user's likes, their comments and the people they blocked have no query of their own. Instagram's server builds them as "screens": small programs that draw a page. `InstagramApi.ReadScreenAsync` gets them through the website's own loader, and `ScreenParser` reads only the lists of names and values in them, not the commands, whose short names change with every version.
+
 `PostActions.Collections` keeps the user's collections for a few minutes, because the card on the save button opens often. Whoever changes a collection calls `ForgetCollections`.
 
 `MainWindow` keeps the list of pages for Back. `Open(path)` shows a path natively if it can, and otherwise puts the website on top of the current page. Posts and stories open on top of the page, and comments and lists of people open beside it if there is room.
@@ -107,11 +109,12 @@ There are two kinds, because Windows draws videos in a layer of its own, after t
 - `IgGlassBrush` is an acrylic brush. It blurs what the app draws, such as messages and photos. A video is black to it
 - `VideoBlur` lets Windows' own compositor do the blur, behind a `SystemBackdropElement`. It sees only videos. `FollowButton` changes from one to the other when `MediaView.VideoShown` says so
 
-Three things crash the whole app here, without an exception:
+Four things crash the whole app here, without an exception:
 
 - `IGraphicsEffectD2D1Interop.GetSource` has to hand out the same object every time it is asked
 - The target of a `SystemBackdropElement` has to be closed when it is disconnected. Otherwise, .NET lets it go on another thread
 - An `OpacityTransition` on an inner part of a button's template, when a visual state changes that part. `GlassButtonStyle` uses storyboards
+- `MediaPlayer.Dispose` on the UI thread. It waits for Windows' media controls and lets the window go on drawing meanwhile, for up to a third of a second. If the window was just being laid out, as when a refresh puts other posts in the rows, WinUI ends the app. `Players.End` closes players on another thread
 
 ## Sound
 
@@ -198,7 +201,7 @@ Each adapter reports a status per feature: `native`, `partial`, `web_view` or `u
 | Posts are read in C#, not in Python | They arrive inside the app, and private data would otherwise travel to a second process for nothing |
 | Motion on the compositor (`Controls/Motion.cs`) | Stays smooth while the UI thread is busy, and gives every page the same curves |
 | CommunityToolkit.Mvvm | Removes the property and command boilerplate from every view model |
-| No Entity Framework, SQLite or credential store | The session stays in the browser profile. The only private things in the app's own files are the last visit, the pinned people and the drafts, three encrypted files that are always read and written whole |
+| No Entity Framework, SQLite or credential store | The session stays in the browser profile. The only private things in the app's own files are the last visit, the pinned people, the drafts and unsent messages, four encrypted files that are always read and written whole |
 | The mini player is a second window with the same `MediaPlayer` | The video goes on without loading again, and WinUI's own picture-in-picture would shrink the whole app window |
 | Saved photos go to Downloads, not Pictures | Windows' controlled folder access refuses Pictures to apps it does not know. `MediaSaver` asks Instagram's media servers directly, without the login |
 | An overlay icon for the number in the taskbar | The Windows App SDK's own badges refuse apps without a package. The ten icons are small files in `Assets` |
