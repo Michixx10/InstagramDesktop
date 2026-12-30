@@ -48,7 +48,7 @@
             x:Name="Highlight"
             Grid.ColumnSpan="2"
             Background="{ThemeResource IgPressedBrush}"
-            CornerRadius="10"
+            controls:Look.Corner="10"
             Opacity="0" />
         <Button
             x:Name="Open"
@@ -56,7 +56,7 @@
             HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Stretch"
             Click="OnClick"
-            CornerRadius="10"
+            controls:Look.Corner="10"
             FocusVisualMargin="0"
             Style="{StaticResource PlainButtonStyle}">
             <Button.Template>
@@ -105,7 +105,7 @@
                     Width="52"
                     Height="52"
                     Background="{ThemeResource IgHoverBrush}"
-                    CornerRadius="8">
+                    controls:Look.Corner="8">
                     <Image x:Name="Picture" Stretch="UniformToFill" />
                 </Grid>
             </Grid>

@@ -1,4 +1,6 @@
+using InstagramDesktop.App.Controls;
 using InstagramDesktop.App.Services;
+using InstagramDesktop.Core.Configuration;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
@@ -41,9 +43,29 @@ public sealed record Destination(
 
     public static Destination Settings { get; } = new("Settings", "\uE713", "\uF8B0", "Settings", "", null);
 
+    /// <summary>What stands for this tab in a theme that looks like an old Instagram. Search and the settings had the same icon as today.</summary>
+    private string ClassicIcon => Title switch
+    {
+        "Home" => "\uEA8A",
+        "Explore" => "\uE735",
+        "Reels" => "\uE8B2",
+        "Messages" => "\uE715",
+        "Notifications" => "\uEB52",
+        "Create" => "\uE722",
+        "Profile" => "\uE779",
+        _ => Icon,
+    };
+
     public IconElement CreateIcon(bool selected)
     {
-        var icon = selected ? SelectedIcon : Icon;
+        var icon = Look.Shapes.TabIcons.TryGetValue(Title, out var code)
+            ? ((char)Convert.ToInt32(code, 16)).ToString()
+            : Look.Shapes.Icons switch
+            {
+                IconSet.Classic => ClassicIcon,
+                IconSet.Filled => SelectedIcon,
+                _ => selected ? SelectedIcon : Icon,
+            };
         return icon.Length == 1
             ? new FontIcon { Glyph = icon, FontSize = 24 }
             : new PathIcon { Data = (Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry), icon) };

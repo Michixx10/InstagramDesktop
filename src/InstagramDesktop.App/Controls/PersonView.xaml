@@ -15,7 +15,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Grid Width="44" Height="44" Background="{ThemeResource IgHoverBrush}" CornerRadius="22">
+                <Grid Width="44" Height="44" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
                     <Image x:Name="Avatar" Stretch="UniformToFill" />
                 </Grid>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">

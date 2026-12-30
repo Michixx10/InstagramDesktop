@@ -19,6 +19,7 @@ public sealed partial class NoteBody : UserControl
     private const string OwnHint = "It stays for 24 hours";
 
     private readonly InboxFeed _inbox = App.Services.GetRequiredService<InboxFeed>();
+    private readonly PostActions _actions = App.Services.GetRequiredService<PostActions>();
     private readonly Flyout _flyout;
     private readonly ChatNote? _note;
     private readonly bool _isOwn;
@@ -32,7 +33,7 @@ public sealed partial class NoteBody : UserControl
         _flyout = new Flyout { Content = this, ShouldConstrainToRootBounds = false };
         Current.Visibility = Show.WhenSet(note);
         DeleteButton.Visibility = Show.When(isOwn && note is not null);
-        ProfileButton.Visibility = Show.Unless(isOwn);
+        ProfileButton.Visibility = LikeButton.Visibility = Show.Unless(isOwn);
         Audience.Visibility = MusicButton.Visibility = Show.When(isOwn);
         WritingTitle.Visibility = Show.When(isOwn);
         WritingTitle.Text = note is null ? "Share a thought" : "Leave a new note";
@@ -42,6 +43,7 @@ public sealed partial class NoteBody : UserControl
         AutomationProperties.SetName(Box, isOwn ? "Your note" : "Reply");
         if (note is not null)
         {
+            Show.WhileLoaded(this, () => { _actions.Changed += OnChanged; ShowLike(); }, () => _actions.Changed -= OnChanged);
             Avatar.Source = Show.Picture(note.Avatar, 44);
             Username.Text = isOwn ? "Your note" : note.Username;
             Age.Text = FeedText.Age(note.At, DateTimeOffset.Now);
@@ -121,6 +123,28 @@ public sealed partial class NoteBody : UserControl
             e.Handled = true;
             Send();
         }
+    }
+
+    private void OnChanged(string id)
+    {
+        if (id == _note!.Id)
+        {
+            ShowLike();
+        }
+    }
+
+    private void ShowLike()
+    {
+        var isLiked = _actions.IsLiked(_note!);
+        LikeIcon.Visibility = Show.Unless(isLiked);
+        LikedIcon.Visibility = Show.When(isLiked);
+        AutomationProperties.SetName(LikeButton, isLiked ? "Unlike note" : "Like note");
+    }
+
+    private void OnLikeClick(object sender, RoutedEventArgs e)
+    {
+        _actions.ToggleLike(_note!);
+        Motion.ScaleTo((UIElement)LikeButton.Content, 1, from: 0.7f);
     }
 
     private void OnMusicClick(object sender, RoutedEventArgs e) => ShowMusic(isOpen: Music.Child is null);

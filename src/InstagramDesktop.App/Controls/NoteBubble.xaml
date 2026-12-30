@@ -3,6 +3,7 @@
     x:Class="InstagramDesktop.App.Controls.NoteBubble"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
     IsTabStop="False">
     <Button
         x:Name="Open"
@@ -18,7 +19,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Bottom"
                     Background="{ThemeResource IgHoverBrush}"
-                    CornerRadius="32">
+                    controls:Look.IsPicture="True">
                     <FontIcon x:Name="Plus" Foreground="{ThemeResource IgSecondaryTextBrush}" Glyph="&#xE710;" />
                     <Image x:Name="Avatar" Stretch="UniformToFill" />
                 </Grid>
@@ -32,7 +33,7 @@
                     Background="{ThemeResource IgPressedBrush}"
                     BorderBrush="{ThemeResource IgBackgroundBrush}"
                     BorderThickness="2"
-                    CornerRadius="14">
+                    controls:Look.Corner="14">
                     <TextBlock
                         x:Name="Words"
                         FontSize="11"

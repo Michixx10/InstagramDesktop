@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:InstagramDesktop.App.Controls">
-    <Grid Background="{ThemeResource IgCardBrush}" BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="1" CornerRadius="16">
+    <Grid x:Name="Frame" Background="{ThemeResource IgCardBrush}" BorderBrush="{ThemeResource IgBorderBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -21,7 +21,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
+                    <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
                         <Image x:Name="Avatar" Stretch="UniformToFill" />
                     </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">

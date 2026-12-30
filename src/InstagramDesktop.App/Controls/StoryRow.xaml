@@ -30,8 +30,8 @@
                             <StackPanel Spacing="6">
                                 <Grid Width="72" Height="72">
                                     <controls:StoryRing Visibility="{x:Bind HasUnseen}" />
-                                    <Ellipse Stroke="{ThemeResource IgBorderBrush}" StrokeThickness="1.5" Visibility="{x:Bind local:Show.Unless(HasUnseen)}" />
-                                    <Grid Width="60" Height="60" Background="{ThemeResource IgHoverBrush}" CornerRadius="30">
+                                    <Rectangle controls:Look.IsPicture="True" Stroke="{ThemeResource IgBorderBrush}" StrokeThickness="1.5" Visibility="{x:Bind local:Show.Unless(HasUnseen)}" />
+                                    <Grid Width="60" Height="60" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
                                         <Image Source="{x:Bind local:Show.Picture(Picture, 60)}" Stretch="UniformToFill" />
                                     </Grid>
                                     <Border

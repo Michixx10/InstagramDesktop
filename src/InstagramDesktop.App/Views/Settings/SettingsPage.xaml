@@ -15,14 +15,6 @@
             <Setter Property="OffContent" Value="" />
             <Setter Property="OnContent" Value="" />
         </Style>
-        <Style x:Key="GroupTitleStyle" BasedOn="{StaticResource SectionTitleStyle}" TargetType="TextBlock">
-            <Setter Property="Margin" Value="4,0,0,10" />
-        </Style>
-        <!-- Below a card, about all of it. -->
-        <Style x:Key="GroupNoteStyle" BasedOn="{StaticResource SecondaryTextStyle}" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Margin" Value="4,8,4,0" />
-        </Style>
     </Page.Resources>
     <ScrollViewer>
         <!-- Directly inside the ScrollViewer, content with a MaxWidth ends up off centre. -->
@@ -41,7 +33,7 @@
                             Width="52"
                             Height="52"
                             Background="{ThemeResource IgPressedBrush}"
-                            CornerRadius="26">
+                            controls:Look.IsPicture="True">
                             <FontIcon FontSize="22" Foreground="{ThemeResource IgSecondaryTextBrush}" Glyph="&#xE77B;" />
                             <Image x:Name="Avatar" Stretch="UniformToFill" />
                         </Grid>
@@ -88,7 +80,27 @@
                                 </Style>
                             </GridView.ItemContainerStyle>
                         </GridView>
+                        <controls:SettingRow
+                            Title="Your own themes"
+                            Glyph="&#xE790;"
+                            Note="Change the colours, corners, photo grid, icons and more. A new one starts out like the theme you use now.">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="EditButton" Click="OnEditClick" Content="Edit" Style="{StaticResource SecondaryButtonStyle}" />
+                                <Button Click="OnMakeClick" Content="Make your own" Style="{StaticResource PrimaryButtonStyle}" />
+                            </StackPanel>
+                        </controls:SettingRow>
                     </StackPanel>
+                    <TextBlock Style="{StaticResource GroupNoteStyle}">
+                        <Run Text="Each of your themes is a small file. To share one, send the file. To use one you got, put it in the" />
+                        <Hyperlink Click="OnFolderClick">themes folder</Hyperlink>
+                        <Run Text="and open the settings again." />
+                        <Hyperlink NavigateUri="https://github.com/Michixx10/InstagramDesktop/blob/main/docs/themes.md">How themes work</Hyperlink>
+                    </TextBlock>
+                    <TextBlock
+                        x:Name="ThemeProblems"
+                        AutomationProperties.LiveSetting="Polite"
+                        Foreground="{ThemeResource IgLikedBrush}"
+                        Style="{StaticResource GroupNoteStyle}" />
                 </StackPanel>
 
                 <!-- Two columns, or one below the other in a narrow window. -->

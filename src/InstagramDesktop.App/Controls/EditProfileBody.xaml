@@ -2,7 +2,8 @@
 <UserControl
     x:Class="InstagramDesktop.App.Controls.EditProfileBody"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls">
     <ScrollViewer>
         <StackPanel Padding="20,16,20,24" Spacing="20">
             <Grid ColumnSpacing="16">
@@ -10,7 +11,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Grid Width="72" Height="72" Background="{ThemeResource IgHoverBrush}" CornerRadius="36">
+                <Grid Width="72" Height="72" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
                     <Image x:Name="Avatar" Stretch="UniformToFill" />
                 </Grid>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
@@ -23,7 +24,7 @@
                     x:Name="Biography"
                     MinHeight="120"
                     AcceptsReturn="True"
-                    CornerRadius="8"
+                    controls:Look.Corner="8"
                     Header="Bio"
                     MaxLength="150"
                     TextAlignment="DetectFromContent"

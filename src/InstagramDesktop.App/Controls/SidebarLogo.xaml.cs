@@ -26,8 +26,8 @@ public sealed partial class SidebarLogo : UserControl
     private void Update()
     {
         // The old Instagram themes have the name at the top of the window already.
-        var hasWordmark = _isWide && !_themes.IsRetro;
-        Camera.Visibility = Show.When(_themes.IsRetro);
+        var hasWordmark = _isWide && !_themes.HasBand;
+        Camera.Visibility = Show.When(_themes.HasBand);
         Motion.FadeTo(Wordmark, hasWordmark ? 1 : 0);
         Motion.FadeTo(Tile, hasWordmark ? 0 : 1);
     }

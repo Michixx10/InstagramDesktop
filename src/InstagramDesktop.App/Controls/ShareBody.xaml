@@ -15,7 +15,7 @@
             x:Name="Search"
             Margin="20,12,20,4"
             AutomationProperties.Name="Search people"
-            CornerRadius="8"
+            controls:Look.Corner="8"
             PlaceholderText="Search"
             TextChanged="OnSearchChanged" />
         <ListView
@@ -51,7 +51,7 @@
                 Content="Add to your story"
                 Style="{StaticResource SecondaryButtonStyle}"
                 Visibility="Collapsed" />
-            <TextBox x:Name="Message" AutomationProperties.Name="Message" CornerRadius="8" MaxLength="1000" PlaceholderText="Write a message…" Visibility="Collapsed" />
+            <TextBox x:Name="Message" AutomationProperties.Name="Message" controls:Look.Corner="8" MaxLength="1000" PlaceholderText="Write a message…" Visibility="Collapsed" />
             <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />

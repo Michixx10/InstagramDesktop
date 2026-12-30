@@ -229,12 +229,20 @@ public sealed partial class PostActions : ObservableObject, IInstagramAdapter
     /// <summary>Whether the user likes someone else's repost.</summary>
     public bool IsLiked(FriendAction repost) => IsOn("repost like", repost.Id, repost.IsLiked, DateTimeOffset.MinValue);
 
-    public void ToggleLike(FriendAction repost) => Set("repost like", repost.Id, !IsLiked(repost), async isOn =>
+    public void ToggleLike(FriendAction repost) => ToggleLikeOfNote(repost.Id, IsLiked(repost));
+
+    /// <summary>Whether the user likes someone's note. The website does not say it, so the app only knows what was pressed here since it started.</summary>
+    public bool IsLiked(ChatNote note) => IsOn("repost like", note.Id, false, DateTimeOffset.MinValue);
+
+    /// <summary>The website has no button for this. To Instagram a repost with words is a note too, and one like serves both.</summary>
+    public void ToggleLike(ChatNote note) => ToggleLikeOfNote(note.Id, IsLiked(note));
+
+    private void ToggleLikeOfNote(string id, bool isLiked) => Set("repost like", id, !isLiked, async isOn =>
     {
         const string Answer = "PolarisMediaNoteReplyPopover.react";
         var answer = isOn
-            ? await _api.SendAsync("PolarisRepostLikeButtonLikeMutation", new { input = new { emoji = "❤️", note_id = repost.Id } }, partOf: Answer)
-            : await _api.SendAsync("PolarisRepostLikeButtonUnlikeMutation", new { input = new { note_id = repost.Id } }, partOf: Answer);
+            ? await _api.SendAsync("PolarisRepostLikeButtonLikeMutation", new { input = new { emoji = "❤️", note_id = id } }, partOf: Answer)
+            : await _api.SendAsync("PolarisRepostLikeButtonUnlikeMutation", new { input = new { note_id = id } }, partOf: Answer);
         if (answer.Contains("\"success\":false", StringComparison.Ordinal))
         {
             throw new InstagramException("Instagram did not accept it.");

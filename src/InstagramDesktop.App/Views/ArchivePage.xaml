@@ -69,7 +69,7 @@
                         Height="234"
                         AutomationProperties.Name="{x:Bind Description}"
                         Background="{ThemeResource IgHoverBrush}"
-                        CornerRadius="8">
+                        controls:Look.Corner="8">
                         <Image Source="{x:Bind local:Show.Picture(Picture, 132)}" Stretch="UniformToFill" />
                         <Border
                             Margin="8"

@@ -6,25 +6,41 @@
     xmlns:controls="using:InstagramDesktop.App.Controls">
     <StackPanel Width="340" Spacing="12">
         <StackPanel x:Name="Current" Spacing="8">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-                <Grid Width="44" Height="44" Background="{ThemeResource IgHoverBrush}" CornerRadius="22">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid Width="44" Height="44" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
                     <Image x:Name="Avatar" Stretch="UniformToFill" />
                 </Grid>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="Username" FontWeight="SemiBold" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="Username" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="Age" FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
                 </StackPanel>
-            </StackPanel>
+                <Button
+                    x:Name="LikeButton"
+                    Grid.Column="2"
+                    Padding="6"
+                    Click="OnLikeClick"
+                    Style="{StaticResource PlainButtonStyle}">
+                    <Grid>
+                        <FontIcon x:Name="LikeIcon" FontSize="24" Glyph="&#xEB51;" />
+                        <FontIcon x:Name="LikedIcon" FontSize="24" Foreground="{ThemeResource IgLikedBrush}" Glyph="&#xEB52;" />
+                    </Grid>
+                </Button>
+            </Grid>
             <TextBlock x:Name="Words" FontSize="16" TextWrapping="Wrap" />
             <!-- The song, in the light of its cover. -->
-            <Grid x:Name="SongCard" Background="{ThemeResource IgHoverBrush}" CornerRadius="12">
+            <Grid x:Name="SongCard" Background="{ThemeResource IgHoverBrush}" controls:Look.Corner="12">
                 <controls:AmbientLight x:Name="CoverLight" Opacity="{ThemeResource IgLightOpacity}" />
                 <Grid Padding="12" ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Grid Width="104" Height="104" Background="{ThemeResource IgPressedBrush}" CornerRadius="8">
+                    <Grid Width="104" Height="104" Background="{ThemeResource IgPressedBrush}" controls:Look.Corner="8">
                         <FontIcon FontSize="28" Foreground="{ThemeResource IgSecondaryTextBrush}" Glyph="&#xE8D6;" />
                         <Image x:Name="Cover" Stretch="UniformToFill" />
                     </Grid>
@@ -50,7 +66,7 @@
             <TextBlock x:Name="WritingTitle" Style="{StaticResource SectionTitleStyle}" />
             <TextBox
                 x:Name="Box"
-                CornerRadius="8"
+                controls:Look.Corner="8"
                 PreviewKeyDown="OnBoxKeyDown"
                 TextAlignment="DetectFromContent"
                 TextChanged="OnTextChanged"

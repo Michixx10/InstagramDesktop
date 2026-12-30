@@ -7,6 +7,9 @@ public static class AppPaths
 
     public static string Settings { get; } = Path.Combine(Root, "settings.json");
 
+    /// <summary>The themes that the user made.</summary>
+    public static string Themes { get; } = Path.Combine(Root, "themes");
+
     /// <summary>What the app showed last. Windows encrypts it for this user.</summary>
     public static string LastVisit { get; } = Path.Combine(Root, "last-visit.bin");
 

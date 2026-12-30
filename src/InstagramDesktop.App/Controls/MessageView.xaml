@@ -3,6 +3,7 @@
     x:Class="InstagramDesktop.App.Controls.MessageView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InstagramDesktop.App.Controls"
     IsTabStop="False">
     <StackPanel x:Name="Root" Background="Transparent" PointerEntered="OnPointerEntered" PointerExited="OnPointerExited">
         <TextBlock
@@ -30,7 +31,7 @@
                     VerticalAlignment="Bottom"
                     Click="OnAvatarClick"
                     Style="{StaticResource PlainButtonStyle}">
-                    <Grid Width="28" Height="28" Background="{ThemeResource IgHoverBrush}" CornerRadius="14">
+                    <Grid Width="28" Height="28" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
                         <Image x:Name="AvatarPicture" Stretch="UniformToFill" />
                     </Grid>
                 </Button>
@@ -56,7 +57,7 @@
                                 FlowDirection="LeftToRight"
                                 Style="{StaticResource PlainButtonStyle}">
                                 <StackPanel Spacing="4">
-                                    <Grid x:Name="QuotePicture" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
+                                    <Grid x:Name="QuotePicture" Background="{ThemeResource IgHoverBrush}" controls:Look.Corner="16">
                                         <Image x:Name="QuoteImage" Opacity="0.75" Stretch="UniformToFill" />
                                         <Border
                                             x:Name="QuotePlay"
@@ -70,7 +71,7 @@
                                             <FontIcon FontSize="12" Foreground="{ThemeResource IgOverlayTextBrush}" Glyph="&#xF5B0;" />
                                         </Border>
                                     </Grid>
-                                    <Border x:Name="QuoteWords" Padding="12,8" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
+                                    <Border x:Name="QuoteWords" Padding="12,8" Background="{ThemeResource IgHoverBrush}" controls:Look.Corner="16">
                                         <TextBlock
                                             x:Name="QuoteText"
                                             FontSize="13"

@@ -21,7 +21,7 @@
             <Grid
                 x:Name="Picture"
                 Background="#FF1A1E23"
-                CornerRadius="12"
+                controls:Look.Corner="12"
                 PointerCanceled="OnPointerReleased"
                 PointerCaptureLost="OnPointerReleased"
                 PointerPressed="OnPointerPressed"
@@ -62,7 +62,7 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
+                                    <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
                                         <Image x:Name="Avatar" Stretch="UniformToFill" />
                                     </Grid>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">

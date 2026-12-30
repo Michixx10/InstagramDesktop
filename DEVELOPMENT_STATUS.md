@@ -4,19 +4,19 @@ Last updated: 2026-12-30
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.14.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.15.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
 | Part | Now |
 | --- | --- |
-| Window, sidebar, badges, Settings, themes | Native |
+| Window, sidebar, badges, Settings, themes, and themes made by the user | Native |
 | Home feed (For you, Following, Favorites), likes, comments, saves, follows | Native |
 | Column beside the feed on Home: account, latest chats, suggestions | Native |
 | Stories, highlights, story archive, Reels | Native |
 | Who the user follows that liked or reposted a post, with their comment | Native, in Reels, on Home and on opened posts |
 | The user's own repost with a comment of up to 80 letters, written and changed on the post itself, and who reacted to it | Native, wherever a post or reel is shown |
-| Liking a friend's repost, or answering it with a message, in the card of their bubble | Native |
+| Liking a friend's repost, or answering their repost, like or comment with a message, in the card of their bubble | Native. Only a repost has a way of its own to be answered. For the others, the friend gets the post and the message |
 | Messages, Notes, sending posts, reels and stories to chats | Native. A slideshow is sent from the picture on screen, which Instagram takes although its website never does that |
 | Saying who has written while the user is elsewhere in the app | Native, a card at the top. Windows notifications are for when the app is not in front |
 | New messages at once, "typing…" and who is active now | Native, through the website's own connection. The website tells and shows typing only in chats with one person |
@@ -28,7 +28,8 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | Archiving an own post | Instagram's web page "Your activity". No way to do it from the post was found |
 | Reacting to messages with six emojis of the user's choice, or any other | Native |
 | Sending stickers, GIFs and music in chats, and saving songs | Native |
-| Notes with words, a song from the lists or the search, or both | Native |
+| Notes with words, a song from the lists or the search, or both. Liking those of others | Native. Instagram does not tell websites whether the user liked a note before, so the heart is only filled until the app is closed |
+| Profile pictures large: from a profile, the details of a chat and the account card on Home | Native |
 | Searching the words of all chats or of one, and jumping to an old message | Native |
 | Number of unread chats on the app's icon in the taskbar | Native |
 | Looking closely at photos of posts and chats: up to 8 times larger | Native |
@@ -73,7 +74,8 @@ Sending was pretended for these, because they reach people or can't be undone:
 
 - Sharing a post, reel or story. The uploads were real, but nothing was shared
 - Sending a story to people and groups
-- Reposts, the comment on an own repost, and liking or answering a friend's repost
+- Reposts, the comment on an own repost, and liking or answering a friend's repost, like or comment
+- Liking a note. The website has no button for it, but the same request that likes a repost takes a note
 - An answer typed into a Windows notification
 - Comments, messages, notes and calls (ringing, sound, camera)
 - Stickers of all three kinds, GIFs and songs in chats, the bookmark of a song, and a note with words and a song
@@ -146,6 +148,18 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.15.0
+
+- The highlight in the sidebar: measured in the window right after the start and after changing tabs. Windows can lay out the tabs again after it was placed. It now follows every layout
+- Own themes, on whole pages with invented people: Home, a profile, Notifications, chats, Create and Settings, with corners from 0 to 24, square and round pictures, 3 to 5 columns, a band, and other icons. Also at 505 and 585 wide
+- The editor: colours, switches, choices, own icons, the name, "Undo all changes" and "Delete theme". The file follows after half a second
+- A broken file, one from someone else, and a chosen theme whose file is gone. The app says what is wrong with the first, shows the second at once, and uses the last built-in theme for the third
+- After changing themes, nothing on screen had a wrong corner, and what follows the theme does not keep closed pages in memory
+- Instagram 2012 and 2015 on Home, a profile, Notifications and in chats
+- Answers to an invented friend's repost and like, and liking and unliking an invented note, with sending pretended. The parts of the website that they need load right after a start
+- The own profile picture opens 1080 pixels wide, not in the small size of the lists
+- Not checked: really liking a note, really answering a like, the faster highlight with a real mouse, and high contrast with an own theme
 
 ## Checked for version 1.14.0
 

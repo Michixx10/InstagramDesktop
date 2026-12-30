@@ -1,9 +1,7 @@
 using System.Runtime.InteropServices;
 using InstagramDesktop.App.Controls;
-using InstagramDesktop.App.Views;
 using InstagramDesktop.Core.Configuration;
 using InstagramDesktop.Infrastructure.Settings;
-using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -16,7 +14,7 @@ using Windows.UI;
 
 namespace InstagramDesktop.App.Services;
 
-public sealed class ThemeService(SettingsStore store, WebSession session)
+public sealed class ThemeService(SettingsStore store, ThemeFiles files, WebSession session)
 {
     // What WinUI's own controls take their accent from, in every theme.
     private static readonly string[] Accents =
@@ -28,38 +26,63 @@ public sealed class ThemeService(SettingsStore store, WebSession session)
     private readonly Dictionary<bool, Dictionary<string, Color>> _usual = [];
     private Window? _window;
 
-    /// <summary>The colours are different now.</summary>
+    /// <summary>The colours and shapes are different now.</summary>
     public event Action? Changed;
 
-    public AppTheme Theme
+    /// <summary>The one of the app's own themes that is used, unless there is an <see cref="Own"/> one.</summary>
+    public AppTheme Theme => store.Current.Theme;
+
+    /// <summary>The theme of the user's own that is used, or null.</summary>
+    public OwnTheme? Own { get; private set; }
+
+    private ThemeColors? Colors => Own?.Colors ?? ThemeColors.Of(Theme);
+
+    public void Choose(AppTheme theme)
     {
-        get => store.Current.Theme;
-        set
-        {
-            store.Current = store.Current with { Theme = value };
-            _ = CrossfadeAsync();
-        }
+        Own = null;
+        store.Current = store.Current with { Theme = theme, ThemeFile = "" };
+        _ = CrossfadeAsync();
     }
+
+    public void Choose(OwnTheme theme)
+    {
+        Own = theme;
+        store.Current = store.Current with { ThemeFile = theme.File };
+        _ = CrossfadeAsync();
+    }
+
+    /// <summary>Shows a change to the user's own theme at once, while they are still at it.</summary>
+    public void Update(OwnTheme theme)
+    {
+        Own = theme;
+        Apply();
+    }
+
+    /// <summary>A theme for the user to change, which looks like the one they use now.</summary>
+    public OwnTheme Copy(string name) => Own is { } own
+        ? own with { File = "", Name = name }
+        : OwnTheme.From(name, Colors ?? Usual((_window?.Content as FrameworkElement)?.ActualTheme == ElementTheme.Dark), Look.Shapes);
 
     public void Attach(Window window)
     {
         _window = window;
+        Own = files.Read(store.Current.ThemeFile);
         Apply();
         ((FrameworkElement)window.Content).ActualThemeChanged += (_, _) => ColorTitleBar();
     }
 
-    /// <summary>Whether the app looks like an Instagram of the past.</summary>
-    public bool IsRetro => ThemeColors.Of(Theme)?.Retro is not null;
+    /// <summary>Whether a coloured band with the name lies at the top of the window, as in an old Instagram.</summary>
+    public bool HasBand => Colors?.Bars?.Band is not null;
 
     /// <summary>Whether the buttons of the window stand on something dark.</summary>
-    public bool HasDarkTop => IsRetro || (_window?.Content as FrameworkElement)?.ActualTheme == ElementTheme.Dark;
+    public bool HasDarkTop => Colors?.Bars is { Band: not null } bars ? bars.BandText == Rgb.White : (_window?.Content as FrameworkElement)?.ActualTheme == ElementTheme.Dark;
 
     // Windows can tint these with the accent colour, which may be unreadable on the app's background.
     private void ColorTitleBar()
     {
         var bar = _window!.AppWindow.TitleBar;
-        bar.ButtonForegroundColor = HasDarkTop ? Colors.White : Colors.Black;
-        bar.ButtonInactiveForegroundColor = IsRetro ? Colors.LightGray : Colors.Gray;
+        bar.ButtonForegroundColor = HasDarkTop ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+        bar.ButtonInactiveForegroundColor = HasBand ? HasDarkTop ? Microsoft.UI.Colors.LightGray : Microsoft.UI.Colors.DimGray : Microsoft.UI.Colors.Gray;
     }
 
     /// <summary>Fades a picture of the old theme out over the new one.</summary>
@@ -96,7 +119,7 @@ public sealed class ThemeService(SettingsStore store, WebSession session)
             return;
         }
 
-        var colors = ThemeColors.Of(Theme);
+        var colors = Colors;
         foreach (var isDark in new[] { false, true })
         {
             // The elements share these brushes, so they change with them.
@@ -106,13 +129,13 @@ public sealed class ThemeService(SettingsStore store, WebSession session)
             }
         }
 
-        bool? isAlwaysDark = Theme switch
+        bool? isAlwaysDark = colors?.IsDark ?? Theme switch
         {
-            AppTheme.System => null,
             AppTheme.Light => false,
             AppTheme.Dark => true,
-            _ => colors!.IsDark,
+            _ => null,
         };
+        Look.Change(Own ?? ThemeShapes.Of(Theme));
         root.RequestedTheme = isAlwaysDark is { } dark ? dark ? ElementTheme.Dark : ElementTheme.Light : ElementTheme.Default;
         session.ColorScheme = isAlwaysDark is { } web ? web ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light : CoreWebView2PreferredColorScheme.Auto;
         _window.AppWindow.TitleBar.PreferredTheme = isAlwaysDark is null ? TitleBarTheme.UseDefaultAppMode : HasDarkTop ? TitleBarTheme.Dark : TitleBarTheme.Light;
@@ -124,6 +147,18 @@ public sealed class ThemeService(SettingsStore store, WebSession session)
     public IReadOnlyDictionary<string, Color> ColorsOf(AppTheme theme) =>
         ThemeColors.Of(theme) is { } colors ? Replace(colors) : UsualColors(isDark: theme == AppTheme.Dark);
 
+    public IReadOnlyDictionary<string, Color> ColorsOf(OwnTheme theme) => Replace(theme.Colors);
+
+    /// <summary>The light or dark set the way a theme writes its colours.</summary>
+    private ThemeColors Usual(bool isDark)
+    {
+        var all = UsualColors(isDark);
+        uint Of(string key) => (uint)((all[key].R << 16) | (all[key].G << 8) | all[key].B);
+        return new(
+            isDark, Of("IgBackgroundBrush"), Of("IgCardBrush"), Of("IgTextBrush"), Of("IgSecondaryTextBrush"), Of("IgBorderBrush"),
+            Of("IgHoverBrush"), Of("IgPressedBrush"), Of("AccentButtonBackground"), Of("AccentButtonForeground"));
+    }
+
     private Dictionary<string, Color> Replace(ThemeColors colors)
     {
         var all = new Dictionary<string, Color>(UsualColors(colors.IsDark));
@@ -132,7 +167,7 @@ public sealed class ThemeService(SettingsStore store, WebSession session)
             foreach (var key in keys)
             {
                 // Some are see-through, and stay so.
-                all[key] = Show.Color(((uint)all[key].A << 24) | color);
+                all[key] = Views.Show.Color(((uint)all[key].A << 24) | color);
             }
         }
 
@@ -144,30 +179,29 @@ public sealed class ThemeService(SettingsStore store, WebSession session)
         Set(colors.Hover, "IgHoverBrush", "IgSidebarChosenBrush");
         Set(colors.Pressed, "IgPressedBrush", "IgSidebarHoverBrush");
         Set(colors.Accent, Accents);
-        Set(Mix(colors.Accent, colors.Background, 0.12), "AccentButtonBackgroundPointerOver");
-        Set(Mix(colors.Accent, colors.Background, 0.25), "AccentButtonBackgroundPressed");
+        Set(Rgb.Mix(colors.Accent, colors.Background, 0.12), "AccentButtonBackgroundPointerOver");
+        Set(Rgb.Mix(colors.Accent, colors.Background, 0.25), "AccentButtonBackgroundPressed");
         Set(colors.AccentText, "AccentButtonForeground", "AccentButtonForegroundPointerOver", "AccentButtonForegroundPressed", "TextOnAccentFillColorPrimaryBrush", "IgOwnBubbleTextBrush");
-        if (colors.Retro is { } old)
+        if (colors.Bars is { } bars)
         {
-            Set(old.Name, "IgNameBrush");
-            all["IgBandBrush"] = Show.Color(0xFF000000 | old.Band);
-            all["IgBandBrush 2"] = Show.Color(0xFF000000 | old.BandEnd);
-            Set(0xFFFFFF, "IgBandTextBrush", "IgSidebarChosenTextBrush");
-            Set(old.Side, "IgSidebarBrush");
-            Set(old.SideEnd, "IgSidebarBrush 2");
-            Set(old.SideText, "IgSidebarTextBrush");
-            Set(old.SideHover, "IgSidebarHoverBrush");
-            Set(old.SideChosen, "IgSidebarChosenBrush");
-            Set(old.SideEdge, "IgSidebarEdgeBrush");
+            Set(bars.Name, "IgNameBrush");
+            if (bars.Band is { } band)
+            {
+                all["IgBandBrush"] = Views.Show.Color(0xFF000000 | band);
+                all["IgBandBrush 2"] = Views.Show.Color(0xFF000000 | bars.BandEnd);
+                Set(bars.BandText, "IgBandTextBrush");
+            }
+
+            Set(bars.Side, "IgSidebarBrush");
+            Set(bars.SideEnd, "IgSidebarBrush 2");
+            Set(bars.SideText, "IgSidebarTextBrush");
+            Set(bars.SideHover, "IgSidebarHoverBrush");
+            Set(bars.SideChosen, "IgSidebarChosenBrush");
+            Set(bars.SideChosenText, "IgSidebarChosenTextBrush");
+            Set(bars.SideEdge, "IgSidebarEdgeBrush");
         }
 
         return all;
-    }
-
-    private static uint Mix(uint color, uint other, double part)
-    {
-        uint Channel(int shift) => (uint)Math.Round((((color >> shift) & 0xFF) * (1 - part)) + (((other >> shift) & 0xFF) * part)) << shift;
-        return Channel(16) | Channel(8) | Channel(0);
     }
 
     /// <summary>What Theme.xaml and WinUI say, before a theme changes it.</summary>

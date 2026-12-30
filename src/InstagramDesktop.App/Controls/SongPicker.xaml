@@ -69,7 +69,7 @@
         <TextBox
             x:Name="Search"
             AutomationProperties.Name="Search music"
-            CornerRadius="8"
+            controls:Look.Corner="8"
             PlaceholderText="Search music"
             TextChanged="OnSearchChanged" />
         <SelectorBar
@@ -93,7 +93,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Grid Width="44" Height="44" Background="{ThemeResource IgHoverBrush}" CornerRadius="6">
+                        <Grid Width="44" Height="44" Background="{ThemeResource IgHoverBrush}" controls:Look.Corner="6">
                             <Image Source="{x:Bind local:Show.Picture(Cover, 44)}" Stretch="UniformToFill" />
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
+using InstagramDesktop.Core.Configuration;
 using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
 using Microsoft.UI.Xaml;
@@ -15,12 +16,22 @@ public sealed partial class MediaGrid : UserControl
 {
     private ObservableCollection<FeedPost> _posts = [];
 
-    public MediaGrid() => InitializeComponent();
+    private int _columns = 3;
 
-    /// <summary>Three, unless a page wants more.</summary>
+    public MediaGrid()
+    {
+        InitializeComponent();
+        Look.Follow(this, static grid => grid.ShowShape());
+    }
+
+    /// <summary>Three, unless a page wants more. A theme can say something else.</summary>
     public int Columns
     {
-        set => ((UniformGridLayout)Tiles.Layout).MaximumRowsOrColumns = value;
+        set
+        {
+            _columns = value;
+            ShowShape();
+        }
     }
 
     public string EmptyTitle
@@ -49,7 +60,7 @@ public sealed partial class MediaGrid : UserControl
         return $"{(post.IsPinned ? "Pinned. " : "")}{kind} by {post.Username}, {FeedText.Age(post.TakenAt, DateTimeOffset.Now)}. {post.Media[0].Description}";
     }
 
-    public static ImageSource? TilePicture(FeedPost post) => Show.Picture(post.Media[0].Image, 310);
+    public static ImageSource? TilePicture(FeedPost post) => Show.Picture(post.Media[0].Image, Look.Shapes.Columns == ThemeShapes.FewestColumns ? 465 : 310);
 
     /// <summary>The icon in the corner of a tile, or empty for a single photo.</summary>
     public static string TileMark(FeedPost post) =>
@@ -65,6 +76,16 @@ public sealed partial class MediaGrid : UserControl
             post.Likes is > 0 and var likes ? $"{FeedText.Count(likes)} likes" : "",
             post.Comments > 0 ? $"{FeedText.Count(post.Comments)} comments" : "",
         }.Where(text => text.Length > 0).Take(2));
+
+    private void ShowShape()
+    {
+        var (shapes, layout) = (Look.Shapes, (UniformGridLayout)Tiles.Layout);
+        layout.MaximumRowsOrColumns = shapes.Columns > 0 ? shapes.Columns : _columns;
+        layout.MinColumnSpacing = layout.MinRowSpacing = shapes.Gap;
+
+        // Only the ratio counts, because the tiles share all the space there is.
+        layout.MinItemHeight = layout.MinItemWidth * (shapes.Tiles == TileShape.Square ? 1 : 4 / 3d);
+    }
 
     private void OnTileClick(object sender, RoutedEventArgs e) => Show.Window.OpenPost((FeedPost)((Button)sender).Tag, _posts);
 

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="InstagramDesktop.App.Controls.ThemeBody"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Padding="20,20,20,32" Spacing="24">
+            <Viewbox x:Name="Preview" Height="180" />
+            <TextBox x:Name="NameBox" Header="Name" TextChanged="OnNameChanged" />
+            <StackPanel>
+                <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Colours" />
+                <StackPanel x:Name="ColorRows" Style="{StaticResource CardStyle}" />
+                <TextBlock
+                    x:Name="Warning"
+                    AutomationProperties.LiveSetting="Polite"
+                    Foreground="{ThemeResource IgLikedBrush}"
+                    Style="{StaticResource GroupNoteStyle}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Shapes" />
+                <StackPanel x:Name="ShapeRows" Style="{StaticResource CardStyle}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Photo grid" />
+                <StackPanel x:Name="GridRows" Style="{StaticResource CardStyle}" />
+                <TextBlock Style="{StaticResource GroupNoteStyle}" Text="On profiles and in Explore." />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Icons of the tabs" />
+                <StackPanel x:Name="IconRows" Style="{StaticResource CardStyle}">
+                    <ItemsControl x:Name="TabIcons" Margin="10,2,10,10" IsTabStop="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+                <TextBlock Style="{StaticResource GroupNoteStyle}" Text="Press an icon to choose another one." />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                    x:Name="UndoButton"
+                    Click="OnUndoClick"
+                    Content="Undo all changes"
+                    IsEnabled="False"
+                    Style="{StaticResource SecondaryButtonStyle}" />
+                <Button Click="OnDeleteClick" Content="Delete theme" Style="{StaticResource SecondaryButtonStyle}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

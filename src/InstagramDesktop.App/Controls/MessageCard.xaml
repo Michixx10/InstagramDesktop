@@ -15,7 +15,7 @@
         Background="{ThemeResource IgGlassBrush}"
         BorderBrush="{ThemeResource IgGlassBorderBrush}"
         BorderThickness="1"
-        CornerRadius="16">
+        controls:Look.Corner="16">
         <Button
             x:Name="OpenButton"
             HorizontalAlignment="Stretch"

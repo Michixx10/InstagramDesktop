@@ -35,7 +35,7 @@
                 Grid.Row="1"
                 Margin="16,0,16,8"
                 AutomationProperties.Name="Search messages"
-                CornerRadius="8"
+                controls:Look.Corner="8"
                 PlaceholderText="Search people and messages"
                 TextChanged="OnSearchChanged" />
             <ListView

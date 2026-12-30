@@ -27,7 +27,7 @@
                     Height="44"
                     BorderBrush="{ThemeResource IgBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="22">
+                    controls:Look.IsPicture="True">
                     <FontIcon x:Name="TermIcon" FontSize="18" />
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">

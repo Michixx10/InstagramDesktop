@@ -15,7 +15,7 @@
         <TextBox
             x:Name="Search"
             AutomationProperties.Name="Search stickers"
-            CornerRadius="8"
+            controls:Look.Corner="8"
             PlaceholderText="Search stickers"
             TextChanged="OnSearchChanged" />
         <ListView

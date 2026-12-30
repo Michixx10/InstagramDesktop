@@ -19,8 +19,8 @@
         <Border x:Name="Backdrop" Grid.RowSpan="3" Margin="0,-32,0,0" Visibility="Collapsed">
             <Border x:Name="BackdropPicture" />
         </Border>
-        <!-- The space at the top belongs to the window's own buttons, and in a narrow window to the menu button too. -->
-        <Grid x:Name="Header" Margin="0,-32,0,0" Padding="16,76,16,10" BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="0,0,0,1" ColumnSpacing="4">
+        <!-- The space at the top belongs to the window's own buttons. -->
+        <Grid x:Name="Header" Margin="0,-32,0,0" Padding="16,42,16,10" BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="0,0,0,1" ColumnSpacing="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -147,7 +147,7 @@
             BorderBrush="{ThemeResource IgGlassBorderBrush}"
             BorderThickness="1"
             ColumnSpacing="10"
-            CornerRadius="18"
+            controls:Look.Corner="18"
             Visibility="Collapsed">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -156,7 +156,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Border Width="3" Background="{ThemeResource AccentButtonBackground}" CornerRadius="1.5" />
-            <Border x:Name="ContextThumb" Grid.Column="1" Width="36" Height="36" CornerRadius="8">
+            <Border x:Name="ContextThumb" Grid.Column="1" Width="36" Height="36" controls:Look.Corner="8">
                 <Image x:Name="ContextPicture" Stretch="UniformToFill" />
             </Border>
             <StackPanel Grid.Column="2" VerticalAlignment="Center">
@@ -220,7 +220,7 @@
                 </StackPanel>
                 <TextBlock x:Name="TypingText" AutomationProperties.LiveSetting="Polite" FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
             </StackPanel>
-            <Border Background="{ThemeResource IgBackgroundBrush}" BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="1" CornerRadius="22">
+            <Border Background="{ThemeResource IgBackgroundBrush}" BorderBrush="{ThemeResource IgBorderBrush}" BorderThickness="1" controls:Look.Corner="22">
                 <Grid>
                     <Grid x:Name="Writing" Padding="4" ColumnSpacing="0">
                         <Grid.ColumnDefinitions>

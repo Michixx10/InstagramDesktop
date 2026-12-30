@@ -1,5 +1,6 @@
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
+using InstagramDesktop.Core.Configuration;
 using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,7 @@ public sealed partial class PostBar : UserControl
     public PostBar()
     {
         InitializeComponent();
+        Look.Follow(this, static bar => bar.ShowShape());
         _opening.Tick += (_, _) => OpenCollections();
         _closing.Tick += (_, _) => CloseIfUnused();
 
@@ -87,6 +89,7 @@ public sealed partial class PostBar : UserControl
                 button.HorizontalAlignment = HorizontalAlignment.Center;
             }
 
+            ShowShape();
             Update();
         }
     }
@@ -107,6 +110,22 @@ public sealed partial class PostBar : UserControl
     }
 
     public void OpenLikes() => Show.Window.OpenSide("Likes", new PeopleBody(_lists.LikersOf(Post!.Id)));
+
+    /// <summary>Icons, or small buttons with words as in 2012. There is no room for words beside a reel.</summary>
+    private void ShowShape()
+    {
+        var hasWords = !_isVertical && Look.Shapes.Buttons == PostButtons.Words;
+        LikeWord.Visibility = CommentWord.Visibility = Show.When(hasWords);
+        foreach (var button in new[] { LikeButton, CommentButton, RepostButton, ShareButton, SaveButton })
+        {
+            button.Style = (Style)Application.Current.Resources[hasWords ? "PostButtonStyle" : "PlainButtonStyle"];
+            button.Padding = hasWords ? new Thickness(10, 4, 10, 4) : new Thickness(4);
+        }
+
+        var size = hasWords ? 16 : 24;
+        LikeIcon.FontSize = LikedIcon.FontSize = CommentIcon.FontSize = RepostIcon.FontSize = RepostedIcon.FontSize = SaveIcon.Width = SaveIcon.Height = size;
+        ShareIcon.FontSize = hasWords ? 15 : 22;
+    }
 
     private void Update()
     {

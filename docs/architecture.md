@@ -177,6 +177,9 @@ Each adapter reports a status per feature: `native`, `partial`, `web_view` or `u
 | The sidebar is always laid out open and only cut off to its icons | Nothing inside moves when it opens, and the page behind it does not have to be laid out again |
 | Logo inside a sidebar separator | The header of `NavigationView` comes with space of its own |
 | A theme changes the colours of the brushes in the light or dark set | Everything on screen shares them, so it changes at once, and Windows' own controls follow. High contrast stays as it is |
+| Shapes of a theme are attached properties (`Controls/Look.cs`) that hold the usual radius | A resource can't follow a change in WinUI unless it is a brush. `Look` keeps weak references to what uses it, and tells it when the theme changes. Pages write `Look.Corner="16"` instead of `CornerRadius="16"` |
+| A theme of the user is one JSON file with a name and three colours at least | `OwnTheme` finds the rest, so files stay short, and those of older versions still work when a new choice is added. It can only hold colours and choices, so a file from someone else is safe to use |
+| An answer to a friend's like or comment is the post and a message | Instagram has a way to answer a repost, but none for a like. So the friend can see what the words are about |
 | Slideshows are a `ScrollViewer` that stops at each picture | Windows moves it with a finger, or two on a touchpad |
 | One WebView2 for everything | Each one costs a few hundred MB, and the session belongs in one place |
 | The app talks to WebView2, not Python | The session cookie would otherwise have to leave the encrypted profile |

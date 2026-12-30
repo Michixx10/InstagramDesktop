@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.15.0
+
+### Added
+
+- **Make your own themes** in Settings: every colour, how round the corners are, round or square pictures of people, the layout of posts and profiles, the photo grid, and an icon for each tab. The app changes while you try things. Each theme is one small file that you can share. [How it works](docs/themes.md)
+- **See profile pictures large**: press the picture on a profile, in the details of a chat, or beside the feed on Home
+- **Like the notes of others**
+- **Answer a friend's like or comment** on a post or reel, not only their repost. They get the post together with your message
+
+### Changed
+
+- **Instagram 2012 and 2015 look much more like the real ones**: posts from edge to edge, square photos, small corners, and for 2012 the old icons, square pictures, Like and Comment as buttons, and the numbers of a profile in a box
+- The highlight follows the mouse faster from tab to tab
+- The empty space above an open chat is gone
+
+### Fixed
+
+- **The highlight in the sidebar could sit between two tabs**, or on the wrong one, after the app started or the window changed
+
 ## 1.14.0
 
 ### Added

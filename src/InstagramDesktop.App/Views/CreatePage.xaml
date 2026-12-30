@@ -47,7 +47,7 @@
             Grid.Row="1"
             Margin="24,4,24,24"
             Background="{ThemeResource IgHoverBrush}"
-            CornerRadius="16">
+            controls:Look.Corner="16">
             <StackPanel
                 MaxWidth="360"
                 Margin="24"
@@ -218,7 +218,7 @@
                                     x:Name="TextBoxForStory"
                                     AcceptsReturn="True"
                                     AutomationProperties.Name="Words on the story"
-                                    CornerRadius="8"
+                                    controls:Look.Corner="8"
                                     TextChanged="OnStoryTextChanged"
                                     TextWrapping="Wrap" />
                                 <Slider
@@ -258,7 +258,7 @@
                         </StackPanel>
                         <TextBox
                             x:Name="Description"
-                            CornerRadius="8"
+                            controls:Look.Corner="8"
                             Header="Description for people who can't see it"
                             MaxLength="1000"
                             TextChanged="OnDescriptionChanged"
@@ -289,7 +289,7 @@
                             x:Name="Caption"
                             MinHeight="120"
                             AcceptsReturn="True"
-                            CornerRadius="8"
+                            controls:Look.Corner="8"
                             Header="Caption"
                             MaxLength="2200"
                             PlaceholderText="Write a caption. #hashtags and @names work."

@@ -6,7 +6,14 @@
     xmlns:controls="using:InstagramDesktop.App.Controls">
     <ScrollViewer>
         <StackPanel Padding="20,16" Spacing="16">
-            <controls:ChatAvatar x:Name="Avatar" Width="88" Height="88" HorizontalAlignment="Center" />
+            <Button
+                x:Name="AvatarButton"
+                HorizontalAlignment="Center"
+                AutomationProperties.Name="View profile picture"
+                Click="OnAvatarClick"
+                Style="{StaticResource PlainButtonStyle}">
+                <controls:ChatAvatar x:Name="Avatar" Width="88" Height="88" />
+            </Button>
             <TextBlock
                 x:Name="Title"
                 HorizontalAlignment="Center"

@@ -93,7 +93,7 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Bottom"
                         Background="{ThemeResource IgTextBrush}"
-                        CornerRadius="8"
+                        controls:Look.Corner="8"
                         IsHitTestVisible="False"
                         Visibility="{x:Bind local:Show.When(Session.IsOffline), Mode=OneWay}">
                         <TextBlock
@@ -159,7 +159,7 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Bottom"
             Background="{ThemeResource IgTextBrush}"
-            CornerRadius="8"
+            controls:Look.Corner="8"
             Visibility="Collapsed">
             <Grid>
                 <Grid.ColumnDefinitions>

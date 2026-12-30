@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.14.0](https://img.shields.io/badge/version-1.14.0-4a5df9)
+![Version 1.15.0](https://img.shields.io/badge/version-1.15.0-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
@@ -26,6 +26,9 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
     <td width="50%" align="center"><img src="docs/images/chat.webp" alt="Messages with notes, a list of chats and an open conversation"><br><b>Messages</b>, with notes, replies and reactions</td>
     <td width="50%" align="center"><img src="docs/images/profile.webp" alt="A profile in the light theme, with highlights and a grid of posts"><br><b>Profiles</b>, here in the light theme</td>
   </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/themes.webp" alt="Four themes: Instagram 2012, Instagram 2015, a very round dark one with yellow links, and a cream and pink one without any round corner"><br><b>Themes</b>: Instagram 2012 and 2015 above, and two that were <a href="docs/themes.md">made in the app</a> below</td>
+  </tr>
 </table>
 
 <sub>The people, names and pictures in these images are invented.</sub>
@@ -42,7 +45,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - The background softly takes on the colours of the post you are looking at
 - Friends who liked or reposted a post show up as **small round pictures**, with what they wrote. Press one to see who it is
 - Repost with your own comment, change it later, and see who reacted to it
-- Like a friend's repost, or answer it with a message
+- **Answer a friend's like, comment or repost** with a message that only they get, or like their repost
 - The faces of those who posted something new appear beside the feeds, and nothing moves until you press them
 - Your latest chats and people to follow stand beside the feed in a wide window
 - "See translation" under captions and comments
@@ -71,7 +74,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - Groups: name, people, nicknames, mute and leave
 - Photos and videos that can be seen once stand out in their own colours. They open only on your phone
 - Message requests, which stay unread until you accept
-- Notes: read them, hear their song beside its cover, answer them, and write your own with words, the part of a song you choose, or both
+- Notes: read them, hear their song beside its cover, like and answer them, and write your own with words, the part of a song you choose, or both
 - Voice and video calls open in their own window, with Instagram's page in it
 
 ### Sending posts and reels
@@ -103,6 +106,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 ### Profiles, search and activity
 
 - Profiles with Posts, Reels, Reposts, Tagged and, on your own, Saved
+- Press a **profile picture** to see it large, on profiles, in the details of a chat and beside the feed
 - Followers, following, close friends, favorites, mute, restrict and block
 - Change your picture and bio, sort saved posts into collections, and find the music you saved
 - Explore with its own search for posts and reels, and search for people, hashtags and places
@@ -114,7 +118,8 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - Keeps running by the clock, and starts with Windows if you like
 - The number of unread chats on the icon in the taskbar
 - **Save to PC** for photos and videos of posts, reels, stories and chats
-- **14 themes**: light, dark, the same as Windows, and 11 more, two of them after the Instagram of 2012 and 2015
+- **14 themes**: light, dark, the same as Windows, and 11 more. Two of them bring back the Instagram of 2012 and 2015, with its shapes and icons
+- **[Your own themes](docs/themes.md)**: colours, round or square corners, the layout of posts and profiles, the photo grid and the icons of the tabs. Each is one small file that you can share
 - The sidebar shows only its icons, and opens when the mouse is on it. The app fits from a narrow window to a wide one
 - Works with the keyboard, has names for screen readers, and moves less when animations are off in Windows
 - Shows your last posts, stories and chats at once when it starts, and catches up by itself when the internet comes back
@@ -220,5 +225,6 @@ Quit the app before building, because a running app locks its own files.
 | `tests/InstagramDesktop.Tests` | xUnit tests, which run the real Python service |
 | `scripts` | Python setup, packaging and the installer |
 | [`docs/architecture.md`](docs/architecture.md) | How the parts fit together, and why |
+| [`docs/themes.md`](docs/themes.md) | How to make, share and write a theme |
 
-Settings, logs, the last visit, the pinned people, the drafts and the Instagram session are in `%LOCALAPPDATA%\InstagramDesktop`. The log keeps the current and the previous run.
+Settings, logs, the last visit, the pinned people, the drafts, the user's own themes and the Instagram session are in `%LOCALAPPDATA%\InstagramDesktop`. The log keeps the current and the previous run.

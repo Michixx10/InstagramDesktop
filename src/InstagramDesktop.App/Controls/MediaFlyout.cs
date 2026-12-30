@@ -38,7 +38,7 @@ public static class MediaFlyout
         presenter.Setters.Add(new Setter(FrameworkElement.MaxWidthProperty, double.PositiveInfinity));
         presenter.Setters.Add(new Setter(FrameworkElement.MaxHeightProperty, double.PositiveInfinity));
         presenter.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(0)));
-        presenter.Setters.Add(new Setter(Control.CornerRadiusProperty, new CornerRadius(12)));
+        presenter.Setters.Add(new Setter(Control.CornerRadiusProperty, new CornerRadius(Look.Shapes.Round(12))));
         var flyout = new Flyout { Content = body, FlyoutPresenterStyle = presenter, LightDismissOverlayMode = LightDismissOverlayMode.On, Placement = FlyoutPlacementMode.Full };
         close.Click += (_, _) => flyout.Hide();
         flyout.Opened += (_, _) =>
@@ -47,6 +47,21 @@ public static class MediaFlyout
             video?.IsActive = true;
         };
         flyout.ShowAt((FrameworkElement)anchor.XamlRoot.Content);
+    }
+
+    /// <summary>Shows the picture of an account. Lists only know a small one, so this asks for the profile first.</summary>
+    public static async Task OpenFaceAsync(FrameworkElement anchor, string username)
+    {
+        var profile = App.Services.GetRequiredService<Profiles>().Open(username);
+        await profile.EnsureLoadedAsync();
+        if (profile.Profile?.Avatar is not { } picture)
+        {
+            App.Services.GetRequiredService<PostActions>().Report("This picture could not be loaded.");
+        }
+        else if (anchor.XamlRoot is not null)
+        {
+            Open(anchor, new PostMedia(picture, null, 1, $"Profile picture of {username}"), $"{username} profile picture");
+        }
     }
 
     private static Button CreateButton(string name, string glyph)

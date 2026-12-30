@@ -201,7 +201,7 @@
     <Color x:Key="SystemAccentColorDark3">#2D38AD</Color>
 
     <Style x:Key="PrimaryButtonStyle" BasedOn="{StaticResource AccentButtonStyle}" TargetType="Button">
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="controls:Look.Corner" Value="8" />
         <Setter Property="Padding" Value="20,6" />
         <Setter Property="MinHeight" Value="34" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -211,6 +211,7 @@
     <Style x:Key="PlainButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{ThemeResource IgTextBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -223,7 +224,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid x:Name="Root" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                    <Grid
+                        x:Name="Root"
+                        Padding="{TemplateBinding Padding}"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
                         <Grid.OpacityTransition>
                             <ScalarTransition Duration="0:0:0.12" />
                         </Grid.OpacityTransition>
@@ -269,18 +276,35 @@
     <Style x:Key="SecondaryButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="{ThemeResource IgPressedBrush}" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="controls:Look.Corner" Value="8" />
         <Setter Property="Padding" Value="16,6" />
         <Setter Property="MinHeight" Value="34" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FocusVisualMargin" Value="0" />
     </Style>
 
+    <!-- Below a post, in a theme that wants words there. -->
+    <Style x:Key="PostButtonStyle" BasedOn="{StaticResource SecondaryButtonStyle}" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource IgHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource IgBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
+
+    <!-- Shows a colour. The frame keeps it apart from a background that has the same one. -->
+    <Style x:Key="ColorButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
+        <Setter Property="BorderBrush" Value="{ThemeResource IgSecondaryTextBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="2" />
+    </Style>
+
     <!-- A round button on top of a photo or video. -->
     <Style x:Key="OverlayButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
         <Setter Property="Width" Value="32" />
         <Setter Property="Height" Value="32" />
-        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="controls:Look.Corner" Value="16" />
         <Setter Property="Background" Value="{ThemeResource IgOverlayBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource IgOverlayTextBrush}" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -292,7 +316,7 @@
     <Style x:Key="GlassButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
         <Setter Property="Height" Value="28" />
         <Setter Property="Padding" Value="13,0" />
-        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="controls:Look.Corner" Value="14" />
         <Setter Property="BorderBrush" Value="{ThemeResource IgGlassBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontSize" Value="13" />
@@ -350,7 +374,7 @@
     <Style x:Key="IconButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
         <Setter Property="Width" Value="36" />
         <Setter Property="Height" Value="36" />
-        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="controls:Look.Corner" Value="18" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="FocusVisualMargin" Value="0" />
     </Style>
@@ -429,7 +453,7 @@
         <Setter Property="Background" Value="{ThemeResource IgCardBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource IgBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="controls:Look.Corner" Value="16" />
     </Style>
 
     <Style x:Key="SecondaryTextStyle" TargetType="TextBlock">
@@ -510,5 +534,15 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{ThemeResource IgTextBrush}" />
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
+    <!-- Above a card. -->
+    <Style x:Key="GroupTitleStyle" BasedOn="{StaticResource SectionTitleStyle}" TargetType="TextBlock">
+        <Setter Property="Margin" Value="4,0,0,10" />
+    </Style>
+    <!-- Below a card, about all of it. -->
+    <Style x:Key="GroupNoteStyle" BasedOn="{StaticResource SecondaryTextStyle}" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="4,8,4,0" />
     </Style>
 </ResourceDictionary>

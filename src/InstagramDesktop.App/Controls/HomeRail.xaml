@@ -9,28 +9,40 @@
     <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Hidden">
         <StackPanel Padding="0,16,0,24" Spacing="20">
             <StackPanel Style="{StaticResource CardStyle}">
-                <Button
-                    x:Name="AccountButton"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    AutomationProperties.Name="View your profile"
-                    Click="OnAccountClick"
-                    IsEnabled="False"
-                    Style="{StaticResource PlainButtonStyle}">
-                    <Grid Padding="16,12" ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid Width="52" Height="52" Background="{ThemeResource IgHoverBrush}" CornerRadius="26">
+                <Grid x:Name="Account">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        x:Name="PictureButton"
+                        Margin="16,12,0,12"
+                        AutomationProperties.Name="View your profile picture"
+                        Click="OnPictureClick"
+                        IsEnabled="False"
+                        Style="{StaticResource PlainButtonStyle}"
+                        ToolTipService.ToolTip="View your profile picture">
+                        <Grid Width="52" Height="52" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
                             <Image x:Name="Avatar" Stretch="UniformToFill" />
                         </Grid>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    </Button>
+                    <Button
+                        x:Name="AccountButton"
+                        Grid.Column="1"
+                        Padding="12,0,16,0"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        AutomationProperties.Name="View your profile"
+                        Click="OnAccountClick"
+                        IsEnabled="False"
+                        Style="{StaticResource PlainButtonStyle}">
+                        <StackPanel VerticalAlignment="Center">
                             <TextBlock x:Name="Username" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                             <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="View your profile" />
                         </StackPanel>
-                    </Grid>
-                </Button>
+                    </Button>
+                </Grid>
             </StackPanel>
 
             <StackPanel x:Name="Messages" Style="{StaticResource CardStyle}">

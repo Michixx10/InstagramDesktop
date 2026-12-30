@@ -24,7 +24,7 @@
                 Height="44"
                 Padding="44,11,8,0"
                 AutomationProperties.Name="Search posts and reels"
-                CornerRadius="12"
+                controls:Look.Corner="12"
                 KeyDown="OnBoxKeyDown"
                 PlaceholderText="Search posts and reels"
                 TextChanged="OnTextChanged" />

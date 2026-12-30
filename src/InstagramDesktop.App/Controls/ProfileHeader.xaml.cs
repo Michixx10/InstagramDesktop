@@ -1,5 +1,6 @@
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
+using InstagramDesktop.Core.Configuration;
 using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +16,8 @@ public sealed partial class ProfileHeader : UserControl
     public static readonly DependencyProperty ProfileProperty = DependencyProperty.Register(
         nameof(Profile), typeof(UserProfile), typeof(ProfileHeader), new PropertyMetadata(null, (header, _) => ((ProfileHeader)header).OnProfileChanged()));
 
+    private const string ViewPicture = "View profile picture";
+
     private readonly PostActions _actions = App.Services.GetRequiredService<PostActions>();
     private readonly Stories _stories = App.Services.GetRequiredService<Stories>();
     private readonly InstagramLists _lists = App.Services.GetRequiredService<InstagramLists>();
@@ -22,6 +25,7 @@ public sealed partial class ProfileHeader : UserControl
     public ProfileHeader()
     {
         InitializeComponent();
+        Look.Follow(this, static header => header.ShowShape());
         SizeChanged += (_, e) => VisualStateManager.GoToState(this, e.NewSize.Width >= 600 ? "Large" : "Small", useTransitions: false);
     }
 
@@ -29,6 +33,33 @@ public sealed partial class ProfileHeader : UserControl
     {
         get => (UserProfile?)GetValue(ProfileProperty);
         set => SetValue(ProfileProperty, value);
+    }
+
+    /// <summary>In the classic look the numbers stand in boxes, with the buttons right below them.</summary>
+    private void ShowShape()
+    {
+        var hasCard = Look.Shapes.Profile != ProfileFrame.Open;
+        var isClassic = Look.Shapes.Profile == ProfileFrame.Classic;
+        Card.Visibility = Show.When(hasCard);
+        Layout.Margin = new Thickness(hasCard ? 20 : 0);
+
+        Counts.Spacing = isClassic ? 0 : 28;
+        var padding = isClassic ? new Thickness(16, 8, 16, 8) : default;
+        var corner = isClassic ? Look.Shapes.Round(8) : 0;
+        PostsBox.Padding = FollowersButton.Padding = FollowingButton.Padding = padding;
+        PostsBox.BorderThickness = new Thickness(isClassic ? 1 : 0);
+        FollowersButton.BorderThickness = FollowingButton.BorderThickness = isClassic ? new Thickness(0, 1, 1, 1) : default;
+        PostsBox.CornerRadius = new CornerRadius(corner, 0, 0, corner);
+        FollowersButton.CornerRadius = new CornerRadius(isClassic ? 0 : 4);
+        FollowingButton.CornerRadius = isClassic ? new CornerRadius(0, corner, corner, 0) : new CornerRadius(4);
+
+        var (place, other) = isClassic ? (Top, Details) : (Details, Top);
+        if (other.Children.Remove(Buttons))
+        {
+            place.Children.Add(Buttons);
+        }
+
+        Buttons.Margin = new Thickness(0, isClassic ? 0 : 12, 0, 0);
     }
 
     private void OnProfileChanged()
@@ -39,9 +70,8 @@ public sealed partial class ProfileHeader : UserControl
         }
 
         Avatar.Source = Show.Picture(profile.Avatar, 148);
-        AvatarButton.IsHitTestVisible = profile.HasStory;
-        AvatarButton.IsTabStop = profile.HasStory;
-        AutomationProperties.SetName(AvatarButton, profile.HasStory ? "Open story" : "Profile picture");
+        AutomationProperties.SetName(AvatarButton, profile.HasStory ? "Open story" : ViewPicture);
+        ToolTipService.SetToolTip(AvatarButton, profile.HasStory ? null : ViewPicture);
         NewStory.Visibility = profile.HasUnseenStory ? Visibility.Visible : Visibility.Collapsed;
         SeenStory.Visibility = profile.HasStory && !profile.HasUnseenStory ? Visibility.Visible : Visibility.Collapsed;
         Username.Text = profile.Username;
@@ -84,9 +114,17 @@ public sealed partial class ProfileHeader : UserControl
 
     private void OnAvatarClick(object sender, RoutedEventArgs e)
     {
-        var author = new StoryAuthor(Profile!.Username, Profile.Avatar, Profile.HasUnseenStory) { Id = Profile.Id };
+        if (!Profile!.HasStory)
+        {
+            OpenPicture();
+            return;
+        }
+
+        var author = new StoryAuthor(Profile.Username, Profile.Avatar, Profile.HasUnseenStory) { Id = Profile.Id };
         Show.Window.OpenStories(author, [author]);
     }
+
+    private void OpenPicture() => _ = MediaFlyout.OpenFaceAsync(this, Profile!.Username);
 
     private void OnFollowersClick(object sender, RoutedEventArgs e) => OpenPeople("Followers", _lists.FollowersOf, canRemove: Profile!.IsOwn);
 
@@ -108,6 +146,12 @@ public sealed partial class ProfileHeader : UserControl
     {
         var (menu, profile) = ((MenuFlyout)sender!, Profile!);
         menu.Items.Clear();
+        if (profile.HasStory)
+        {
+            // Without a story, a press on the picture does this.
+            Add(ViewPicture, "\uE8B9", OpenPicture);
+        }
+
         Add("Copy link", "\uE71B", () => Show.Copy($"{InstagramSite.Origin}/{profile.Username}/"));
         if (!profile.IsOwn)
         {

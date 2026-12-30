@@ -44,7 +44,8 @@ public sealed partial class ChatAvatar : UserControl
 
     private static Grid Circle(Uri? picture, double size, HorizontalAlignment horizontal, VerticalAlignment vertical)
     {
-        var circle = new Grid { Width = size, Height = size, CornerRadius = new CornerRadius(size / 2), HorizontalAlignment = horizontal, VerticalAlignment = vertical };
+        var circle = new Grid { Width = size, Height = size, HorizontalAlignment = horizontal, VerticalAlignment = vertical };
+        Look.SetIsPicture(circle, true);
         circle.Children.Add(new Rectangle { Fill = new SolidColorBrush(Microsoft.UI.Colors.Gray), Opacity = 0.3 });
         circle.Children.Add(new Image { Source = Show.SmallPicture(picture, (int)size), Stretch = Stretch.UniformToFill });
         return circle;

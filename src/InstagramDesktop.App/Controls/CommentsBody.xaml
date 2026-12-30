@@ -50,7 +50,7 @@
                     MaxHeight="120"
                     AcceptsReturn="True"
                     AutomationProperties.Name="Add a comment"
-                    CornerRadius="8"
+                    controls:Look.Corner="8"
                     IsReadOnly="{x:Bind Feed.IsSending, Mode=OneWay}"
                     MaxLength="2200"
                     PlaceholderText="Add a comment…"

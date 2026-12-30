@@ -138,13 +138,15 @@ internal static class Motion
     }
 
     /// <summary>Gives an element round corners that stay round while <see cref="WidenTo"/> changes its width.</summary>
-    public static RectangleClip Round(FrameworkElement element, float radius)
+    public static RectangleClip Round(FrameworkElement element)
     {
-        var corner = new Vector2(radius);
-        var shape = Compositor.CreateRectangleClip(0, 0, (float)element.Width, (float)element.Height, corner, corner, corner, corner);
+        var shape = Compositor.CreateRectangleClip(0, 0, (float)element.Width, (float)element.Height);
         ElementCompositionPreview.GetElementVisual(element).Clip = shape;
         return shape;
     }
+
+    public static void Round(RectangleClip shape, double radius) =>
+        shape.TopLeftRadius = shape.TopRightRadius = shape.BottomLeftRadius = shape.BottomRightRadius = new Vector2((float)radius);
 
     public static void WidenTo(float width, bool animate, params ReadOnlySpan<RectangleClip> shapes)
     {
@@ -169,7 +171,7 @@ internal static class Motion
         var spring = Compositor.CreateSpringVector3Animation();
         spring.Target = "Translation";
         spring.DampingRatio = 0.85f;
-        spring.Period = TimeSpan.FromMilliseconds(45);
+        spring.Period = TimeSpan.FromMilliseconds(30);
         spring.FinalValue = place;
         element.StartAnimation(spring);
     }

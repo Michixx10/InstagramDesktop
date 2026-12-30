@@ -194,7 +194,7 @@ public sealed partial class FriendBubbles : UserControl
         var faces = people.Count > MostFaces ? MostFaces - 1 : people.Count;
         foreach (var did in people.Take(faces))
         {
-            Faces.Children.Add(Face(did));
+            Faces.Children.Add(Face(Post!, did));
         }
 
         if (people.Count > faces)
@@ -229,7 +229,7 @@ public sealed partial class FriendBubbles : UserControl
         return new Grid { Width = size * 1.15, Height = size * 1.15, Children = { picture, badge } };
     }
 
-    private static Button Face(IReadOnlyList<FriendAction> did)
+    private static Button Face(FeedPost post, IReadOnlyList<FriendAction> did)
     {
         var button = new Button
         {
@@ -237,13 +237,13 @@ public sealed partial class FriendBubbles : UserControl
             Style = (Style)Application.Current.Resources["PlainButtonStyle"],
         };
         var flyout = new Flyout { Placement = FlyoutPlacementMode.TopEdgeAlignedLeft };
-        flyout.Content = Card(did, flyout);
+        flyout.Content = Card(post, did, flyout);
         button.Flyout = flyout;
         AutomationProperties.SetName(button, $"{did[0].Person.Username}: {Summary(did)}");
         return button;
     }
 
-    private static StackPanel Card(IReadOnlyList<FriendAction> did, Flyout flyout)
+    private static StackPanel Card(FeedPost post, IReadOnlyList<FriendAction> did, Flyout flyout)
     {
         var person = did[0].Person;
         var name = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { Line(person.Username, isStrong: true) } };
@@ -258,7 +258,6 @@ public sealed partial class FriendBubbles : UserControl
             names.Children.Add(Line(person.FullName, isStrong: false));
         }
 
-        var canAnswer = false;
         var card = new StackPanel
         {
             MinWidth = 200,
@@ -278,15 +277,16 @@ public sealed partial class FriendBubbles : UserControl
             {
                 card.Children.Add(new TextBlock { Text = action.Words, IsTextSelectionEnabled = true, TextAlignment = TextAlignment.DetectFromContent, TextWrapping = TextWrapping.Wrap });
             }
+        }
 
-            if (action is { Kind: FriendActionKind.Reposted, Id.Length: > 0 })
-            {
-                var answer = new RepostAnswer(action);
-                answer.Sent += flyout.Hide;
-                card.Children.Add(answer);
-                canAnswer = true;
-                card.MinWidth = card.MaxWidth;
-            }
+        // One box for each person, even if they did several things. A repost comes first, because Instagram can tell them what the answer is about.
+        var canAnswer = did[0] is { Kind: FriendActionKind.Reposted, Id.Length: > 0 } || post.CanShare;
+        if (canAnswer)
+        {
+            var answer = new FriendAnswer(post, did[0]);
+            answer.Sent += flyout.Hide;
+            card.Children.Add(answer);
+            card.MinWidth = card.MaxWidth;
         }
 
         var open = new Button
@@ -332,16 +332,20 @@ public sealed partial class FriendBubbles : UserControl
     private static string Summary(IReadOnlyList<FriendAction> did) =>
         string.Join(", ", did.Select(action => action.Words.Length > 0 ? $"{action.Text}: {action.Words}" : action.Text));
 
-    private static Border Picture(Person person, int size) => new()
+    private static Border Picture(Person person, int size)
     {
-        Width = size,
-        Height = size,
-        Background = Brush("IgHoverBrush"),
-        BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.White),
-        BorderThickness = new Thickness(size > 40 ? 0 : 1.5),
-        CornerRadius = new CornerRadius(size / 2.0),
-        Child = new Image { Source = Views.Show.Picture(person.Avatar, size), Stretch = Stretch.UniformToFill },
-    };
+        var picture = new Border
+        {
+            Width = size,
+            Height = size,
+            Background = Brush("IgHoverBrush"),
+            BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.White),
+            BorderThickness = new Thickness(size > 40 ? 0 : 1.5),
+            Child = new Image { Source = Views.Show.Picture(person.Avatar, size), Stretch = Stretch.UniformToFill },
+        };
+        Look.SetIsPicture(picture, true);
+        return picture;
+    }
 
     private static FontIcon Icon(FriendActionKind kind, double size, bool isOnPicture)
     {

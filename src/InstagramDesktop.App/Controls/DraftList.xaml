@@ -27,11 +27,11 @@
                             <Button
                                 AutomationProperties.Name="{x:Bind Name}"
                                 Click="OnOpenClick"
-                                CornerRadius="8"
+                                controls:Look.Corner="8"
                                 Style="{StaticResource PlainButtonStyle}"
                                 Tag="{x:Bind}">
                                 <StackPanel Width="96" Spacing="4">
-                                    <Grid Height="96" Background="{ThemeResource IgHoverBrush}" CornerRadius="8">
+                                    <Grid Height="96" Background="{ThemeResource IgHoverBrush}" controls:Look.Corner="8">
                                         <!-- Seen until the picture is there, and if it can't be read any more. -->
                                         <FontIcon FontSize="24" Foreground="{ThemeResource IgSecondaryTextBrush}" Glyph="&#xE91B;" />
                                         <Image

@@ -17,7 +17,7 @@
                     MaxWidth="510"
                     VerticalAlignment="Center"
                     Background="{ThemeResource IgBackgroundBrush}"
-                    CornerRadius="16"
+                    controls:Look.Corner="16"
                     Tapped="OnCardTapped">
                     <controls:PostView x:Name="View" />
                 </Border>
@@ -27,7 +27,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Background="{ThemeResource IgBackgroundBrush}"
-                    CornerRadius="12"
+                    controls:Look.Corner="12"
                     Tapped="OnCardTapped"
                     Visibility="Collapsed">
                     <StackPanel Spacing="12">

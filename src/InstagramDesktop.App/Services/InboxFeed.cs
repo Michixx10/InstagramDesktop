@@ -313,6 +313,14 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
         await RefreshAsync();
     }, "Your message could not be sent.");
 
+    /// <summary>Answers a friend who liked a post or wrote below it. The website can't do that, so they get the post together with the words.</summary>
+    public Task<bool> ReplyToFriendAsync(FeedPost post, Person friend, string text) => TryAsync(async () =>
+    {
+        await _chats.SendPostAsync(post, 0, new Recipient(friend.Id, "", friend.Username, friend.FullName, friend.Avatar), text);
+        _actions.Report("Sent.");
+        await RefreshAsync();
+    }, "Your message could not be sent.");
+
     /// <summary>Shows what the last visit left until Instagram has answered.</summary>
     public void Preload(IReadOnlyList<ChatThread> threads) => Show(threads);
 

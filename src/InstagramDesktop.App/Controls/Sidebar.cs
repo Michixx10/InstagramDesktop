@@ -36,6 +36,7 @@ public sealed partial class Sidebar : NavigationView
     private bool _isOver;
     private bool _hasKeys;
     private bool _isHovering;
+    private Vector3 _chosenPlace;
 
     public Sidebar()
     {
@@ -97,14 +98,21 @@ public sealed partial class Sidebar : NavigationView
             _tabs.Children.Insert(0, highlight);
         }
 
-        _hoverShape = Motion.Round(_hover, 14);
-        _chosenShape = Motion.Round(_chosen, 14);
+        _hoverShape = Motion.Round(_hover);
+        _chosenShape = Motion.Round(_chosen);
+        Look.Follow(this, static sidebar =>
+        {
+            Motion.Round(sidebar._hoverShape, Look.Shapes.Round(14));
+            Motion.Round(sidebar._chosenShape, Look.Shapes.Round(14));
+        });
         _pane!.Children.Add(new Border { Style = (Style)Application.Current.Resources["SidebarEdgeStyle"], RenderTransform = _edge });
 
         _usualShape = _pane.Clip;
         _shape = new RectangleGeometry { Transform = _cut };
         _pane.SizeChanged += (_, _) => Cut();
-        _tabs.SizeChanged += (_, _) => PlaceChosen(animate: false);
+
+        // The tabs move without a word when the app starts, or when one appears.
+        _tabs.LayoutUpdated += (_, _) => PlaceChosen(animate: false);
         ((ScrollViewer)GetTemplateChild("MenuItemsScrollViewer")).ViewChanged += (_, _) =>
         {
             StopHovering();
@@ -198,9 +206,10 @@ public sealed partial class Sidebar : NavigationView
 
     private void PlaceChosen(bool animate)
     {
-        if (_pane is not null && SelectedItem is NavigationViewItem { ActualHeight: > 0 } tab)
+        if (_pane is not null && SelectedItem is NavigationViewItem { ActualHeight: > 0 } tab && PlaceOf(tab) is var place && place != _chosenPlace)
         {
-            Motion.GlideTo(_chosen, PlaceOf(tab), animate);
+            _chosenPlace = place;
+            Motion.GlideTo(_chosen, place, animate);
         }
     }
 

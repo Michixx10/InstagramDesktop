@@ -10,7 +10,11 @@ public sealed partial class StoryRing : UserControl
     public static readonly DependencyProperty IsBusyProperty = DependencyProperty.Register(
         nameof(IsBusy), typeof(bool), typeof(StoryRing), new PropertyMetadata(false, (ring, _) => ((StoryRing)ring).OnBusyChanged()));
 
-    public StoryRing() => InitializeComponent();
+    public StoryRing()
+    {
+        InitializeComponent();
+        Look.Follow(this, static ring => ring.ShowShape());
+    }
 
     public bool IsBusy
     {
@@ -26,11 +30,18 @@ public sealed partial class StoryRing : UserControl
         }
     }
 
-    private void OnSizeChanged(object sender, SizeChangedEventArgs e) =>
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
         Ring.CenterPoint = new Vector3((float)e.NewSize.Width / 2, (float)e.NewSize.Height / 2, 0);
+        ShowShape();
+    }
+
+    /// <summary>It follows the picture inside it, but only something round can spin.</summary>
+    private void ShowShape() => Ring.RadiusX = Ring.RadiusY = IsBusy ? ActualWidth / 2 : Look.Shapes.RoundPicture(ActualWidth);
 
     private void OnBusyChanged()
     {
+        ShowShape();
         if (!IsLoaded)
         {
             return;

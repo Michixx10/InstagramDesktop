@@ -10,23 +10,27 @@ using VirtualKey = Windows.System.VirtualKey;
 
 namespace InstagramDesktop.App.Controls;
 
-/// <summary>What the user can say to someone's repost: a like, or a message that only they get.</summary>
-public sealed partial class RepostAnswer : UserControl
+/// <summary>What the user can say to a friend who did something with a post: a message that only they get, or a like for their repost.</summary>
+public sealed partial class FriendAnswer : UserControl
 {
     private readonly PostActions _actions = App.Services.GetRequiredService<PostActions>();
     private readonly InboxFeed _inbox = App.Services.GetRequiredService<InboxFeed>();
-    private readonly FriendAction _repost;
+    private readonly FeedPost _post;
+    private readonly FriendAction _action;
 
-    public RepostAnswer(FriendAction repost)
+    public FriendAnswer(FeedPost post, FriendAction action)
     {
-        _repost = repost;
+        _post = post;
+        _action = action;
         InitializeComponent();
-        AutomationProperties.SetName(Box, $"Message to {repost.Person.Username} about this repost");
+        AutomationProperties.SetName(Box, $"Message to {action.Person.Username} about this");
         Show.WhileLoaded(this, () => { _actions.Changed += OnChanged; ShowLike(); }, () => _actions.Changed -= OnChanged);
     }
 
     /// <summary>The message is on its way.</summary>
     public event Action? Sent;
+
+    private bool IsRepost => _action is { Kind: FriendActionKind.Reposted, Id.Length: > 0 };
 
     private async Task SendAsync()
     {
@@ -37,7 +41,8 @@ public sealed partial class RepostAnswer : UserControl
 
         // The words stay until Instagram has them.
         SendButton.IsEnabled = Box.IsEnabled = false;
-        var isSent = await _inbox.ReplyToRepostAsync(_repost, Box.Text.Trim());
+        var text = Box.Text.Trim();
+        var isSent = await (IsRepost ? _inbox.ReplyToRepostAsync(_action, text) : _inbox.ReplyToFriendAsync(_post, _action.Person, text));
         SendButton.IsEnabled = Box.IsEnabled = true;
         if (isSent)
         {
@@ -48,7 +53,7 @@ public sealed partial class RepostAnswer : UserControl
 
     private void OnChanged(string id)
     {
-        if (id == _repost.Id)
+        if (id == _action.Id)
         {
             ShowLike();
         }
@@ -56,7 +61,8 @@ public sealed partial class RepostAnswer : UserControl
 
     private void ShowLike()
     {
-        var isLiked = _actions.IsLiked(_repost);
+        var isLiked = _actions.IsLiked(_action);
+        LikeButton.Visibility = Show.When(IsRepost && string.IsNullOrWhiteSpace(Box.Text));
         LikeIcon.Visibility = Show.Unless(isLiked);
         LikedIcon.Visibility = Show.When(isLiked);
         AutomationProperties.SetName(LikeButton, isLiked ? "Unlike repost" : "Like repost");
@@ -66,7 +72,7 @@ public sealed partial class RepostAnswer : UserControl
     {
         var hasText = !string.IsNullOrWhiteSpace(Box.Text);
         SendButton.Visibility = Show.When(hasText);
-        LikeButton.Visibility = Show.Unless(hasText);
+        LikeButton.Visibility = Show.When(IsRepost && !hasText);
     }
 
     private void OnBoxKeyDown(object sender, KeyRoutedEventArgs e)
@@ -82,7 +88,7 @@ public sealed partial class RepostAnswer : UserControl
 
     private void OnLikeClick(object sender, RoutedEventArgs e)
     {
-        _actions.ToggleLike(_repost);
+        _actions.ToggleLike(_action);
         Motion.ScaleTo((UIElement)LikeButton.Content, 1, from: 0.7f);
     }
 }

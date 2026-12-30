@@ -16,7 +16,7 @@
                 x:Name="Stage"
                 Grid.Column="1"
                 Background="Black"
-                CornerRadius="12"
+                controls:Look.Corner="12"
                 RequestedTheme="Dark">
                 <controls:MediaView x:Name="Media" DoubleTapped="OnMediaDoubleTapped" IsWhole="True" VideoShown="OnVideoShown">
                     <controls:MediaView.Overlay>
@@ -26,7 +26,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <Button x:Name="AuthorButton" Click="OnAuthorClick" Style="{StaticResource PlainButtonStyle}">
                                     <StackPanel Orientation="Horizontal" Spacing="10">
-                                        <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" CornerRadius="16">
+                                        <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
                                             <Image x:Name="Avatar" Stretch="UniformToFill" />
                                         </Grid>
                                         <TextBlock

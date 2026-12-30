@@ -14,7 +14,7 @@
             x:Name="Box"
             Margin="20,12,20,4"
             AutomationProperties.Name="Search in this list"
-            CornerRadius="8"
+            controls:Look.Corner="8"
             PlaceholderText="Search"
             TextChanged="OnTextChanged"
             Visibility="Collapsed" />

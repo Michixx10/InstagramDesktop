@@ -1,5 +1,6 @@
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
+using InstagramDesktop.Core.Configuration;
 using InstagramDesktop.Core.Integration;
 using InstagramDesktop.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,12 @@ public sealed partial class PostView : UserControl
     public PostView()
     {
         InitializeComponent();
+        Look.Follow(this, static view =>
+        {
+            var isFlat = Look.Shapes.Posts == PostFrame.Flat;
+            view.Frame.BorderThickness = isFlat ? new Thickness(0, 1, 0, 1) : new Thickness(1);
+            view.Frame.CornerRadius = new CornerRadius(isFlat ? 0 : Look.Shapes.Round(16));
+        });
         Bar.MediaIndex = () => Media.Index;
         Bar.Changed += () =>
         {

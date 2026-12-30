@@ -44,6 +44,7 @@ public sealed partial class MessageView : UserControl
     public MessageView()
     {
         InitializeComponent();
+        Look.Follow(this, static view => view.ShowShape());
         SizeChanged += (_, e) => Body.MaxWidth = Quote.MaxWidth = Math.Clamp(e.NewSize.Width * 0.62, MediaWidth, 520);
         EffectiveViewportChanged += (_, e) =>
         {
@@ -189,9 +190,7 @@ public sealed partial class MessageView : UserControl
         ShowMedia(message, side);
         ShowText(message);
         Bubble.HorizontalAlignment = side;
-        Bubble.CornerRadius = isOwn
-            ? new CornerRadius(Round, row.IsFirst && Quote.Visibility == Visibility.Collapsed && Media.Children.Count == 0 ? Round : Joined, row.IsLast ? Round : Joined, Round)
-            : new CornerRadius(row.IsFirst && Quote.Visibility == Visibility.Collapsed && Media.Children.Count == 0 ? Round : Joined, Round, Round, row.IsLast ? Round : Joined);
+        ShowShape();
 
         Reactions.Visibility = Show.WhenAny(message.Reactions.Count);
         Reactions.HorizontalAlignment = side;
@@ -300,7 +299,8 @@ public sealed partial class MessageView : UserControl
     {
         var voice = new VoiceView();
         voice.Set(attachment.Address, attachment.Seconds);
-        var border = new Border { Padding = new Thickness(8, 4, 12, 4), CornerRadius = new CornerRadius(Round), Child = voice };
+        var border = new Border { Padding = new Thickness(8, 4, 12, 4), Child = voice };
+        Look.SetCorner(border, Round);
         border.Style = (Style)Application.Current.Resources[isOwn ? "OwnBubbleStyle" : "OtherBubbleStyle"];
         PaintBubble(border, isOwn);
         if (isOwn)
@@ -336,7 +336,8 @@ public sealed partial class MessageView : UserControl
         var row = new Grid { ColumnSpacing = 10, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition(), new ColumnDefinition { Width = GridLength.Auto } }, Children = { cover, words, sound } };
         Grid.SetColumn(words, 1);
         Grid.SetColumn(sound, 2);
-        var border = new Border { Width = MediaWidth, Padding = new Thickness(8), CornerRadius = new CornerRadius(Round), Child = row, Style = (Style)Application.Current.Resources["OtherBubbleStyle"] };
+        var border = new Border { Width = MediaWidth, Padding = new Thickness(8), Child = row, Style = (Style)Application.Current.Resources["OtherBubbleStyle"] };
+        Look.SetCorner(border, Round);
         PaintBubble(border, isOwn: false);
         return border;
     }
@@ -362,7 +363,8 @@ public sealed partial class MessageView : UserControl
             Spacing = 10,
             Children = { mark, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title, Words(once.Text, 12) } } },
         };
-        var bubble = new Border { Padding = new Thickness(10, 8, 16, 8), CornerRadius = new CornerRadius(Round), Child = row, Style = (Style)Application.Current.Resources["OnceBubbleStyle"] };
+        var bubble = new Border { Padding = new Thickness(10, 8, 16, 8), Child = row, Style = (Style)Application.Current.Resources["OnceBubbleStyle"] };
+        Look.SetCorner(bubble, Round);
         ToolTipService.SetToolTip(bubble, isOwn ? "Instagram shows it only on phones" : "Open it in the Instagram app on your phone");
         return bubble;
     }
@@ -384,6 +386,20 @@ public sealed partial class MessageView : UserControl
         return $"{message.SenderName} {message.SentAt.ToLocalTime():yyyy-MM-dd HH.mm.ss.fff}{number}";
     }
 
+    /// <summary>Messages of one person that follow each other are joined at their side.</summary>
+    private void ShowShape()
+    {
+        if (Row is not { } row)
+        {
+            return;
+        }
+
+        var (round, joined) = (Look.Shapes.Round(Round), Look.Shapes.Round(Joined));
+        var top = row.IsFirst && Quote.Visibility == Visibility.Collapsed && Media.Children.Count == 0 ? round : joined;
+        var bottom = row.IsLast ? round : joined;
+        Bubble.CornerRadius = row.Message.IsOwn ? new CornerRadius(round, top, bottom, round) : new CornerRadius(top, round, round, bottom);
+    }
+
     private static Button CreatePicture(Attachment attachment, string fileName)
     {
         var isVideo = attachment.Kind == AttachmentKind.Video;
@@ -391,9 +407,9 @@ public sealed partial class MessageView : UserControl
         {
             Width = MediaWidth,
             Height = Math.Min(MediaWidth * Math.Max(attachment.Ratio, 0.4), 360),
-            CornerRadius = new CornerRadius(Round),
             Background = Clear,
         };
+        Look.SetCorner(picture, Round);
         if ((attachment.Preview ?? (isVideo ? null : attachment.Address)) is { } still)
         {
             var image = new Image { Source = Show.Picture(still, (int)MediaWidth), Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -462,7 +478,8 @@ public sealed partial class MessageView : UserControl
         }
 
         var canOpen = attachment.Path.Length > 0 || attachment.Link is not null;
-        var body = new Border { Child = card, CornerRadius = new CornerRadius(Round), Style = (Style)Application.Current.Resources["OtherBubbleStyle"] };
+        var body = new Border { Child = card, Style = (Style)Application.Current.Resources["OtherBubbleStyle"] };
+        Look.SetCorner(body, Round);
         PaintBubble(body, isOwn: false);
         var button = new Button
         {

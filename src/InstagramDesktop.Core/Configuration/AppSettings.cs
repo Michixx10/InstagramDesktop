@@ -28,6 +28,9 @@ public enum AppTheme
 public sealed record AppSettings(
     AppTheme Theme = AppTheme.System, bool ShowsMessages = true, bool ShowsWords = true, bool KeepsRunning = true, bool StartsWithWindows = true)
 {
+    /// <summary>The file of the theme that the user made and uses instead of <paramref name="Theme"/>, or empty.</summary>
+    public string ThemeFile { get; init; } = "";
+
     public bool ShowsLikes { get; init; } = true;
 
     public bool ShowsComments { get; init; } = true;

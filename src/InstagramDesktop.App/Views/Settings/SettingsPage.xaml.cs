@@ -2,11 +2,14 @@ using InstagramDesktop.App.Controls;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.ViewModels;
 using InstagramDesktop.Core.Configuration;
+using InstagramDesktop.Infrastructure.Settings;
 using InstagramDesktop.Infrastructure.Updates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
+using Windows.System;
 
 namespace InstagramDesktop.App.Views.Settings;
 
@@ -30,6 +33,7 @@ public sealed partial class SettingsPage : Page
     ];
 
     private readonly ThemeService _themes = App.Services.GetRequiredService<ThemeService>();
+    private readonly ThemeFiles _files = App.Services.GetRequiredService<ThemeFiles>();
 
     public SettingsPage()
     {
@@ -43,26 +47,37 @@ public sealed partial class SettingsPage : Page
 
         foreach (var (theme, name) in Themes)
         {
-            Looks.Items.Add(CreateLook(theme, name));
+            Looks.Items.Add(CreateLook(ThemePicture.Create(_themes, theme), name, theme));
         }
 
-        Looks.SelectedIndex = Array.FindIndex(Themes, look => look.Theme == _themes.Theme);
+        ShowOwnThemes();
         foreach (var (what, keys) in Shortcuts)
         {
             Keys.Children.Add(CreateShortcut(what, keys, isFirst: Keys.Children.Count == 0));
         }
 
-        Loaded += async (_, _) => await ViewModel.ReadMicrophonesAsync();
+        Loaded += async (_, _) =>
+        {
+            // The user may have put a file there, or changed one.
+            if (_themes.Own is { } own && _files.Read(own.File) is { } theme)
+            {
+                _themes.Update(theme);
+            }
+
+            ShowOwnThemes();
+            await ViewModel.ReadMicrophonesAsync();
+        };
     }
 
     public SettingsViewModel ViewModel { get; } = App.Services.GetRequiredService<SettingsViewModel>();
 
-    private GridViewItem CreateLook(AppTheme theme, string name)
+    /// <param name="theme">An <see cref="AppTheme"/> or an <see cref="OwnTheme"/>.</param>
+    private static GridViewItem CreateLook(FrameworkElement picture, string name, object theme)
     {
         var content = new StackPanel { Spacing = 6 };
-        content.Children.Add(ThemePicture.Create(_themes, theme));
-        content.Children.Add(new TextBlock { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Text = name });
-        var item = new GridViewItem { Content = content };
+        content.Children.Add(picture);
+        content.Children.Add(new TextBlock { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = ThemePicture.Width, Text = name, TextTrimming = TextTrimming.CharacterEllipsis });
+        var item = new GridViewItem { Content = content, Tag = theme };
         AutomationProperties.SetName(item, name);
         return item;
     }
@@ -86,10 +101,69 @@ public sealed partial class SettingsPage : Page
 
     private void OnLookChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (Looks.SelectedIndex >= 0 && Themes[Looks.SelectedIndex].Theme is var theme && theme != _themes.Theme)
+        switch ((Looks.SelectedItem as GridViewItem)?.Tag)
         {
-            _themes.Theme = theme;
+            case AppTheme theme when _themes.Own is not null || theme != _themes.Theme:
+                _themes.Choose(theme);
+                break;
+            case OwnTheme own when own.File != _themes.Own?.File:
+                _themes.Choose(own);
+                break;
         }
+
+        EditButton.Visibility = Show.WhenSet(_themes.Own);
+    }
+
+    /// <summary>Puts the user's own themes behind those of the app.</summary>
+    private void ShowOwnThemes()
+    {
+        var (own, problems) = _files.ReadAll();
+        while (Looks.Items.Count > Themes.Length)
+        {
+            Looks.Items.RemoveAt(Themes.Length);
+        }
+
+        foreach (var theme in own)
+        {
+            Looks.Items.Add(CreateLook(ThemePicture.Create(_themes, theme), theme.Name, theme));
+        }
+
+        Looks.SelectedItem = Looks.Items.Cast<GridViewItem>().FirstOrDefault(item => _themes.Own is { } used ? (item.Tag as OwnTheme)?.File == used.File : Equals(item.Tag, _themes.Theme));
+        EditButton.Visibility = Show.WhenSet(_themes.Own);
+        Show.Text(ThemeProblems, string.Join("\n", problems));
+    }
+
+    private void OnMakeClick(object sender, RoutedEventArgs e)
+    {
+        var names = _files.ReadAll().Themes.Select(theme => theme.Name).ToHashSet();
+        var name = Enumerable.Range(1, int.MaxValue).Select(number => number == 1 ? "My theme" : $"My theme {number}").First(name => !names.Contains(name));
+        try
+        {
+            _themes.Choose(_files.Save(_themes.Copy(name)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            App.Services.GetRequiredService<PostActions>().Report(ThemeBody.Problem);
+            return;
+        }
+
+        ShowOwnThemes();
+        Edit();
+    }
+
+    private void OnEditClick(object sender, RoutedEventArgs e) => Edit();
+
+    private void Edit()
+    {
+        var body = new ThemeBody(_themes.Own!);
+        body.Saved += ShowOwnThemes;
+        Show.Window.OpenSide("Your theme", body);
+    }
+
+    private async void OnFolderClick(Hyperlink sender, HyperlinkClickEventArgs args)
+    {
+        Directory.CreateDirectory(_files.Folder);
+        await Launcher.LaunchFolderPathAsync(_files.Folder);
     }
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)

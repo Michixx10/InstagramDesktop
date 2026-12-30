@@ -66,8 +66,8 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="m:FeedPost">
-                                                <Grid Width="28" Height="28" Background="{ThemeResource IgBackgroundBrush}" CornerRadius="14">
-                                                    <Grid Width="24" Height="24" Background="{ThemeResource IgHoverBrush}" CornerRadius="12">
+                                                <Grid Width="28" Height="28" Background="{ThemeResource IgBackgroundBrush}" controls:Look.IsPicture="True">
+                                                    <Grid Width="24" Height="24" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
                                                         <Image Source="{x:Bind local:Show.Picture(Avatar, 24)}" Stretch="UniformToFill" />
                                                     </Grid>
                                                 </Grid>

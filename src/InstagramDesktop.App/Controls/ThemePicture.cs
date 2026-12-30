@@ -11,40 +11,45 @@ namespace InstagramDesktop.App.Controls;
 /// <summary>A tiny picture of the app in a theme.</summary>
 public static class ThemePicture
 {
-    private const double Width = 124;
+    public const double Width = 124;
+
     private const double Height = 80;
 
     public static FrameworkElement Create(ThemeService themes, AppTheme theme)
     {
         if (theme != AppTheme.System)
         {
-            return Draw(themes.ColorsOf(theme));
+            return Draw(themes.ColorsOf(theme), ThemeShapes.Of(theme));
         }
 
         // Half light and half dark.
-        var dark = Draw(themes.ColorsOf(AppTheme.Dark));
+        var dark = Draw(themes.ColorsOf(AppTheme.Dark), ThemeShapes.Of(theme));
         dark.Clip = new RectangleGeometry { Rect = new Rect(Width / 2, 0, Width / 2, Height) };
-        return new Grid { Children = { Draw(themes.ColorsOf(AppTheme.Light)), dark } };
+        return new Grid { Children = { Draw(themes.ColorsOf(AppTheme.Light), ThemeShapes.Of(theme)), dark } };
     }
 
-    private static Grid Draw(IReadOnlyDictionary<string, Color> colors)
+    public static FrameworkElement Create(ThemeService themes, OwnTheme theme) => Draw(themes.ColorsOf(theme), theme);
+
+    private static Grid Draw(IReadOnlyDictionary<string, Color> colors, ThemeShapes shapes)
     {
         var picture = new Grid { Width = Width, Height = Height, Background = Brush("IgBackgroundBrush"), CornerRadius = new CornerRadius(8) };
 
         // The post, with a name, a photo and a button.
-        picture.Children.Add(Part("IgBorderBrush", 32, 14, 80, 74, 6));
-        picture.Children.Add(Part("IgBackgroundBrush", 33, 15, 78, 72, 5));
-        picture.Children.Add(Part("IgCardBrush", 33, 15, 78, 72, 5));
-        picture.Children.Add(Part("IgPressedBrush", 39, 20, 8, 8, 4));
+        var isFlat = shapes.Posts == PostFrame.Flat;
+        var corner = isFlat ? 0 : shapes.Round(6);
+        picture.Children.Add(Part("IgBorderBrush", 32, 14, 80, 74, corner));
+        picture.Children.Add(Part("IgBackgroundBrush", isFlat ? 32 : 33, 15, isFlat ? 80 : 78, 72, Math.Max(corner - 1, 0)));
+        picture.Children.Add(Part("IgCardBrush", isFlat ? 32 : 33, 15, isFlat ? 80 : 78, 72, Math.Max(corner - 1, 0)));
+        picture.Children.Add(Part("IgPressedBrush", 39, 20, 8, 8, shapes.RoundPicture(8)));
         picture.Children.Add(Part("IgNameBrush", 51, 22, 26, 4, 2));
-        picture.Children.Add(Part("IgPressedBrush", 33, 32, 78, 28, 0));
-        picture.Children.Add(Part("AccentButtonBackground", 39, 66, 22, 7, 3.5));
+        picture.Children.Add(Part("IgPressedBrush", isFlat ? 32 : 33, 32, isFlat ? 80 : 78, 28, 0));
+        picture.Children.Add(Part("AccentButtonBackground", 39, 66, 22, 7, Math.Min(shapes.Round(3.5), 3.5)));
         picture.Children.Add(Part("IgSecondaryTextBrush", 65, 68, 34, 3, 1.5));
 
         // The tabs, with the second one chosen.
         picture.Children.Add(Part("IgSidebarBrush", 0, 0, 20, Height, 0));
         picture.Children.Add(Part("IgSidebarEdgeBrush", 20, 0, 1, Height, 0));
-        picture.Children.Add(Part("IgSidebarChosenBrush", 3, 28, 14, 14, 4));
+        picture.Children.Add(Part("IgSidebarChosenBrush", 3, 28, 14, 14, shapes.Round(4)));
         for (var i = 0; i < 4; i++)
         {
             picture.Children.Add(Part(i == 1 ? "IgSidebarChosenTextBrush" : "IgSidebarTextBrush", 7, 18 + (14 * i), 6, 6, 3));

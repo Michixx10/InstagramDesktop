@@ -74,7 +74,14 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(IconFile);
         _taskbarCount = new TaskbarCount(this);
-        themes.Changed += () => BandWords.Visibility = Show.When(themes.IsRetro);
+        themes.Changed += () =>
+        {
+            BandWords.Visibility = Show.When(themes.HasBand);
+            foreach (var item in _items)
+            {
+                item.Icon = ((Destination)item.Tag).CreateIcon(selected: item == _current);
+            }
+        };
         themes.Attach(this);
 
         foreach (var destination in Destination.All)
@@ -904,7 +911,7 @@ public sealed partial class MainWindow : Window
         var isNarrow = args.DisplayMode == NavigationViewDisplayMode.Minimal;
         sender.IsPaneToggleButtonVisible = isNarrow;
         BandMenu.Visibility = Show.When(isNarrow);
-        Band.Height = isNarrow ? 48 : 32;
+        Band.Height = isNarrow ? 40 : 32;
         UpdateBackButton();
     }
 

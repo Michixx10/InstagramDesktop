@@ -6,5 +6,5 @@
     AutomationProperties.AccessibilityView="Raw"
     Loaded="OnLoaded"
     SizeChanged="OnSizeChanged">
-    <Ellipse x:Name="Ring" Stroke="{ThemeResource IgStoryBrush}" StrokeThickness="3" />
+    <Rectangle x:Name="Ring" Stroke="{ThemeResource IgStoryBrush}" StrokeThickness="3" />
 </UserControl>

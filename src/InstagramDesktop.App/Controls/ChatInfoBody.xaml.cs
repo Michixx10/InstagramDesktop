@@ -27,6 +27,8 @@ public sealed partial class ChatInfoBody : UserControl
 
     private ChatThread Thread => _chat.Thread;
 
+    private void OnAvatarClick(object sender, RoutedEventArgs e) => _ = MediaFlyout.OpenFaceAsync(this, Thread.People[0].Username);
+
     private void OnChatChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ChatFeed.Thread))
@@ -39,6 +41,7 @@ public sealed partial class ChatInfoBody : UserControl
     {
         _isUpdating = true;
         Avatar.Pictures = Thread.Avatars;
+        AvatarButton.IsHitTestVisible = AvatarButton.IsTabStop = Thread is { IsGroup: false, People.Count: 1 };
         Title.Text = Thread.Title;
         Pin.IsOn = Thread.IsPinned;
         Mute.IsOn = Thread.IsMuted;
@@ -59,6 +62,7 @@ public sealed partial class ChatInfoBody : UserControl
         foreach (var person in Thread.People)
         {
             var menu = new MenuFlyout();
+            Add(menu, "View profile picture", () => _ = MediaFlyout.OpenFaceAsync(this, person.Username));
             Add(menu, "Set nickname", () => _ = SetNicknameAsync(person.Id, person.Username));
             if (Thread.IsGroup && Thread.IsAdmin)
             {
