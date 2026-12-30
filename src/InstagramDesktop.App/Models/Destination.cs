@@ -1,6 +1,8 @@
 using InstagramDesktop.App.Controls;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.Core.Configuration;
+using InstagramDesktop.Infrastructure.Settings;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
@@ -58,8 +60,19 @@ public sealed record Destination(
 
     public IconElement CreateIcon(bool selected)
     {
-        var icon = Look.Shapes.TabIcons.TryGetValue(Title, out var code)
-            ? ((char)Convert.ToInt32(code, 16)).ToString()
+        var own = Look.Shapes.TabIcons.GetValueOrDefault(Title);
+        if (Path.HasExtension(own))
+        {
+            if (App.Services.GetRequiredService<ThemeFiles>().PathOf(own) is { } picture)
+            {
+                return PictureIcons.Create(picture);
+            }
+
+            own = null;
+        }
+
+        var icon = own is not null
+            ? ((char)Convert.ToInt32(own, 16)).ToString()
             : Look.Shapes.Icons switch
             {
                 IconSet.Classic => ClassicIcon,

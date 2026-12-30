@@ -28,6 +28,7 @@ public sealed partial class ActivityView : UserControl
         Row.PointerCaptureLost += (_, e) => SetHighlight(_isHighlighted && new Rect(0, 0, Row.ActualWidth, Row.ActualHeight).Contains(e.GetCurrentPoint(Row).Position));
         // The page that a press opens can take the row away without telling it that the mouse left.
         Unloaded += (_, _) => SetHighlight(false);
+        Show.AgeWhileLoaded(this, ShowAge);
     }
 
     public ActivityItem? Item
@@ -35,6 +36,8 @@ public sealed partial class ActivityView : UserControl
         get => (ActivityItem?)GetValue(ItemProperty);
         set => SetValue(ItemProperty, value);
     }
+
+    private void ShowAge() => Age.Text = Item is { } item ? FeedText.Age(item.At, DateTimeOffset.Now) : "";
 
     private void SetHighlight(bool isOn)
     {
@@ -61,7 +64,7 @@ public sealed partial class ActivityView : UserControl
         Follow.Set(item.Follower?.Id ?? "", item.Follower?.Username ?? "", item.Follower?.IsFollowing, item.Follower?.HasRequested == true);
 
         Show.Text(Quote, item.Quote);
-        Age.Text = FeedText.Age(item.At, DateTimeOffset.Now);
+        ShowAge();
         NewDot.Visibility = Show.When(item.IsNew);
         Body.Inlines.Clear();
         foreach (var (text, isBold) in Parts(item))

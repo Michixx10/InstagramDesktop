@@ -183,13 +183,16 @@ internal static class Pictures
     }
 
     /// <summary>Writes a picture that the app has drawn itself.</summary>
-    public static async Task<string> SaveAsync(PixelPicture picture)
+    /// <param name="isSeeThrough">Whether parts of it are, which needs a PNG file.</param>
+    public static async Task<string> SaveAsync(PixelPicture picture, bool isSeeThrough = false)
     {
-        var file = FilePicker.NewFile(".jpg");
+        var file = FilePicker.NewFile(isSeeThrough ? ".png" : ".jpg");
         await File.WriteAllBytesAsync(file, []);
         using var target = await (await StorageFile.GetFileFromPathAsync(file)).OpenAsync(FileAccessMode.ReadWrite);
-        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId, target, [new("ImageQuality", new BitmapTypedValue(0.95f, Windows.Foundation.PropertyType.Single))]);
-        encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, (uint)picture.Width, (uint)picture.Height, 96, 96, picture.Pixels);
+        var encoder = isSeeThrough
+            ? await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, target)
+            : await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId, target, [new("ImageQuality", new BitmapTypedValue(0.95f, Windows.Foundation.PropertyType.Single))]);
+        encoder.SetPixelData(BitmapPixelFormat.Bgra8, isSeeThrough ? BitmapAlphaMode.Premultiplied : BitmapAlphaMode.Ignore, (uint)picture.Width, (uint)picture.Height, 96, 96, picture.Pixels);
         await encoder.FlushAsync();
         return file;
     }

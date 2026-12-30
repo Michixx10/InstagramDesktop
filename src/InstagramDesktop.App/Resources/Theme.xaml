@@ -8,6 +8,9 @@
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="IgCardBrush" Color="#E6FFFFFF" />
             <x:Double x:Key="IgLightOpacity">0.22</x:Double>
+            <x:Double x:Key="IgWallpaperOpacity">1</x:Double>
+            <!-- What WinUI's own controls write with. A theme can change it. -->
+            <FontFamily x:Key="ContentControlThemeFontFamily">XamlAutoFontFamily</FontFamily>
             <LinearGradientBrush x:Key="IgStoryBrush" StartPoint="0,1" EndPoint="1,0">
                 <GradientStop Offset="0" Color="#FEDA75" />
                 <GradientStop Offset="0.25" Color="#FA7E1E" />
@@ -33,6 +36,8 @@
             <SolidColorBrush x:Key="IgGlassBorderBrush" Color="#1F0C1014" />
             <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="#4A5DF9" />
             <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="White" />
+            <SolidColorBrush x:Key="IgOtherBubbleBrush" Color="#E9ECEF" />
+            <SolidColorBrush x:Key="IgOtherBubbleTextBrush" Color="#0C1014" />
             <LinearGradientBrush x:Key="IgOnceBubbleBrush" StartPoint="0,1" EndPoint="1,0">
                 <GradientStop Offset="0" Color="#D62976" />
                 <GradientStop Offset="1" Color="#962FBF" />
@@ -83,6 +88,9 @@
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="IgCardBrush" Color="#D9151A20" />
             <x:Double x:Key="IgLightOpacity">0.35</x:Double>
+            <x:Double x:Key="IgWallpaperOpacity">1</x:Double>
+            <!-- What WinUI's own controls write with. A theme can change it. -->
+            <FontFamily x:Key="ContentControlThemeFontFamily">XamlAutoFontFamily</FontFamily>
             <LinearGradientBrush x:Key="IgStoryBrush" StartPoint="0,1" EndPoint="1,0">
                 <GradientStop Offset="0" Color="#FEDA75" />
                 <GradientStop Offset="0.25" Color="#FA7E1E" />
@@ -107,6 +115,8 @@
             <SolidColorBrush x:Key="IgGlassBorderBrush" Color="#33FFFFFF" />
             <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="#4A5DF9" />
             <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="White" />
+            <SolidColorBrush x:Key="IgOtherBubbleBrush" Color="#25292E" />
+            <SolidColorBrush x:Key="IgOtherBubbleTextBrush" Color="#F8F9F9" />
             <LinearGradientBrush x:Key="IgOnceBubbleBrush" StartPoint="0,1" EndPoint="1,0">
                 <GradientStop Offset="0" Color="#D62976" />
                 <GradientStop Offset="1" Color="#962FBF" />
@@ -157,6 +167,7 @@
         <ResourceDictionary x:Key="HighContrast">
             <SolidColorBrush x:Key="IgCardBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <x:Double x:Key="IgLightOpacity">0</x:Double>
+            <x:Double x:Key="IgWallpaperOpacity">0</x:Double>
             <SolidColorBrush x:Key="IgStoryBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="IgBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="IgTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -175,6 +186,8 @@
             <SolidColorBrush x:Key="IgGlassBorderBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
             <SolidColorBrush x:Key="IgOwnBubbleBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="IgOwnBubbleTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="IgOtherBubbleBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="IgOtherBubbleTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="IgOnceBubbleBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="IgSidebarBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="IgSidebarTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -412,6 +425,32 @@
     </Style>
 
     <Style x:Key="OtherBubbleStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource IgOtherBubbleBrush}" />
+    </Style>
+
+    <Style x:Key="OtherBubbleTextStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{ThemeResource IgOtherBubbleTextBrush}" />
+    </Style>
+
+    <Style x:Key="OwnVoiceStyle" TargetType="controls:VoiceView">
+        <Setter Property="Fill" Value="{ThemeResource IgOwnBubbleBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource IgOwnBubbleTextBrush}" />
+    </Style>
+
+    <Style x:Key="OtherVoiceStyle" TargetType="controls:VoiceView">
+        <Setter Property="Fill" Value="{ThemeResource IgOtherBubbleBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource IgOtherBubbleTextBrush}" />
+    </Style>
+
+    <Style x:Key="SoundBarStyle" TargetType="Rectangle">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="RadiusX" Value="1.5" />
+        <Setter Property="RadiusY" Value="1.5" />
+        <Setter Property="Fill" Value="{ThemeResource AccentButtonBackground}" />
+    </Style>
+
+    <!-- Where something will be in a moment, or behind what is chosen. -->
+    <Style x:Key="PlaceholderStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource IgPressedBrush}" />
     </Style>
 

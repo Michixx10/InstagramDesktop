@@ -431,4 +431,14 @@ public sealed class ChatTests
     [InlineData("""{"data":{"direct_update_chat_theme":{"id":"7"}}}""", true)]
     [InlineData("""{"data":{"direct_update_chat_theme":null}}""", false)]
     public void KnowsWhetherAThemeWasTaken(string answer, bool expected) => Assert.Equal(expected, ChatParser.HasNewTheme(answer));
+
+    [Fact]
+    public void ReadsAVoiceMessageWithItsWaves()
+    {
+        var content = """{"__typename":"SlideMessageAudiosContent","audio_attachments":[{"attachment_fbid":"5","waveform_data":[0,0.5,"0.25"],"playable_duration_ms":7240,"attachment_cdn_url":"https://a.fbcdn.net/v"}]}""";
+        var voice = ChatParser.ParseThread(Thread(messages: Message("m1", "200", content))).Messages.Single().Attachments.Single();
+
+        Assert.Equal((AttachmentKind.Voice, 7.24, "https://a.fbcdn.net/v"), (voice.Kind, voice.Seconds, voice.Address?.AbsoluteUri));
+        Assert.Equal([0, 0.5, 0.25], voice.Loudness);
+    }
 }

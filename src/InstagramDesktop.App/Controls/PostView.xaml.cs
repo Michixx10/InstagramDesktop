@@ -32,6 +32,7 @@ public sealed partial class PostView : UserControl
             view.Frame.BorderThickness = isFlat ? new Thickness(0, 1, 0, 1) : new Thickness(1);
             view.Frame.CornerRadius = new CornerRadius(isFlat ? 0 : Look.Shapes.Round(16));
         });
+        Show.AgeWhileLoaded(this, ShowAge);
         Bar.MediaIndex = () => Media.Index;
         Bar.Changed += () =>
         {
@@ -51,6 +52,8 @@ public sealed partial class PostView : UserControl
 
     public FriendBubbles FriendBubbles => Friends;
 
+    private void ShowAge() => Show.Text(Age, Post is { } post ? $"• {FeedText.Age(post.TakenAt, DateTimeOffset.Now)}" : "");
+
     private void OnPostChanged()
     {
         Friends.Post = Post;
@@ -65,7 +68,7 @@ public sealed partial class PostView : UserControl
         Show.Text(Username, post.Username);
         AutomationProperties.SetName(AuthorButton, $"Profile of {post.Username}");
         Verified.Visibility = Show.When(post.IsVerified);
-        Show.Text(Age, $"• {FeedText.Age(post.TakenAt, DateTimeOffset.Now)}");
+        ShowAge();
         Show.Text(Note, post.Note);
         Sound.Set(post.Sound, post.SongId);
 

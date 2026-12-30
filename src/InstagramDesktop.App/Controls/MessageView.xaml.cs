@@ -24,8 +24,6 @@ public sealed partial class MessageView : UserControl
     public static readonly DependencyProperty RowProperty = DependencyProperty.Register(
         nameof(Row), typeof(ChatRow), typeof(MessageView), new PropertyMetadata(null, (view, _) => ((MessageView)view).Update()));
 
-    private const double Round = 18;
-    private const double Joined = 4;
     private const double MediaWidth = 240;
 
     private static readonly Brush Clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
@@ -33,6 +31,7 @@ public sealed partial class MessageView : UserControl
     private static readonly SettingsStore s_settings = App.Services.GetRequiredService<SettingsStore>();
 
     private LinearGradientBrush? _gradient;
+    private Border? _voice;
     private string _media = "";
 
     // The part of the list that is on screen, seen from here.
@@ -278,6 +277,7 @@ public sealed partial class MessageView : UserControl
         }
 
         _media = media;
+        _voice = null;
         Media.Children.Clear();
         foreach (var attachment in message.Attachments.Where(attachment => attachment.Kind != AttachmentKind.Quote))
         {
@@ -297,17 +297,14 @@ public sealed partial class MessageView : UserControl
 
     private Border CreateVoice(Attachment attachment, bool isOwn)
     {
-        var voice = new VoiceView();
+        var voice = new VoiceView { Style = (Style)Application.Current.Resources[isOwn ? "OwnVoiceStyle" : "OtherVoiceStyle"] };
+        Show.Paint(voice, ForegroundProperty, isOwn ? Colors?.OwnText : Colors?.OtherText);
+        Show.Paint(voice, VoiceView.FillProperty, isOwn ? Colors?.Own.Cast<uint?>().FirstOrDefault() : Colors?.Other);
+        voice.ShowWave(attachment.Loudness);
         voice.Set(attachment.Address, attachment.Seconds);
-        var border = new Border { Padding = new Thickness(8, 4, 12, 4), Child = voice };
-        Look.SetCorner(border, Round);
+        var border = _voice = new Border { Padding = new Thickness(10, 8, 12, 8), Child = voice };
         border.Style = (Style)Application.Current.Resources[isOwn ? "OwnBubbleStyle" : "OtherBubbleStyle"];
         PaintBubble(border, isOwn);
-        if (isOwn)
-        {
-            voice.Foreground = OwnText.Foreground;
-        }
-
         return border;
     }
 
@@ -319,6 +316,24 @@ public sealed partial class MessageView : UserControl
         return view;
     }
 
+    /// <summary>Words on something that looks like a message of someone else.</summary>
+    private TextBlock CreateWords(string text, bool isTitle, double size = 14, int lines = 1)
+    {
+        var words = new TextBlock
+        {
+            FontSize = size,
+            FontWeight = isTitle ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
+            MaxLines = lines,
+            Opacity = isTitle ? 1 : 0.7,
+            Style = (Style)Application.Current.Resources["OtherBubbleTextStyle"],
+            Text = text,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            TextWrapping = lines > 1 ? TextWrapping.Wrap : TextWrapping.NoWrap,
+        };
+        Show.Paint(words, TextBlock.ForegroundProperty, Colors?.OtherText);
+        return words;
+    }
+
     private Border CreateSong(Attachment song)
     {
         var cover = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(8), Background = new ImageBrush { ImageSource = Show.Picture(song.Preview, 48), Stretch = Stretch.UniformToFill } };
@@ -327,17 +342,18 @@ public sealed partial class MessageView : UserControl
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                new TextBlock { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = song.Title, TextTrimming = TextTrimming.CharacterEllipsis },
-                new TextBlock { FontSize = 12, Style = (Style)Application.Current.Resources["SecondaryTextStyle"], Text = song.Text, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap },
+                CreateWords(song.Title, isTitle: true),
+                CreateWords(song.Text, isTitle: false, size: 12),
             },
         };
-        var sound = new VoiceView { IsSmall = true, VerticalAlignment = VerticalAlignment.Center };
+        var sound = new VoiceView { IsSmall = true, Style = (Style)Application.Current.Resources["OtherVoiceStyle"], VerticalAlignment = VerticalAlignment.Center };
+        Show.Paint(sound, ForegroundProperty, Colors?.OtherText);
         sound.Set(song.Address, 0);
         var row = new Grid { ColumnSpacing = 10, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition(), new ColumnDefinition { Width = GridLength.Auto } }, Children = { cover, words, sound } };
         Grid.SetColumn(words, 1);
         Grid.SetColumn(sound, 2);
         var border = new Border { Width = MediaWidth, Padding = new Thickness(8), Child = row, Style = (Style)Application.Current.Resources["OtherBubbleStyle"] };
-        Look.SetCorner(border, Round);
+        Look.FollowBubble(border);
         PaintBubble(border, isOwn: false);
         return border;
     }
@@ -364,7 +380,7 @@ public sealed partial class MessageView : UserControl
             Children = { mark, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title, Words(once.Text, 12) } } },
         };
         var bubble = new Border { Padding = new Thickness(10, 8, 16, 8), Child = row, Style = (Style)Application.Current.Resources["OnceBubbleStyle"] };
-        Look.SetCorner(bubble, Round);
+        Look.FollowBubble(bubble);
         ToolTipService.SetToolTip(bubble, isOwn ? "Instagram shows it only on phones" : "Open it in the Instagram app on your phone");
         return bubble;
     }
@@ -394,10 +410,16 @@ public sealed partial class MessageView : UserControl
             return;
         }
 
-        var (round, joined) = (Look.Shapes.Round(Round), Look.Shapes.Round(Joined));
-        var top = row.IsFirst && Quote.Visibility == Visibility.Collapsed && Media.Children.Count == 0 ? round : joined;
-        var bottom = row.IsLast ? round : joined;
-        Bubble.CornerRadius = row.Message.IsOwn ? new CornerRadius(round, top, bottom, round) : new CornerRadius(top, round, round, bottom);
+        var isAlone = Quote.Visibility == Visibility.Collapsed;
+        Bubble.CornerRadius = Shape(row.IsFirst && isAlone && Media.Children.Count == 0, row.IsLast);
+        _voice?.CornerRadius = Shape(row.IsFirst && isAlone, row.IsLast && Bubble.Visibility == Visibility.Collapsed);
+
+        CornerRadius Shape(bool isFirst, bool isLast)
+        {
+            var round = Look.Shapes.RoundBubble();
+            var (top, bottom) = Look.Shapes.RoundBubbleSide(isFirst, isLast);
+            return row.Message.IsOwn ? new CornerRadius(round, top, bottom, round) : new CornerRadius(top, round, round, bottom);
+        }
     }
 
     private static Button CreatePicture(Attachment attachment, string fileName)
@@ -409,7 +431,7 @@ public sealed partial class MessageView : UserControl
             Height = Math.Min(MediaWidth * Math.Max(attachment.Ratio, 0.4), 360),
             Background = Clear,
         };
-        Look.SetCorner(picture, Round);
+        Look.FollowBubble(picture);
         if ((attachment.Preview ?? (isVideo ? null : attachment.Address)) is { } still)
         {
             var image = new Image { Source = Show.Picture(still, (int)MediaWidth), Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -459,17 +481,17 @@ public sealed partial class MessageView : UserControl
         var words = new StackPanel { Padding = new Thickness(12, 8, 12, 10), Spacing = 2 };
         if (attachment.Title.Length > 0)
         {
-            words.Children.Add(new TextBlock { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = attachment.Title, TextTrimming = TextTrimming.CharacterEllipsis });
+            words.Children.Add(CreateWords(attachment.Title, isTitle: true));
         }
 
         if (attachment.Text.Length > 0)
         {
-            words.Children.Add(new TextBlock { MaxLines = 3, Style = (Style)Application.Current.Resources["SecondaryTextStyle"], Text = attachment.Text, TextTrimming = TextTrimming.CharacterEllipsis });
+            words.Children.Add(CreateWords(attachment.Text, isTitle: false, lines: 3));
         }
 
         if (words.Children.Count == 0 && card.Children.Count == 0)
         {
-            words.Children.Add(new TextBlock { Style = (Style)Application.Current.Resources["SecondaryTextStyle"], Text = "This can only be seen in the Instagram app." });
+            words.Children.Add(CreateWords("This can only be seen in the Instagram app.", isTitle: false, lines: 3));
         }
 
         if (words.Children.Count > 0)
@@ -479,7 +501,7 @@ public sealed partial class MessageView : UserControl
 
         var canOpen = attachment.Path.Length > 0 || attachment.Link is not null;
         var body = new Border { Child = card, Style = (Style)Application.Current.Resources["OtherBubbleStyle"] };
-        Look.SetCorner(body, Round);
+        Look.FollowBubble(body);
         PaintBubble(body, isOwn: false);
         var button = new Button
         {

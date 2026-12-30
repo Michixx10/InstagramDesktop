@@ -22,6 +22,7 @@ public sealed partial class CommentView : UserControl
     {
         InitializeComponent();
         Show.WhileLoaded(this, () => { _actions.Changed += OnChanged; ShowLike(); }, () => _actions.Changed -= OnChanged);
+        Show.AgeWhileLoaded(this, ShowAge);
     }
 
     public Comment? Comment
@@ -31,6 +32,8 @@ public sealed partial class CommentView : UserControl
     }
 
     private CommentsBody? List => Show.Parent<CommentsBody>(this);
+
+    private void ShowAge() => Show.Text(Age, Comment is { } comment ? $"• {FeedText.Age(comment.WrittenAt, DateTimeOffset.Now)}" : "");
 
     private void OnCommentChanged()
     {
@@ -44,7 +47,7 @@ public sealed partial class CommentView : UserControl
         AuthorButton.Content = comment.Username;
         AutomationProperties.SetName(AuthorButton, $"Profile of {comment.Username}");
         Verified.Visibility = Show.When(comment.IsVerified);
-        Show.Text(Age, $"• {FeedText.Age(comment.WrittenAt, DateTimeOffset.Now)}");
+        ShowAge();
         Translate.Set(comment.HasTranslation ? comment.Id : "");
         Show.TextWithLinks(Body, Translate.Pick(comment.Text));
         Body.Visibility = Show.When(comment.Text.Length > 0);

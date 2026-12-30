@@ -9,9 +9,15 @@ namespace InstagramDesktop.Core.Configuration;
 public sealed record OwnTheme : ThemeShapes
 {
     public const int LongestName = 40;
+    public const int StrongestWallpaper = 100;
+
+    private const int LongestFont = 100;
 
     // Below this, words are as good as gone, and with them the way back to the settings.
     private const double Unreadable = 2;
+
+    /// <summary>What WCAG asks for between words and what is behind them.</summary>
+    public const double Readable = 4.5;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -36,7 +42,7 @@ public sealed record OwnTheme : ThemeShapes
     [JsonPropertyOrder(-2)]
     public required uint Text { get; init; }
 
-    /// <summary>Buttons, links and the user's own messages.</summary>
+    /// <summary>Buttons and links, and the user's own messages if those have no colour of their own.</summary>
     [JsonPropertyOrder(-2)]
     public required uint Accent { get; init; }
 
@@ -73,6 +79,20 @@ public sealed record OwnTheme : ThemeShapes
     [JsonPropertyOrder(-1)]
     public uint? TabsText { get; init; }
 
+    [JsonPropertyOrder(-1)]
+    public uint? OwnBubbles { get; init; }
+
+    [JsonPropertyOrder(-1)]
+    public uint? OtherBubbles { get; init; }
+
+    /// <summary>The name of a picture in the same folder. The pages lie on it.</summary>
+    [JsonPropertyOrder(-1)]
+    public string? Wallpaper { get; init; }
+
+    /// <summary>How much of the picture can be seen through the background colour, in percent.</summary>
+    [JsonPropertyOrder(-1)]
+    public int WallpaperStrength { get; init => field = Math.Clamp(value, 0, StrongestWallpaper); } = 30;
+
     /// <summary>All colours, with those that were left out. Words that could not be seen at all are black or white.</summary>
     [JsonIgnore]
     public ThemeColors Colors
@@ -96,9 +116,15 @@ public sealed record OwnTheme : ThemeShapes
                     BandText = Rgb.On(Band ?? 0),
                     SideChosenText = Tabs is null ? text : Rgb.On(chosen),
                 },
+                OwnBubble = OwnBubbles is { } own ? (own, Rgb.On(own)) : null,
+                OtherBubble = OtherBubbles is { } other ? (other, Rgb.Contrast(text, other) >= Readable ? text : Rgb.On(other)) : null,
             };
         }
     }
+
+    /// <summary>Whether words can be read well even on a part of the picture that has their colour.</summary>
+    [JsonIgnore]
+    public bool HasReadableWallpaper => Wallpaper is null || Rgb.Contrast(Text, Rgb.Mix(Background, Text, WallpaperStrength / 100.0)) >= Readable;
 
     /// <summary>A theme of the user's own that looks like another one.</summary>
     public static OwnTheme From(string name, ThemeColors colors, ThemeShapes shapes) => new()
@@ -122,6 +148,10 @@ public sealed record OwnTheme : ThemeShapes
         Posts = shapes.Posts,
         Buttons = shapes.Buttons,
         Profile = shapes.Profile,
+        Font = shapes.Font,
+        LogoFont = shapes.LogoFont,
+        Bubbles = shapes.Bubbles,
+        BubbleCorners = shapes.BubbleCorners,
         Columns = shapes.Columns,
         Gap = shapes.Gap,
         Tiles = shapes.Tiles,
@@ -145,11 +175,29 @@ public sealed record OwnTheme : ThemeShapes
             // The part of Unicode that icon fonts use. Anything else would be an ordinary letter, or nothing.
             icons[tab] = int.TryParse(code, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var number) && number is >= 0xE000 and <= 0xF8FF
                 ? number.ToString("X4", CultureInfo.InvariantCulture)
-                : throw new JsonException($"The icon \"{code}\" is not a code such as E734.");
+                : IsPicture(code) ? code
+                : code?.Contains("://", StringComparison.Ordinal) == true ? throw new JsonException($"The icon \"{code}\" is a link. The app can fetch it if you add it there, under \"Icons of the tabs\".")
+                : throw new JsonException($"The icon \"{code}\" is neither a code such as E734 nor a JPG, PNG or WebP file beside the theme.");
         }
 
-        return theme with { Name = name.Length > LongestName ? name[..LongestName].Trim() : name, TabIcons = icons };
+        return theme with
+        {
+            Name = name.Length > LongestName ? name[..LongestName].Trim() : name,
+            TabIcons = icons,
+            Font = FontName(theme.Font),
+            LogoFont = FontName(theme.LogoFont),
+            Wallpaper = string.IsNullOrWhiteSpace(theme.Wallpaper) ? null
+                : IsPicture(theme.Wallpaper) ? theme.Wallpaper
+                : throw new JsonException($"The background picture \"{theme.Wallpaper}\" is not a JPG, PNG or WebP file beside the theme."),
+        };
     }
+
+    // Themes come from other people. Windows would also take the address of a file here, even one on another computer.
+    private static string? FontName(string? font) => string.IsNullOrWhiteSpace(font) ? null
+        : font.Length > LongestFont || font.AsSpan().ContainsAny("/\\:#") ? throw new JsonException($"\"{font}\" is not the name of a font.")
+        : font.Trim();
+
+    private static bool IsPicture(string? file) => Path.GetFileName(file) == file && Path.GetExtension(file)?.ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".webp";
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);
 

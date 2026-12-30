@@ -30,6 +30,9 @@
                 <x:Double x:Key="NavigationViewItemOnLeftIconBoxHeight">24</x:Double>
                 <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
                 <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
+                <!-- WinUI draws a see-through line around the tabs, and moves them by it. The sidebar has an edge of its own. -->
+                <Thickness x:Key="NavigationViewBorderThickness">0</Thickness>
+                <Thickness x:Key="NavigationViewPaneContentGridMargin">0,4</Thickness>
                 <!-- The page starts next to the icons. The rest of the open sidebar lies above it. -->
                 <Thickness x:Key="NavigationViewContentMargin">-172,0,0,0</Thickness>
             </NavigationView.Resources>
@@ -80,6 +83,10 @@
                         <!-- Only as wide as the side panel while that stands next to the page. -->
                         <ColumnDefinition x:Name="SideColumn" Width="0" />
                     </Grid.ColumnDefinitions>
+                    <!-- The picture of a theme. -->
+                    <Grid Grid.ColumnSpan="2" IsHitTestVisible="False" Opacity="{ThemeResource IgWallpaperOpacity}">
+                        <Border x:Name="Wallpaper" />
+                    </Grid>
                     <Grid x:Name="Main">
                         <Border x:Name="FrameHost" />
                         <controls:PostPanel x:Name="Post" />
@@ -115,11 +122,11 @@
             IsHitTestVisible="False">
             <Grid x:Name="BandWords" Visibility="Collapsed">
                 <TextBlock
+                    x:Name="BandName"
                     Margin="0,0,0,1"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     AutomationProperties.AccessibilityView="Raw"
-                    FontFamily="Segoe Script"
                     FontSize="17"
                     FontWeight="SemiBold"
                     Foreground="White"

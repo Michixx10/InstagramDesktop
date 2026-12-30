@@ -25,6 +25,7 @@ public sealed class ThemeService(SettingsStore store, ThemeFiles files, WebSessi
 
     private readonly Dictionary<bool, Dictionary<string, Color>> _usual = [];
     private Window? _window;
+    private string? _font;
 
     /// <summary>The colours and shapes are different now.</summary>
     public event Action? Changed;
@@ -34,6 +35,20 @@ public sealed class ThemeService(SettingsStore store, ThemeFiles files, WebSessi
 
     /// <summary>The theme of the user's own that is used, or null.</summary>
     public OwnTheme? Own { get; private set; }
+
+    /// <summary>The path of the picture behind the pages, or null.</summary>
+    public string? Wallpaper => files.PathOf(Own?.Wallpaper);
+
+    /// <summary>The picture behind the pages of a theme, as see-through as the theme wants it, or null.</summary>
+    /// <param name="width">How large it is shown at most.</param>
+    public ImageBrush? WallpaperOf(OwnTheme theme, int width) => files.PathOf(theme.Wallpaper) is { } path
+        ? new ImageBrush
+        {
+            ImageSource = new BitmapImage { DecodePixelType = DecodePixelType.Logical, DecodePixelWidth = width, UriSource = new Uri(path) },
+            Opacity = theme.WallpaperStrength / 100.0,
+            Stretch = Stretch.UniformToFill,
+        }
+        : null;
 
     private ThemeColors? Colors => Own?.Colors ?? ThemeColors.Of(Theme);
 
@@ -136,6 +151,18 @@ public sealed class ThemeService(SettingsStore store, ThemeFiles files, WebSessi
             _ => null,
         };
         Look.Change(Own ?? ThemeShapes.Of(Theme));
+        if (_font != Look.Shapes.Font)
+        {
+            _font = Look.Shapes.Font;
+            foreach (var set in new[] { "Light", "Dark" })
+            {
+                ((ResourceDictionary)Application.Current.Resources.MergedDictionaries[1].ThemeDictionaries[set])["ContentControlThemeFontFamily"] = Look.Font;
+            }
+
+            // Controls that are there already only look it up again when they change between light and dark.
+            root.RequestedTheme = root.ActualTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
+        }
+
         root.RequestedTheme = isAlwaysDark is { } dark ? dark ? ElementTheme.Dark : ElementTheme.Light : ElementTheme.Default;
         session.ColorScheme = isAlwaysDark is { } web ? web ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light : CoreWebView2PreferredColorScheme.Auto;
         _window.AppWindow.TitleBar.PreferredTheme = isAlwaysDark is null ? TitleBarTheme.UseDefaultAppMode : HasDarkTop ? TitleBarTheme.Dark : TitleBarTheme.Light;
@@ -173,15 +200,27 @@ public sealed class ThemeService(SettingsStore store, ThemeFiles files, WebSessi
 
         Set(colors.Background, "IgBackgroundBrush", "IgSidebarBrush", "IgSidebarBrush 2");
         Set(colors.Card, "IgCardBrush", "IgGlassBrush", "AcrylicInAppFillColorDefaultBrush", "SolidBackgroundFillColorBaseBrush");
-        Set(colors.Text, "IgTextBrush", "IgNameBrush", "IgBandTextBrush", "IgSidebarTextBrush", "IgSidebarChosenTextBrush");
+        Set(colors.Text, "IgTextBrush", "IgNameBrush", "IgBandTextBrush", "IgSidebarTextBrush", "IgSidebarChosenTextBrush", "IgOtherBubbleTextBrush");
         Set(colors.SecondaryText, "IgSecondaryTextBrush");
         Set(colors.Border, "IgBorderBrush", "IgSidebarEdgeBrush");
         Set(colors.Hover, "IgHoverBrush", "IgSidebarChosenBrush");
-        Set(colors.Pressed, "IgPressedBrush", "IgSidebarHoverBrush");
+        Set(colors.Pressed, "IgPressedBrush", "IgSidebarHoverBrush", "IgOtherBubbleBrush");
         Set(colors.Accent, Accents);
         Set(Rgb.Mix(colors.Accent, colors.Background, 0.12), "AccentButtonBackgroundPointerOver");
         Set(Rgb.Mix(colors.Accent, colors.Background, 0.25), "AccentButtonBackgroundPressed");
         Set(colors.AccentText, "AccentButtonForeground", "AccentButtonForegroundPointerOver", "AccentButtonForegroundPressed", "TextOnAccentFillColorPrimaryBrush", "IgOwnBubbleTextBrush");
+        if (colors.OwnBubble is { } own)
+        {
+            Set(own.Fill, "IgOwnBubbleBrush");
+            Set(own.Text, "IgOwnBubbleTextBrush");
+        }
+
+        if (colors.OtherBubble is { } other)
+        {
+            Set(other.Fill, "IgOtherBubbleBrush");
+            Set(other.Text, "IgOtherBubbleTextBrush");
+        }
+
         if (colors.Bars is { } bars)
         {
             Set(bars.Name, "IgNameBrush");
@@ -213,7 +252,7 @@ public sealed class ThemeService(SettingsStore store, ThemeFiles files, WebSessi
             foreach (var key in (string[])[
                 "IgBackgroundBrush", "IgCardBrush", "IgGlassBrush", "IgTextBrush", "IgSecondaryTextBrush", "IgBorderBrush", "IgHoverBrush", "IgPressedBrush", "IgNameBrush",
                 "IgBandBrush", "IgBandBrush 2", "IgBandTextBrush", "IgSidebarBrush", "IgSidebarBrush 2", "IgSidebarTextBrush", "IgSidebarChosenTextBrush",
-                "IgSidebarHoverBrush", "IgSidebarChosenBrush", "IgSidebarEdgeBrush", "IgOwnBubbleTextBrush",
+                "IgSidebarHoverBrush", "IgSidebarChosenBrush", "IgSidebarEdgeBrush", "IgOwnBubbleTextBrush", "IgOtherBubbleBrush", "IgOtherBubbleTextBrush",
                 .. Accents, "AccentButtonBackgroundPointerOver", "AccentButtonBackgroundPressed",
                 "AccentButtonForeground", "AccentButtonForegroundPointerOver", "AccentButtonForegroundPressed", "TextOnAccentFillColorPrimaryBrush",
                 "AcrylicInAppFillColorDefaultBrush", "SolidBackgroundFillColorBaseBrush"])

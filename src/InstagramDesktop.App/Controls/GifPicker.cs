@@ -100,7 +100,7 @@ public sealed partial class GifPicker : UserControl
 
     private Button Create(Gif gif, double ratio)
     {
-        var frame = new Border { CornerRadius = new CornerRadius(8), Style = (Style)Application.Current.Resources["OtherBubbleStyle"] };
+        var frame = new Border { CornerRadius = new CornerRadius(8), Style = (Style)Application.Current.Resources["PlaceholderStyle"] };
         frame.SizeChanged += (_, e) => frame.Height = e.NewSize.Width * ratio;
         var button = new Button { Content = frame, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, Style = (Style)Application.Current.Resources["PlainButtonStyle"] };
         AutomationProperties.SetName(button, gif.Description.Length > 0 ? gif.Description : "GIF");

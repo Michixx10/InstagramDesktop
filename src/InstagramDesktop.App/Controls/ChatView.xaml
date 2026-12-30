@@ -9,7 +9,7 @@
     DragOver="OnDragOver"
     Drop="OnDrop"
     IsTabStop="False">
-    <Grid Background="{ThemeResource IgBackgroundBrush}">
+    <Grid Background="Transparent">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -305,16 +305,31 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <Button AutomationProperties.Name="Delete the recording" Click="OnVoiceCancelClick" Style="{StaticResource IconButtonStyle}">
                             <FontIcon FontSize="16" Glyph="&#xE74D;" />
                         </Button>
-                        <Ellipse Grid.Column="1" Width="10" Height="10" Fill="{ThemeResource IgLikedBrush}" />
-                        <TextBlock x:Name="RecordingTime" Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="Recording" />
+                        <Ellipse x:Name="RecordingDot" Grid.Column="1" Width="10" Height="10" Fill="{ThemeResource IgLikedBrush}" />
+                        <TextBlock x:Name="RecordingTime" Grid.Column="2" MinWidth="32" VerticalAlignment="Center" AutomationProperties.Name="Recording" />
+                        <controls:SoundWave x:Name="Wave" Grid.Column="3" AutomationProperties.AccessibilityView="Raw" />
+                        <TextBlock
+                            x:Name="Unheard"
+                            Grid.Row="1"
+                            Grid.ColumnSpan="5"
+                            Margin="12,4,12,6"
+                            AutomationProperties.LiveSetting="Polite"
+                            FontSize="12"
+                            Style="{StaticResource SecondaryTextStyle}"
+                            Visibility="Collapsed" />
                         <Button
-                            Grid.Column="3"
+                            Grid.Column="4"
                             AutomationProperties.Name="Send"
                             Click="OnVoiceSendClick"
                             Style="{StaticResource SendButtonStyle}"

@@ -24,7 +24,7 @@ public sealed partial class StickerView : UserControl
     private static readonly DispatcherTimer Clock = CreateClock();
 
     private readonly Image _image = new();
-    private readonly Border _waiting = new() { CornerRadius = new CornerRadius(12), Style = (Style)Application.Current.Resources["OtherBubbleStyle"] };
+    private readonly Border _waiting = new() { CornerRadius = new CornerRadius(12), Style = (Style)Application.Current.Resources["PlaceholderStyle"] };
     private MovingPicture? _picture;
     private WriteableBitmap? _bitmap;
     private int _shown;

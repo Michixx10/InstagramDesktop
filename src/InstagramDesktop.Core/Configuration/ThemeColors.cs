@@ -7,6 +7,12 @@ public sealed record ThemeColors(
     /// <summary>Set if names, the top of the window or the tabs have colours of their own.</summary>
     public BarColors? Bars { get; init; }
 
+    /// <summary>The user's own messages. Null to look like the main buttons.</summary>
+    public (uint Fill, uint Text)? OwnBubble { get; init; }
+
+    /// <summary>The messages of others. Null to look like something that is pressed.</summary>
+    public (uint Fill, uint Text)? OtherBubble { get; init; }
+
     /// <summary>Null for the light and the dark theme and the one that follows Windows.</summary>
     public static ThemeColors? Of(AppTheme theme) => theme switch
     {

@@ -62,7 +62,8 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 
 ### Messages
 
-- Text, emojis, photos, videos, voice messages and hearts. New ones arrive at once. The microphone for voice messages is a choice in Settings
+- Text, emojis, photos, videos, voice messages and hearts. New ones arrive at once
+- Voice messages show their waves, also while you record, so you see that you can be heard. The microphone is a choice in Settings
 - See who is typing, and who is active now if your own activity status is on
 - A new message shows at the top of the app while you look at something else. The time beside every message is a switch in Settings
 - Keep up to three chats at the top, and mark chats as unread
@@ -119,7 +120,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - The number of unread chats on the icon in the taskbar
 - **Save to PC** for photos and videos of posts, reels, stories and chats
 - **14 themes**: light, dark, the same as Windows, and 11 more. Two of them bring back the Instagram of 2012 and 2015, with its shapes and icons
-- **[Your own themes](docs/themes.md)**: colours, round or square corners, the layout of posts and profiles, the photo grid and the icons of the tabs. Each is one small file that you can share
+- **[Your own themes](docs/themes.md)**: colours, fonts, chat bubbles, a background picture, round or square corners, the layout of posts and profiles, the photo grid, and icons of the tabs from your own pictures or a link. Each is a small file that you can share
 - The sidebar shows only its icons, and opens when the mouse is on it. The app fits from a narrow window to a wide one
 - Works with the keyboard, has names for screen readers, and moves less when animations are off in Windows
 - Shows your last posts, stories and chats at once when it starts, and catches up by itself when the internet comes back

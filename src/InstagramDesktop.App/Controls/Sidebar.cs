@@ -91,6 +91,8 @@ public sealed partial class Sidebar : NavigationView
             _pane = Show.Parent<Grid>(_pane);
         }
 
+        // Windows makes the corners at the page round, and the page would show there.
+        ((SplitView)GetTemplateChild("RootSplitView")).CornerRadius = default;
         _logo = Show.Child<SidebarLogo>(_tabs);
         foreach (var highlight in new[] { _hover, _chosen })
         {

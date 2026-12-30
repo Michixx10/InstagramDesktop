@@ -19,6 +19,7 @@ public static class Show
     private const int MostSmall = 300;
 
     private static readonly Dictionary<string, BitmapImage> s_small = [];
+    private static readonly DispatcherTimer AgeTimer = new() { Interval = TimeSpan.FromSeconds(15) };
 
     public static Visibility WhenText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -100,6 +101,21 @@ public static class Show
                 stop();
             }
         };
+    }
+
+    /// <summary>Says how long ago something was, and goes on doing so for as long as the control is on a page.</summary>
+    public static void AgeWhileLoaded(FrameworkElement element, Action showAge)
+    {
+        void OnTick(object? sender, object e) => showAge();
+        WhileLoaded(
+            element,
+            () =>
+            {
+                showAge();
+                AgeTimer.Tick += OnTick;
+                AgeTimer.Start();
+            },
+            () => AgeTimer.Tick -= OnTick);
     }
 
     /// <summary>What pressing a page's own sidebar item does.</summary>

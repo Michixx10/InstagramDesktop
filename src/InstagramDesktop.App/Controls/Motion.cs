@@ -110,6 +110,17 @@ internal static class Motion
     public static void SlideTo(UIElement element, float x, bool animate = true, float? from = null) =>
         Slide(element, new Vector3(x, 0, 0), animate, from is { } start ? new Vector3(start, 0, 0) : null);
 
+    /// <summary>Moves something on at an even speed, for a row that never stops.</summary>
+    public static void FlowTo(UIElement element, float from, float to, TimeSpan time)
+    {
+        var flow = Compositor.CreateVector3KeyFrameAnimation();
+        flow.Target = "Translation";
+        flow.Duration = time;
+        flow.InsertKeyFrame(0, new Vector3(CanMove ? from : to, 0, 0));
+        flow.InsertKeyFrame(1, new Vector3(to, 0, 0), Compositor.CreateLinearEasingFunction());
+        element.StartAnimation(flow);
+    }
+
     public static void SlideVertically(UIElement element, float y, bool animate = true, float? from = null) =>
         Slide(element, new Vector3(0, y, 0), animate, from is { } start ? new Vector3(0, start, 0) : null);
 

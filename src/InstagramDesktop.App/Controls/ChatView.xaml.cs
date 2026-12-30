@@ -27,6 +27,10 @@ public sealed partial class ChatView : UserControl
     // A few minutes of recording.
     private const long LeastSpace = 20_000_000;
 
+    // No room is louder than this without a voice in it, from 0 to 1.
+    private const double QuietRoom = 0.008;
+    private static readonly TimeSpan LongestPause = TimeSpan.FromSeconds(4);
+
     private static readonly string[] VideoTypes = [".mp4", ".mov", ".webm"];
     private static readonly string[] PhotoTypes = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
 
@@ -34,10 +38,13 @@ public sealed partial class ChatView : UserControl
     private readonly InboxFeed _inbox = App.Services.GetRequiredService<InboxFeed>();
     private readonly Chats _chats = App.Services.GetRequiredService<Chats>();
     private readonly SettingsStore _settings = App.Services.GetRequiredService<SettingsStore>();
-    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private readonly List<string> _files = [];
     private readonly Stopwatch _recorded = new();
     private VoiceRecorder? _recorder;
+
+    // When the last sound was loud enough for a voice.
+    private TimeSpan _heardAt;
     private ScrollViewer? _scroller;
     private ChatColors? _colors;
 
@@ -46,7 +53,7 @@ public sealed partial class ChatView : UserControl
         InitializeComponent();
         Motion.FadeWithVisibility(Context);
         Motion.FadeWithVisibility(Backdrop);
-        _clock.Tick += (_, _) => RecordingTime.Text = $"{_recorded.Elapsed:m\\:ss}";
+        _clock.Tick += (_, _) => _ = ShowRecordingAsync();
         List.SizeChanged += (_, _) =>
         {
             // It is loaded without its parts while no conversation is open. Once it has a size, they are there.
@@ -555,15 +562,40 @@ public sealed partial class ChatView : UserControl
             _recorder = null;
             _actions.Report(ex is UnauthorizedAccessException
                 ? "The microphone can't be used. Check it in Windows Settings, under Privacy & security, Microphone."
-                : "This microphone can't be used. Choose another one in Settings, under Chats.");
+                : "This microphone can't be used. Choose another one in Settings, under Home and chats.");
             return;
         }
 
         _recorded.Restart();
+        _heardAt = TimeSpan.Zero;
         _clock.Start();
+        Wave.Clear();
+        Motion.Pulse(RecordingDot);
         RecordingTime.Text = "0:00";
+        Unheard.Visibility = Visibility.Collapsed;
         Recording.Visibility = Visibility.Visible;
         Writing.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Shows what the microphone hears, so the user can see that it works.</summary>
+    private async Task ShowRecordingAsync()
+    {
+        RecordingTime.Text = $"{_recorded.Elapsed:m\\:ss}";
+        if (_recorder is not { } recorder)
+        {
+            return;
+        }
+
+        var level = await recorder.ListenAsync();
+        if (level is { } heard && recorder == _recorder)
+        {
+            Wave.Add(heard, _clock.Interval);
+            _heardAt = heard > QuietRoom ? _recorded.Elapsed : _heardAt;
+        }
+
+        Show.Text(Unheard, _recorded.Elapsed - _heardAt > LongestPause
+            ? $"I can't hear you. This records from {recorder.Microphone}. You can choose another microphone in Settings, under Home and chats."
+            : "");
     }
 
     private async Task StopRecordingAsync(bool send)
@@ -597,7 +629,7 @@ public sealed partial class ChatView : UserControl
             Trace.TraceWarning($"Recording could not end: {ex.GetType().Name}");
             _actions.Report(new DriveInfo(Path.GetTempPath()).AvailableFreeSpace < LeastSpace
                 ? "Nothing was recorded, because this PC has no space left."
-                : "Nothing was recorded. If it happens again, choose another microphone in Settings, under Chats.");
+                : "Nothing was recorded. If it happens again, choose another microphone in Settings, under Home and chats.");
         }
         finally
         {

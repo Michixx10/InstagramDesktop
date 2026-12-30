@@ -82,4 +82,50 @@ public sealed class CreationTests
         Assert.Equal(200, pixels[((10 * 21) + 10) * 4]);
         Assert.True(pixels[0] < 60);
     }
+
+    [Fact]
+    public void A_quiet_voice_gets_loud_and_the_click_at_the_start_goes()
+    {
+        const int Second = VoiceSound.SamplesPerSecond;
+        static byte[] Tone(int samples, double loudness, double pitch, double middle = 0) =>
+            [.. Enumerable.Range(0, samples).SelectMany(i => BitConverter.GetBytes((short)Math.Clamp(((Math.Sin(i * pitch * 2 * Math.PI / Second) * loudness) + middle) * 32767, -32768, 32767)))];
+
+        var sound = new VoiceSound();
+        Assert.True(sound.Add(Tone(Second / 20, 0.9, 1000)) < 0.4);
+        Assert.InRange(sound.Add(Tone(Second, 0.07, 1000, middle: 0.4)[(Second / 5)..]), 0.05, 0.5);
+        var level = 0.0;
+        for (var i = 0; i < 20; i++)
+        {
+            level = sound.Add(Tone(Second / 10, 0.07, 1000, middle: 0.4));
+        }
+
+        // The voice stays as it is while it is heard, without the part that does not move.
+        Assert.InRange(level, 0.06, 0.08);
+        var (wav, loudness) = sound.Finish();
+        Assert.Equal(30, loudness.Count);
+        Assert.InRange(loudness[^2], 0.4, 0.6);
+        Assert.All(loudness, part => Assert.InRange(part, 0, 1));
+        Assert.Equal("RIFF"u8, wav.AsSpan(0, 4));
+        Assert.Equal((Second, wav.Length - 44), (BitConverter.ToInt32(wav, 24), BitConverter.ToInt32(wav, 40)));
+        Assert.InRange(BitConverter.ToInt16(wav, wav.Length - 44) / 32768.0, -1, 1);
+    }
+
+    [Fact]
+    public void Bars_go_from_the_quietest_to_the_loudest_part()
+    {
+        Assert.Equal([0, 1, 0.5], VoiceSound.Bars([0, 0.25, 1, 0.25, 0.375, 0.375], 3));
+        Assert.Equal([0, 0.5, 1], VoiceSound.Bars([0.25, 0.75], 3));
+        Assert.Equal([0.25, 0.25, 0.25], VoiceSound.Bars([0.25], 3));
+        Assert.Equal([0, 0, 0], VoiceSound.Bars([], 3));
+        Assert.Equal([0, 0, 0], VoiceSound.Bars([0, 0, 0, 0], 3));
+    }
+
+    [Fact]
+    public void Silence_stays_silence()
+    {
+        var sound = new VoiceSound();
+        Assert.Equal(0, sound.Add(new byte[20000]));
+        Assert.All(sound.Finish().Loudness, part => Assert.Equal(0, part));
+        Assert.Empty(new VoiceSound().Finish().Loudness);
+    }
 }

@@ -1,7 +1,11 @@
 using System.Diagnostics;
+using InstagramDesktop.Core.Creation;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 using Windows.Media.Core;
 using Windows.Media.Playback;
 
@@ -12,6 +16,13 @@ public sealed partial class VoiceView : UserControl
 {
     public static readonly DependencyProperty AddressProperty = DependencyProperty.Register(
         nameof(Address), typeof(string), typeof(VoiceView), new PropertyMetadata("", (view, e) => ((VoiceView)view).Set(Uri.TryCreate((string)e.NewValue, UriKind.Absolute, out var address) ? address : null, 0)));
+
+    public static readonly DependencyProperty FillProperty = DependencyProperty.Register(nameof(Fill), typeof(Brush), typeof(VoiceView), new PropertyMetadata(null));
+
+    // As on Instagram's website.
+    private const int BarCount = 28;
+    private const double BarStep = 6;
+    private const double TallestBar = 50;
 
     private static VoiceView? s_playing;
 
@@ -35,6 +46,13 @@ public sealed partial class VoiceView : UserControl
         set => SetValue(AddressProperty, value);
     }
 
+    /// <summary>What is behind it. With waves, the button and the time are cut out of their shapes in this colour.</summary>
+    public Brush? Fill
+    {
+        get => (Brush?)GetValue(FillProperty);
+        set => SetValue(FillProperty, value);
+    }
+
     /// <summary>For bindings, which cannot read an address themselves.</summary>
     public static string ToText(Uri? address) => address?.AbsoluteUri ?? "";
 
@@ -48,6 +66,32 @@ public sealed partial class VoiceView : UserControl
             Width = value ? 36 : 220;
             Progress.Visibility = Time.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
         }
+    }
+
+    /// <summary>Shows a voice message the way Instagram does, with bars that are as high as it is loud.</summary>
+    public void ShowWave(IReadOnlyList<double> loudness)
+    {
+        Progress.Visibility = Visibility.Collapsed;
+        Disc.Visibility = Wave.Visibility = Visibility.Visible;
+        Width = double.NaN;
+        (Wave.Width, Wave.Height) = ((BarCount * BarStep) - 3, TallestBar);
+        (Pill.Width, Pill.Height) = (44, 24);
+        (PlayButton.Width, PlayButton.Height, PlayIcon.FontSize) = (32, 32, 12);
+        Time.FontSize = 13;
+        Follow(PlayIcon, IconElement.ForegroundProperty, nameof(Fill));
+        Follow(Time, TextBlock.ForegroundProperty, nameof(Fill));
+        Follow(Pill, Border.BackgroundProperty, nameof(Foreground));
+        Wave.Children.Clear();
+        foreach (var (place, level) in VoiceSound.Bars(loudness, BarCount).Index())
+        {
+            var bar = new Rectangle { Width = 3, Height = Math.Max(4, level * TallestBar), RadiusX = 1.5, RadiusY = 1.5, OpacityTransition = new ScalarTransition() };
+            Canvas.SetLeft(bar, place * BarStep);
+            Canvas.SetTop(bar, (TallestBar - bar.Height) / 2);
+            Follow(bar, Shape.FillProperty, nameof(Foreground));
+            Wave.Children.Add(bar);
+        }
+
+        void Follow(FrameworkElement part, DependencyProperty property, string mine) => part.SetBinding(property, new Binding { Path = new PropertyPath(mine), Source = this });
     }
 
     /// <summary>Stops the recording that plays right now, wherever it is.</summary>
@@ -83,7 +127,12 @@ public sealed partial class VoiceView : UserControl
         var session = _player?.PlaybackSession;
         var length = session?.NaturalDuration.TotalSeconds is > 0 and var known ? known : _seconds;
         var position = session?.Position.TotalSeconds ?? 0;
-        Progress.Value = length > 0 ? Math.Min(1, position / length) : 0;
+        var part = Progress.Value = length > 0 ? Math.Min(1, position / length) : 0;
+        foreach (var (place, bar) in Wave.Children.Index())
+        {
+            bar.Opacity = _player is null || place < part * BarCount ? 1 : 0.4;
+        }
+
         Time.Text = length > 0 ? $"{TimeSpan.FromSeconds(position > 0 ? length - position : length):m\\:ss}" : "";
     }
 

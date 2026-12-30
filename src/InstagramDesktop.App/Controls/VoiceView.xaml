@@ -16,7 +16,10 @@
             Click="OnPlayClick"
             Foreground="{x:Bind Foreground, Mode=OneWay}"
             Style="{StaticResource IconButtonStyle}">
-            <FontIcon x:Name="PlayIcon" FontSize="16" Glyph="&#xF5B0;" />
+            <Grid>
+                <Ellipse x:Name="Disc" Width="28" Height="28" Fill="{x:Bind Foreground, Mode=OneWay}" Visibility="Collapsed" />
+                <FontIcon x:Name="PlayIcon" FontSize="16" Glyph="&#xF5B0;" />
+            </Grid>
         </Button>
         <ProgressBar
             x:Name="Progress"
@@ -25,6 +28,9 @@
             AutomationProperties.Name="Position"
             Foreground="{x:Bind Foreground, Mode=OneWay}"
             Maximum="1" />
-        <TextBlock x:Name="Time" Grid.Column="2" VerticalAlignment="Center" FontSize="12" />
+        <Canvas x:Name="Wave" Grid.Column="1" VerticalAlignment="Center" Visibility="Collapsed" />
+        <Border x:Name="Pill" Grid.Column="2" VerticalAlignment="Center" CornerRadius="12">
+            <TextBlock x:Name="Time" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" />
+        </Border>
     </Grid>
 </UserControl>

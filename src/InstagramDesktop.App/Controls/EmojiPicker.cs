@@ -86,7 +86,7 @@ public static class EmojiPicker
             var content = new Grid { Width = 44, Height = 44 };
             if (isOn)
             {
-                content.Children.Add(new Border { CornerRadius = new CornerRadius(22), Style = (Style)Application.Current.Resources["OtherBubbleStyle"] });
+                content.Children.Add(new Border { CornerRadius = new CornerRadius(22), Style = (Style)Application.Current.Resources["PlaceholderStyle"] });
             }
 
             sign.HorizontalAlignment = HorizontalAlignment.Center;

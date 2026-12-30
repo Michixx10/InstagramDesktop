@@ -14,6 +14,7 @@ public sealed partial class SidebarLogo : UserControl
     public SidebarLogo()
     {
         InitializeComponent();
+        Look.Follow(this, static logo => logo.Wordmark.FontFamily = logo.Letters.FontFamily = Look.LogoFont);
         _themes.Changed += Update;
     }
 

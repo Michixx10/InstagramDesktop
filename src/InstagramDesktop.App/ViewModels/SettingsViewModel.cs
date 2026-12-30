@@ -107,7 +107,8 @@ public sealed class SettingsViewModel(IntegrationStatusViewModel integration, Se
     /// <summary>The place of the chosen one. The first follows Windows, and stands in for one that is not there.</summary>
     public int MicrophoneIndex
     {
-        get => Math.Max(0, _microphones.ToList().FindIndex(known => known.Id == store.Current.Microphone));
+        // The box keeps a place that it got before its list is there, and would then choose the first one by itself.
+        get => _microphones.Count == 0 ? -1 : Math.Max(0, _microphones.ToList().FindIndex(known => known.Id == store.Current.Microphone));
         set
         {
             // The box reports -1 while its list changes.

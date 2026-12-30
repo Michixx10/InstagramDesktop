@@ -26,7 +26,8 @@ public static class MediaFlyout
         var close = CreateButton("Close", "\uE711");
         var buttons = new StackPanel
         {
-            Margin = new Thickness(8),
+            // Below the window's own buttons, which are in front of this and take the clicks.
+            Margin = new Thickness(8, 40, 8, 8),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
             Children = { save, close },

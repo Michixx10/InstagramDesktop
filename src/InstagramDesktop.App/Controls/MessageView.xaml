@@ -97,7 +97,11 @@
                                         Style="{StaticResource OwnBubbleTextStyle}"
                                         TextAlignment="DetectFromContent"
                                         TextWrapping="Wrap" />
-                                    <TextBlock x:Name="OtherText" TextAlignment="DetectFromContent" TextWrapping="Wrap" />
+                                    <TextBlock
+                                        x:Name="OtherText"
+                                        Style="{StaticResource OtherBubbleTextStyle}"
+                                        TextAlignment="DetectFromContent"
+                                        TextWrapping="Wrap" />
                                 </Grid>
                             </Border>
                         </StackPanel>

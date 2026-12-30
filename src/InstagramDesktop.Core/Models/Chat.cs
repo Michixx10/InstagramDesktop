@@ -170,6 +170,9 @@ public sealed record Attachment(
     AttachmentKind Kind, Uri? Preview, Uri? Address, double Ratio, string Title = "", string Text = "", string Path = "", Uri? Link = null, double Seconds = 0)
 {
     public bool IsVideo => Kind == AttachmentKind.Video || Path.StartsWith("/reel", StringComparison.Ordinal);
+
+    /// <summary>How loud a voice message is over time. Only the differences matter.</summary>
+    public IReadOnlyList<double> Loudness { get; init; } = [];
 }
 
 /// <param name="IsNotice">Written by Instagram, such as "liked a message".</param>

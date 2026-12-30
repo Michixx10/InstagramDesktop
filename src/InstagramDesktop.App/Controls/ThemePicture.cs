@@ -28,11 +28,15 @@ public static class ThemePicture
         return new Grid { Children = { Draw(themes.ColorsOf(AppTheme.Light), ThemeShapes.Of(theme)), dark } };
     }
 
-    public static FrameworkElement Create(ThemeService themes, OwnTheme theme) => Draw(themes.ColorsOf(theme), theme);
+    public static FrameworkElement Create(ThemeService themes, OwnTheme theme) => Draw(themes.ColorsOf(theme), theme, themes.WallpaperOf(theme, (int)Width * 2));
 
-    private static Grid Draw(IReadOnlyDictionary<string, Color> colors, ThemeShapes shapes)
+    private static Grid Draw(IReadOnlyDictionary<string, Color> colors, ThemeShapes shapes, Brush? wallpaper = null)
     {
         var picture = new Grid { Width = Width, Height = Height, Background = Brush("IgBackgroundBrush"), CornerRadius = new CornerRadius(8) };
+        if (wallpaper is not null)
+        {
+            picture.Children.Add(new Border { Background = wallpaper });
+        }
 
         // The post, with a name, a photo and a button.
         var isFlat = shapes.Posts == PostFrame.Flat;

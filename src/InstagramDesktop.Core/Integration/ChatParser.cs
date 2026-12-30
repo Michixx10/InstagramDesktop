@@ -604,7 +604,10 @@ public static class ChatParser
 
         foreach (var voice in Items(content, "audio_attachments"))
         {
-            yield return new Attachment(AttachmentKind.Voice, null, Address(voice, "attachment_cdn_url"), 0, Seconds: LongNumber(voice, "playable_duration_ms") / 1000d);
+            yield return new Attachment(AttachmentKind.Voice, null, Address(voice, "attachment_cdn_url"), 0, Seconds: LongNumber(voice, "playable_duration_ms") / 1000d)
+            {
+                Loudness = [.. Items(voice, "waveform_data").Select(level => double.TryParse(level.ToString(), CultureInfo.InvariantCulture, out var value) ? value : 0)],
+            };
         }
 
         // A photo from the camera that its sender let stay in the chat (2) is an ordinary one. Instagram sends the website

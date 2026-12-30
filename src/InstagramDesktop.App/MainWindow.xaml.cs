@@ -14,7 +14,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Foundation;
 using Windows.System;
 
@@ -55,6 +57,7 @@ public sealed partial class MainWindow : Window
     private readonly Stack<(Type Page, object Parameter)> _back = [];
 
     private PostGrid? _explore;
+    private string? _wallpaper;
     private bool _isUnseen;
     private bool _isQuitting;
 
@@ -74,8 +77,18 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(IconFile);
         _taskbarCount = new TaskbarCount(this);
+        Look.Follow(BandName, static name => name.FontFamily = Look.LogoFont);
+
+        // Everything inside of these takes the font from them, except for controls that have a style of their own.
+        Look.Follow(NoticeText, static text => text.FontFamily = Look.Font);
+        foreach (var part in new Control[] { Navigation, Side, Viewer, Incoming })
+        {
+            Look.Follow(part, static control => control.FontFamily = Look.Font);
+        }
+
         themes.Changed += () =>
         {
+            ShowWallpaper(themes);
             BandWords.Visibility = Show.When(themes.HasBand);
             foreach (var item in _items)
             {
@@ -903,6 +916,22 @@ public sealed partial class MainWindow : Window
         {
             GoBack();
         }
+    }
+
+    private void ShowWallpaper(ThemeService themes)
+    {
+        if (themes.Wallpaper == _wallpaper)
+        {
+            // Loading the same picture again would make it flash while the user tries how strong it should be.
+            Wallpaper.Background?.Opacity = themes.Own!.WallpaperStrength / 100.0;
+            return;
+        }
+
+        _wallpaper = themes.Wallpaper;
+        var brush = themes.Own is { } own ? themes.WallpaperOf(own, 1920) : null;
+        brush?.ImageOpened += (_, _) => Motion.FadeIn(Wallpaper);
+        brush?.ImageFailed += (_, _) => _actions.Report("The background picture of your theme can't be shown.");
+        Wallpaper.Background = brush;
     }
 
     private void OnDisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)

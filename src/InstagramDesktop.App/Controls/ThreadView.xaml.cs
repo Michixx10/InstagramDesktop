@@ -22,6 +22,7 @@ public sealed partial class ThreadView : UserControl
     {
         InitializeComponent();
         Show.WhileLoaded(this, () => _inbox.ActiveChanged += UpdateActive, () => _inbox.ActiveChanged -= UpdateActive);
+        Show.AgeWhileLoaded(this, ShowAge);
     }
 
     public ChatThread? Thread
@@ -42,7 +43,7 @@ public sealed partial class ThreadView : UserControl
         Preview.Text = thread.Preview;
         Preview.Opacity = thread.IsUnread ? 1 : 0.65;
         Title.FontWeight = Preview.FontWeight = thread.IsUnread ? FontWeights.SemiBold : FontWeights.Normal;
-        Age.Text = thread.LastAt > DateTimeOffset.UnixEpoch ? $"· {FeedText.Age(thread.LastAt, DateTimeOffset.Now)}" : "";
+        ShowAge();
         Pinned.Visibility = Show.When(thread.IsPinned);
         Muted.Visibility = Show.When(thread.IsMuted);
         Dot.Visibility = Show.When(thread.IsUnread);
@@ -51,6 +52,8 @@ public sealed partial class ThreadView : UserControl
         // The list reads this for the whole row.
         AutomationProperties.SetName(Show.Parent<ListViewItem>(this) ?? (DependencyObject)this, Describe(thread));
     }
+
+    private void ShowAge() => Age.Text = Thread is { } thread && thread.LastAt > DateTimeOffset.UnixEpoch ? $"· {FeedText.Age(thread.LastAt, DateTimeOffset.Now)}" : "";
 
     private void UpdateActive() => ActiveDot.Visibility = Show.When(Thread is { } thread && _inbox.IsActive(thread));
 

@@ -4,7 +4,7 @@ Last updated: 2026-12-30
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.15.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.16.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -148,6 +148,18 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.16.0
+
+- Own themes with another font, own bubbles in three shapes, and a background picture at 30, 45 and 100 %: in chats, on a profile and in Settings, with invented people. Every word on screen had the chosen font, except emojis and the word Instagram
+- Icons from PNG, SVG, ICO, JPG and WebP files, and from two real links. A page, an address without https, one that does not exist, a broken picture and an empty drawing are refused with a reason
+- A theme with missing pictures, one with a file that is no picture, one with an unknown font, one with a link and a broken one. "Undo all changes" and "Delete theme" take away the copies of pictures that nothing needs
+- Why voice messages were empty: only levels were measured. With the filters of the driver, one microphone fell silent after a second. Without them, it kept hearing the room
+- Waves while recording from a real microphone, thrown away afterwards. The new look in dark, light, an own theme and a chat with colours from Instagram
+- The chosen microphone stays after a fresh start and opening Settings
+- The time in the list of chats went from "now" to 1 minute by itself
+- The left edge of the menu, measured in loud colours: open, closed, with a band and in a narrow window
+- Not checked: a voice message with a real voice on a phone, and a theme on another PC
 
 ## Checked for version 1.15.0
 
@@ -365,7 +377,7 @@ Not checked: a note with a chosen part that is really shared.
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - Without the live connection, the app looks for more every 20 seconds for 10 minutes after the first message, because Instagram only counts conversations.
 
-298 automated tests pass (286 xUnit, 12 pytest).
+362 automated tests pass (350 xUnit, 12 pytest).
 
 ## Integration limits
 

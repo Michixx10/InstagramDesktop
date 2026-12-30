@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.16.0
+
+### Added
+
+- **More to change in your own themes**: the font, the colours and shape of chat bubbles, and a picture behind all pages. The app tells you when a picture makes words hard to read
+- **Your own icons for the tabs**, from a file or a link to a picture. Shapes in one colour take the colour of the theme, and other pictures keep theirs
+- **See your voice while you record.** Waves move with it, and the app says so if it can't hear you, with the name of the microphone it listens to
+
+### Changed
+
+- **A new look for voice messages**: a round play button, the waves of the voice, and how long it is. The waves fill while it plays
+
+### Fixed
+
+- **Voice messages could be empty, with only the sound of the room.** The noise filter of some microphones took the voice for noise. The app now records without it, takes out the hum itself, and makes quiet voices louder
+- **The microphone you chose went back to the one from Windows** when you opened Settings for the first time after a start. If you had chosen one, please look at it once more
+- **The time in the list of chats stayed at "now"** until something new happened there. Now it goes on, and so do the times in Notifications, comments and posts
+- The thin white line at the left edge of the menu is gone
+- Save and Close on a large picture were under the buttons of the window
+
 ## 1.15.0
 
 ### Added

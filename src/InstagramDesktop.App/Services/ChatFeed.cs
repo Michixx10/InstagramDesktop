@@ -508,7 +508,7 @@ public sealed partial class ChatFeed : ObservableObject
         new Attachment(isVideo ? AttachmentKind.Video : AttachmentKind.Photo, isVideo ? null : new Uri(file), isVideo ? new Uri(file) : null, 1), () => _chats.UploadAsync(file));
 
     public Task SendVoiceAsync(string file, double seconds, IReadOnlyList<double> loudness) => SendUploadAsync(
-        new Attachment(AttachmentKind.Voice, null, new Uri(file), 0, Seconds: seconds), () => _chats.UploadVoiceAsync(file, loudness));
+        new Attachment(AttachmentKind.Voice, null, new Uri(file), 0, Seconds: seconds) { Loudness = loudness }, () => _chats.UploadVoiceAsync(file, loudness));
 
     /// <summary>Shows a change to the conversation itself at once.</summary>
     public void Change(ChatThread thread)

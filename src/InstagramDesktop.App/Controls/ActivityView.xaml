@@ -25,7 +25,7 @@
                 </VisualState>
                 <VisualState x:Name="Comment">
                     <VisualState.Setters>
-                        <Setter Target="Sign.Background" Value="{ThemeResource IgOwnBubbleBrush}" />
+                        <Setter Target="Sign.Background" Value="{ThemeResource AccentButtonBackground}" />
                         <Setter Target="SignIcon.Glyph" Value="&#xE90A;" />
                     </VisualState.Setters>
                 </VisualState>
@@ -88,7 +88,7 @@
                         BorderBrush="{ThemeResource IgBackgroundBrush}"
                         BorderThickness="2"
                         CornerRadius="11">
-                        <FontIcon x:Name="SignIcon" FontSize="10" Foreground="{ThemeResource IgOwnBubbleTextBrush}" />
+                        <FontIcon x:Name="SignIcon" FontSize="10" Foreground="{ThemeResource AccentButtonForeground}" />
                     </Grid>
                 </Grid>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">

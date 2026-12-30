@@ -48,6 +48,12 @@ public sealed class OwnThemeTests : IDisposable
     [InlineData("""{ "name": "a", "background": "blue", "text": "#F2F2F2", "accent": "#FEE715" }""")]
     [InlineData("""{ "name": "a", "background": "#101820", "text": "#F2F2F2", "accent": "#FEE715", "pictures": "star" }""")]
     [InlineData("""{ "name": "a", "background": "#101820", "text": "#F2F2F2", "accent": "#FEE715", "tabIcons": { "home": "A" } }""")]
+    [InlineData("""{ "name": "a", "background": "#101820", "text": "#F2F2F2", "accent": "#FEE715", "tabIcons": { "home": "https://example.com/a.png" } }""")]
+    [InlineData("""{ "name": "a", "background": "#101820", "text": "#F2F2F2", "accent": "#FEE715", "tabIcons": { "home": "..\\a.png" } }""")]
+    [InlineData("""{ "name": "a", "background": "#101820", "text": "#F2F2F2", "accent": "#FEE715", "wallpaper": "\\\\server\\share\\a.png" }""")]
+    [InlineData("""{ "name": "a", "background": "#101820", "text": "#F2F2F2", "accent": "#FEE715", "wallpaper": "a.exe" }""")]
+    [InlineData("""{ "name": "a", "background": "#101820", "text": "#F2F2F2", "accent": "#FEE715", "font": "\\\\server\\a.ttf#A" }""")]
+    [InlineData("""{ "name": "a", "background": "#101820", "text": "#F2F2F2", "accent": "#FEE715", "bubbles": "round" }""")]
     public void Anything_else_is_refused(string text) => Assert.Throws<JsonException>(() => OwnTheme.Parse(text));
 
     [Fact]
@@ -56,6 +62,103 @@ public sealed class OwnThemeTests : IDisposable
         var theme = OwnTheme.Parse(Small.Replace("}", """, "corners": 900, "columns": 1, "gap": -5, "tabIcons": { "HOME": "e734" }, }"""));
         Assert.Equal((24, 2, 0), (theme.Corners, theme.Columns, theme.Gap));
         Assert.Equal("E734", theme.TabIcons["Home"]);
+
+        theme = OwnTheme.Parse(Small.Replace("}", """, "bubbleCorners": 99, "wallpaperStrength": 101, "font": "  " }"""));
+        Assert.Equal((24, 100, null), (theme.RoundBubble(), theme.WallpaperStrength, theme.Font));
+    }
+
+    [Fact]
+    public void Messages_have_colours_and_shapes_of_their_own()
+    {
+        var usual = OwnTheme.Parse(Small);
+        Assert.Null(usual.Colors.OwnBubble);
+        Assert.Equal((18.0, (18.0, 4.0)), (usual.RoundBubble(), usual.RoundBubbleSide(isFirst: true, isLast: false)));
+
+        var theme = OwnTheme.Parse(Small.Replace("}", """, "ownBubbles": "#FFFFFF", "otherBubbles": "#F0F0F0", "bubbles": "pointed", "bubbleCorners": 10 }"""));
+        Assert.Equal((Rgb.White, Rgb.Black), theme.Colors.OwnBubble);
+        Assert.Equal((0xF0F0F0u, Rgb.Black), theme.Colors.OtherBubble);
+        Assert.Equal((10.0, 10.0), theme.RoundBubbleSide(isFirst: true, isLast: false));
+        Assert.Equal((10.0, 0.0), theme.RoundBubbleSide(isFirst: false, isLast: true));
+        Assert.Equal((10.0, 10.0), (theme with { Bubbles = BubbleShape.Separate }).RoundBubbleSide(isFirst: false, isLast: true));
+        Assert.Equal(0, OwnTheme.Parse(Small.Replace("}", """, "corners": 0 }""")).RoundBubble());
+    }
+
+    [Fact]
+    public void A_strong_picture_can_make_words_hard_to_read()
+    {
+        var theme = OwnTheme.Parse(Small.Replace("}", """, "wallpaper": "hut.jpg" }"""));
+        Assert.True(theme.HasReadableWallpaper);
+        Assert.False((theme with { WallpaperStrength = 100 }).HasReadableWallpaper);
+        Assert.True((theme with { WallpaperStrength = 100, Wallpaper = null }).HasReadableWallpaper);
+    }
+
+    [Fact]
+    public void Pictures_stay_beside_the_themes_that_use_them()
+    {
+        var theme = Files.Save(OwnTheme.Parse(Small));
+        var (first, second) = (Path.Combine(_directory.FullName, "a.png"), Path.Combine(_directory.FullName, "b.jpg"));
+        File.WriteAllText(first, "first");
+        File.WriteAllText(second, "second");
+        var (icon, photo) = (Files.AddPicture(theme, first), Files.AddPicture(theme, second));
+        Assert.StartsWith("night-picture-", icon, StringComparison.Ordinal);
+        Assert.Equal((".png", ".jpg"), (Path.GetExtension(icon), Path.GetExtension(photo)));
+        Assert.Equal(icon, Files.AddPicture(theme, first));
+
+        // One that the user put there is never touched.
+        string[] own = [.. new[] { "of-mine", "holidays", "of-the-hut" }.Select(name => Path.Combine(Files.Folder, $"night-picture-{name}.png"))];
+        foreach (var path in own)
+        {
+            File.WriteAllText(path, "own");
+        }
+
+        theme = Files.Save(theme with { TabIcons = new Dictionary<string, string> { ["Home"] = icon, ["Search"] = "E734" } });
+        Assert.Empty(Files.ReadAll().Problems);
+        Files.DeleteUnusedPictures(theme);
+        Assert.NotNull(Files.PathOf(icon));
+        Assert.Null(Files.PathOf(photo));
+        Assert.All(own, path => Assert.True(File.Exists(path)));
+
+        // A copy of the theme uses the same picture.
+        var copy = Files.Save(theme with { File = "", Name = "Copy" });
+        Files.Delete(theme);
+        Files.DeleteUnusedPictures(theme);
+        Assert.NotNull(Files.PathOf(icon));
+
+        // As long as a file cannot be read, nobody knows what it needs.
+        File.WriteAllText(Path.Combine(Files.Folder, copy.File), "{");
+        Files.DeleteUnusedPictures(theme);
+        Assert.NotNull(Files.PathOf(icon));
+        Files.Delete(copy);
+        Files.DeleteUnusedPictures(theme);
+        Assert.Null(Files.PathOf(icon));
+        Assert.Null(Files.PathOf(null));
+    }
+
+    [Fact]
+    public void A_picture_that_is_missing_is_named()
+    {
+        Files.Save(OwnTheme.Parse(Small.Replace("}", """, "wallpaper": "hut.jpg", "tabIcons": { "Home": "house.png" } }""")));
+        var (themes, problems) = Files.ReadAll();
+        Assert.Single(themes);
+        Assert.Equal(["Night needs the picture house.png, which is not in the themes folder.", "Night needs the picture hut.jpg, which is not in the themes folder."], problems);
+    }
+
+    [Fact]
+    public void A_copy_keeps_fonts_and_bubbles()
+    {
+        var theme = OwnTheme.Parse(Small.Replace("}", """, "font": "Georgia", "logoFont": "Impact", "bubbles": "separate", "bubbleCorners": 3 }"""));
+        var copy = OwnTheme.From("Copy", theme.Colors, theme);
+        Assert.Equal(("Georgia", "Impact", BubbleShape.Separate, 3), (copy.Font, copy.LogoFont, copy.Bubbles, copy.BubbleCorners));
+    }
+
+    [Fact]
+    public void An_icon_in_one_colour_is_told_from_a_picture()
+    {
+        byte[] hole = [0, 0, 0, 0], edge = [90, 90, 90, 120], black = [0, 0, 0, 255], grey = [9, 9, 9, 255], red = [0, 0, 255, 255];
+        Assert.True(Rgb.IsShape([.. hole, .. edge, .. black, .. grey]));
+        Assert.False(Rgb.IsShape([.. hole, .. black, .. red]));
+        Assert.False(Rgb.IsShape([.. black, .. black]));
+        Assert.False(Rgb.IsShape([.. hole, .. edge]));
     }
 
     [Theory]

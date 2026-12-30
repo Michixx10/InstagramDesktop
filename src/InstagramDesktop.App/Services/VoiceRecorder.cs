@@ -1,23 +1,30 @@
-using System.Buffers.Binary;
+using System.Runtime.InteropServices.WindowsRuntime;
+using InstagramDesktop.Core.Creation;
 using Windows.Devices.Enumeration;
+using Windows.Media;
 using Windows.Media.Capture;
 using Windows.Media.Devices;
 using Windows.Media.MediaProperties;
-using Windows.Storage;
+using Windows.Storage.Streams;
 
 namespace InstagramDesktop.App.Services;
 
-/// <summary>Records the microphone into a file.</summary>
+/// <summary>Records the microphone, and can be listened to meanwhile.</summary>
 public sealed partial class VoiceRecorder : IDisposable
 {
-    private const int SamplesPerSecond = 44100;
-    private const int LevelsPerSecond = 10;
+    private const string CanBeRaw = "System.Devices.AudioDevice.RawProcessingSupported";
 
     // Even in a quiet room, a real microphone is louder. A virtual one that nothing plays into is not.
     private const double Silence = 0.0001;
 
     private readonly MediaCapture _capture = new();
-    private readonly string _file = FilePicker.NewFile(".wav");
+    private readonly InMemoryRandomAccessStream _heard = new();
+    private readonly VoiceSound _sound = new();
+    private Task<double?> _listening = Task.FromResult<double?>(null);
+    private ulong _read;
+
+    /// <summary>What Windows calls the microphone that is used.</summary>
+    public string Microphone { get; private set; } = "";
 
     /// <summary>The microphones that are there now. The first entry follows Windows and has no id.</summary>
     public static async Task<IReadOnlyList<(string Id, string Name)>> ListAsync()
@@ -31,66 +38,83 @@ public sealed partial class VoiceRecorder : IDisposable
     /// <exception cref="UnauthorizedAccessException">Windows does not let apps use the microphone.</exception>
     public async Task StartAsync(string microphone)
     {
+        var found = await DeviceInformation.FindAllAsync(MediaDevice.GetAudioCaptureSelector(), [CanBeRaw]);
+        var device = found.FirstOrDefault(device => device.Id == microphone) ?? found.FirstOrDefault(device => device.Id == MediaDevice.GetDefaultAudioCaptureId(AudioDeviceRole.Default));
+        Microphone = device?.Name ?? "";
         await _capture.InitializeAsync(new MediaCaptureInitializationSettings
         {
-            AudioDeviceId = (await ListAsync()).Any(known => known.Id == microphone) ? microphone : "",
+            AudioDeviceId = device?.Id ?? "",
+
+            // The noise filters of some sound drivers take a voice for noise, and nothing but the room is left.
+            AudioProcessing = device?.Properties.GetValueOrDefault(CanBeRaw) is true ? AudioProcessing.Raw : AudioProcessing.Default,
             StreamingCaptureMode = StreamingCaptureMode.Audio,
             MediaCategory = MediaCategory.Speech,
         });
-        await File.WriteAllBytesAsync(_file, []);
         var profile = MediaEncodingProfile.CreateWav(AudioEncodingQuality.High);
-        profile.Audio = AudioEncodingProperties.CreatePcm(SamplesPerSecond, 1, 16);
-        await _capture.StartRecordToStorageFileAsync(profile, await StorageFile.GetFileFromPathAsync(_file));
+        profile.Audio = AudioEncodingProperties.CreatePcm(VoiceSound.SamplesPerSecond, 1, 16);
+        await _capture.StartRecordToStreamAsync(profile, _heard);
     }
 
-    /// <summary>Finishes the file.</summary>
-    /// <returns>The file, its length in seconds, and how loud it is over time from 0 to 1.</returns>
+    /// <summary>Takes in what was heard since the last time.</summary>
+    /// <returns>How loud it was from 0 to 1, or null if nothing new has come.</returns>
+    public Task<double?> ListenAsync() => _listening = ListenAfterAsync(_listening);
+
+    /// <summary>Finishes the recording.</summary>
+    /// <returns>Its file, its length in seconds, and how loud it is over time from 0 to 1.</returns>
     /// <exception cref="InvalidOperationException">There is no sound in it.</exception>
     public async Task<(string File, double Seconds, IReadOnlyList<double> Loudness)> StopAsync()
     {
         await _capture.StopRecordAsync();
-        var levels = Loudness(await File.ReadAllBytesAsync(_file));
+        await ListenAsync();
+        var (wav, levels) = await Task.Run(_sound.Finish);
         if (!levels.Any(level => level > Silence))
         {
-            File.Delete(_file);
             throw new InvalidOperationException("Nothing was recorded.");
         }
 
-        return (_file, (double)levels.Count / LevelsPerSecond, levels);
+        var file = FilePicker.NewFile(".wav");
+        await File.WriteAllBytesAsync(file, wav);
+        return (file, (double)levels.Count / VoiceSound.LevelsPerSecond, levels);
     }
 
     /// <summary>Stops without keeping anything.</summary>
     public async Task CancelAsync()
     {
-        try
-        {
-            await _capture.StopRecordAsync();
-        }
-        finally
-        {
-            File.Delete(_file);
-        }
+        await _capture.StopRecordAsync();
+        await _listening;
     }
 
-    public void Dispose() => _capture.Dispose();
-
-    /// <summary>Reads the loudest sample of each tenth of a second from a WAV file with one 16-bit channel.</summary>
-    internal static IReadOnlyList<double> Loudness(ReadOnlySpan<byte> wav)
+    public void Dispose()
     {
-        var start = wav.IndexOf("data"u8);
-        List<double> levels = [];
-        for (var at = start < 0 ? wav.Length : start + 8; at < wav.Length; at += SamplesPerSecond / LevelsPerSecond * 2)
-        {
-            var part = wav[at..Math.Min(wav.Length, at + (SamplesPerSecond / LevelsPerSecond * 2))];
-            var peak = 0;
-            for (var i = 0; i + 1 < part.Length; i += 2)
-            {
-                peak = Math.Max(peak, Math.Abs((int)BinaryPrimitives.ReadInt16LittleEndian(part[i..])));
-            }
+        _capture.Dispose();
+        _heard.Dispose();
+    }
 
-            levels.Add(peak / 32768d);
+    private async Task<double?> ListenAfterAsync(Task last)
+    {
+        await last;
+        var size = _heard.Size;
+        if (size <= _read)
+        {
+            return null;
         }
 
-        return levels;
+        using var part = _heard.GetInputStreamAt(_read);
+        var sound = (await part.ReadAsync(new Windows.Storage.Streams.Buffer((uint)(size - _read)), (uint)(size - _read), InputStreamOptions.None)).ToArray();
+        var start = 0;
+        if (_read == 0)
+        {
+            // It is written as a WAV file, whose sound starts after this word and a number.
+            start = sound.AsSpan().IndexOf("data"u8) + 8;
+            if (start < 8 || start > sound.Length)
+            {
+                return null;
+            }
+        }
+
+        // Half a sample waits for its other half.
+        var whole = start + ((sound.Length - start) / 2 * 2);
+        _read += (ulong)whole;
+        return _sound.Add(sound.AsSpan(start..whole));
     }
 }

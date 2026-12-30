@@ -1,6 +1,6 @@
 # Your own themes
 
-A theme changes the colours of the app, and also its shapes: how round everything is, how posts and profiles are laid out, the photo grid and the icons of the tabs.
+A theme changes the colours of the app, and also its shapes: how round everything is, how posts and profiles are laid out, the photo grid and the icons of the tabs. It can bring its own font, chat bubbles and a background picture.
 
 <img src="images/themes.webp" alt="Four themes: a profile in Instagram 2012 with square pictures and a box of numbers, a post in Instagram 2015 with a blue band, a profile on a very round dark card with a yellow link, and a post without any round corner and with buttons that have words" width="100%">
 
@@ -16,16 +16,18 @@ A theme changes the colours of the app, and also its shapes: how round everythin
 
 **Edit** opens your theme again later. **Undo all changes** goes back to how it was when you opened it. **Delete theme** removes it, and the app goes back to the theme you had before.
 
+<img src="images/theme-chats.webp" alt="A chat in a theme of its own: another font, green and yellow voice messages with a point, mountains behind the page, and a star, a cloud and a flame as icons of the tabs. Beside it is the panel Your theme with fonts and chats" width="100%">
+
 For the look of old Instagram, start from **Instagram 2012** or **Instagram 2015**.
 
 ## Share one
 
 Each theme is one small file. **Themes folder** in Settings opens the folder with all of them, which is `%LOCALAPPDATA%\InstagramDesktop\themes`.
 
-- To give a theme to someone, send them its file.
-- To use one you got, put the file into that folder and open Settings again.
+- To give a theme to someone, send them its file. If it has a background picture or icons of your own, send those too. They are in the same folder, and their names start like the theme, such as `night-picture-1a2b3c4d.jpg`.
+- To use one you got, put all of its files into that folder and open Settings again.
 
-A theme is only a list of colours and choices. It can't run anything, load anything from the internet, or read your account.
+A theme is only a list of colours, choices and names of pictures beside it. It can't run anything, load anything from the internet, or read your account.
 
 ## Write one by hand
 
@@ -86,7 +88,7 @@ A colour is written like `#1A2B3C`. The first three have to be there. Without on
 | --- | --- | --- |
 | `background` | Background | Behind everything. It also decides whether the theme is light or dark |
 | `text` | Text | Most words and icons |
-| `accent` | Buttons and links | The main buttons, links, switches and your own messages |
+| `accent` | Buttons and links | The main buttons, links and switches, and your own messages if `ownBubbles` is not there |
 | `accentText` | | Words on these buttons |
 | `card` | Cards and posts | Posts, cards and groups of settings |
 | `quietText` | Quiet text | Times, notes and other small words |
@@ -97,8 +99,10 @@ A colour is written like `#1A2B3C`. The first three have to be there. Without on
 | `tabs` | Tabs in another colour | Behind the tabs |
 | `tabsEnd` | Tabs, lower edge | The tabs go over into this colour |
 | `tabsText` | Icons and words there | Icons and names of the tabs |
+| `ownBubbles` | Your messages | Your own messages in chats |
+| `otherBubbles` | Messages of others | The messages of everyone else |
 
-If words could not be seen at all on what is behind them, the app makes them black or white, so you can always find the way back.
+If words could not be seen at all on what is behind them, the app makes them black or white, so you can always find the way back. In messages with a colour of your choice, the app picks words that are easy to read.
 
 ### Shapes
 
@@ -109,6 +113,33 @@ If words could not be seen at all on what is behind them, the app makes them bla
 | `posts` | Posts | `framed`: a card with round corners. `flat`: from edge to edge, with only a line between posts |
 | `buttons` | Below a post | `icons`, or `words` for buttons that say Like and Comment |
 | `profile` | Top of a profile | `open`, `card`, or `classic` for a card with the numbers in a box and the buttons below them |
+
+### Fonts
+
+| Field | In the app | Values |
+| --- | --- | --- |
+| `font` | All words | The name of a font on this PC, such as `Georgia` |
+| `logoFont` | The word Instagram | The same, only for the name of the app |
+
+Someone who gets your theme and does not have the font sees the usual one.
+
+### Chats
+
+| Field | In the app | Values |
+| --- | --- | --- |
+| `bubbles` | Shape | `joined`: several messages of one person look like one piece. `separate`: each one stands alone. `pointed`: the last one has a sharp corner on the side of the person who wrote it |
+| `bubbleCorners` | Round corners | `0` to `24`. Without it, messages follow `corners` |
+
+A chat that has a theme from Instagram keeps the colours of that, because everyone in it sees them.
+
+### Background picture
+
+| Field | In the app | Values |
+| --- | --- | --- |
+| `wallpaper` | Picture | The name of a JPG, PNG or WebP file beside the theme, such as `hut.jpg`. No links and no other folders |
+| `wallpaperStrength` | How strong it is | `0` (not to be seen) to `100` (as it is). Without it, `30` |
+
+The picture is behind all pages, but not behind the tabs or the panels at the side. The app tells you if it is so strong that words get hard to read. A picture that you choose in the app is copied, made smaller if it is very large, and the copy does not say where it was taken.
 
 ### Photo grid
 
@@ -126,8 +157,15 @@ This is for profiles and Explore.
 
 `tabIcons` replaces single ones. On the left is the tab: `Home`, `Search`, `Explore`, `Reels`, `Messages`, `Notifications`, `Create`, `Profile` or `Settings`. On the right is the code of an icon. The app offers 48 of them, and in the file you can use [every icon of Windows](https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font#icon-list), such as `E734` for a star, `E722` for a camera or `E753` for a cloud.
 
+An icon can also be a picture of your own. In the app, press an icon and then **Choose a file**, or paste a link to a picture and press **Use this link**. PNG, SVG, JPG, WebP and ICO work, up to 5 MB. The link has to open the picture itself, not a page that shows it: press the picture with the right mouse button and copy its address. The app fetches it once and keeps a small copy beside the theme.
+
+In the file, the name of a JPG, PNG or WebP beside the theme stands in place of the code: `"tabIcons": { "Home": "house.png" }`.
+
+A shape in one colour on a see-through background takes the colour of the tabs, like the other icons. A picture with several colours keeps them. Pictures that are square and simple look best, because an icon is small.
+
 ## If something is wrong
 
 - **The theme is not in Settings.** Look below the themes there. If the app can't read a file, it says which one and why.
+- **A picture is missing.** Settings names it. Put it into the themes folder, with the same name.
 - **It looks different from the file.** A number that is too high or too low becomes the nearest one that is allowed. A field with a wrong name is left out.
 - **Nothing changes.** If Windows is set to a contrast theme, the app uses the colours of Windows, so everything stays readable.

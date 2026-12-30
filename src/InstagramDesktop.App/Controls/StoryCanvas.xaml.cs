@@ -105,7 +105,8 @@ public sealed partial class StoryCanvas : UserControl
     {
         if (!_labels.TryGetValue(text, out var label))
         {
-            _labels[text] = label = new Border { Padding = new Thickness(30, 12, 30, 18), CornerRadius = new CornerRadius(24), ManipulationMode = ManipulationModes.TranslateX | ManipulationModes.TranslateY | ManipulationModes.Scale, MaxWidth = 1020, Child = new TextBlock { TextWrapping = TextWrapping.Wrap, HorizontalTextAlignment = TextAlignment.Center, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold } };
+            // Everyone sees this, so it does not take the font of the theme.
+            _labels[text] = label = new Border { Padding = new Thickness(30, 12, 30, 18), CornerRadius = new CornerRadius(24), ManipulationMode = ManipulationModes.TranslateX | ManipulationModes.TranslateY | ManipulationModes.Scale, MaxWidth = 1020, Child = new TextBlock { FontFamily = FontFamily.XamlAutoFontFamily, TextWrapping = TextWrapping.Wrap, HorizontalTextAlignment = TextAlignment.Center, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold } };
             label.PointerPressed += (_, e) =>
             {
                 TextPicked?.Invoke(text);

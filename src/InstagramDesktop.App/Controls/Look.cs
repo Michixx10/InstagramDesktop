@@ -1,6 +1,7 @@
 using InstagramDesktop.Core.Configuration;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 
 namespace InstagramDesktop.App.Controls;
@@ -20,6 +21,11 @@ public static class Look
     private static int _mostFollowers = 2000;
 
     public static ThemeShapes Shapes { get; private set; } = new();
+
+    public static FontFamily Font => Shapes.Font is { } name ? new FontFamily(name) : FontFamily.XamlAutoFontFamily;
+
+    /// <summary>For the word Instagram.</summary>
+    public static FontFamily LogoFont => new(Shapes.LogoFont ?? ThemeShapes.UsualLogoFont);
 
     public static double GetCorner(DependencyObject element) => (double)element.GetValue(CornerProperty);
 
@@ -43,6 +49,9 @@ public static class Look
         Followers.Add((new WeakReference<FrameworkElement>(element), other => shape((T)other)));
         shape(element);
     }
+
+    /// <summary>Gives something in a chat the corners of a message.</summary>
+    public static void FollowBubble(FrameworkElement element) => Follow(element, static other => SetRadius(other, Shapes.RoundBubble()));
 
     public static void Change(ThemeShapes shapes)
     {

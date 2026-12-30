@@ -1,0 +1,112 @@
+using System.Buffers.Binary;
+using System.Runtime.InteropServices;
+
+namespace InstagramDesktop.Core.Creation;
+
+/// <summary>
+/// Makes a voice message of what a microphone hears. The sound comes as the microphone gives it, because the filters of
+/// some sound drivers take a voice for noise and leave only the room. What has to be done to it happens here.
+/// </summary>
+public sealed class VoiceSound
+{
+    public const int SamplesPerSecond = 44100;
+    public const int LevelsPerSecond = 10;
+
+    // Below this is no voice, only hum, and the slow drift of a microphone that was just switched on.
+    private const double LowestPitch = 80;
+
+    // A quiet voice becomes this loud, but a quiet room does not become a storm.
+    private const double Goal = 0.5;
+    private const double MostGain = 8;
+
+    // Switching a microphone on makes a click.
+    private const int FadeIn = SamplesPerSecond / 4;
+
+    private static readonly double Keep = 1 / (1 + (2 * Math.PI * LowestPitch / SamplesPerSecond));
+
+    // shortcut: a recording stays in memory, 5 MB a minute. Write it to a file as it grows if someone records for hours.
+    private readonly List<short> _samples = [];
+    private double _last;
+    private double _filtered;
+
+    /// <summary>Takes the next piece of sound: one channel with 16 bits.</summary>
+    /// <returns>How loud it is, from 0 to 1.</returns>
+    public double Add(ReadOnlySpan<byte> sound)
+    {
+        var loudest = 0;
+        for (var i = 0; i + 1 < sound.Length; i += 2)
+        {
+            var sample = BinaryPrimitives.ReadInt16LittleEndian(sound[i..]);
+            _filtered = _samples.Count == 0 ? 0 : Keep * (_filtered + sample - _last);
+            _last = sample;
+            var kept = ToSample(_filtered * Math.Min(1, (double)_samples.Count / FadeIn));
+            _samples.Add(kept);
+            loudest = Math.Max(loudest, Math.Abs((int)kept));
+        }
+
+        return loudest / 32768d;
+    }
+
+    /// <summary>All of it as a WAV file, loud enough to be heard well.</summary>
+    /// <returns>The file, and how loud each tenth of a second is from 0 to 1. Nothing is louder than 0 if the microphone gave no sound at all.</returns>
+    public (byte[] Wav, IReadOnlyList<double> Loudness) Finish()
+    {
+        var levels = _samples.Chunk(SamplesPerSecond / LevelsPerSecond).Select(part => part.Max(sample => Math.Abs((int)sample)) / 32768d).ToArray();
+
+        // Not the very loudest, which can be the click of the mouse.
+        var voice = levels.Length == 0 ? 0 : levels.Order().ElementAt(levels.Length * 9 / 10);
+        var gain = voice == 0 ? 1 : Math.Clamp(Goal / voice, 1, MostGain);
+        var wav = new byte[44 + (_samples.Count * 2)];
+        WriteHeader(wav);
+        var target = MemoryMarshal.Cast<byte, short>(wav.AsSpan(44));
+        for (var i = 0; i < target.Length; i++)
+        {
+            target[i] = ToSample(_samples[i] * gain);
+        }
+
+        return (wav, [.. levels.Select(level => Math.Min(level * gain, 1))]);
+    }
+
+    /// <summary>The heights of the bars that show a recording, from 0 to 1. They are made the way Instagram's website does it: the quietest part is a dot, and the loudest fills the height.</summary>
+    public static double[] Bars(IReadOnlyList<double> loudness, int count)
+    {
+        if (loudness.Count == 0)
+        {
+            return new double[count];
+        }
+
+        double[] bars = [.. Enumerable.Range(0, count).Select(bar =>
+        {
+            if (loudness.Count >= count)
+            {
+                var from = bar * loudness.Count / count;
+                return loudness.Skip(from).Take(((bar + 1) * loudness.Count / count) - from).Average();
+            }
+
+            // A short recording has fewer moments than there are bars.
+            var at = (double)bar / (count - 1) * (loudness.Count - 1);
+            var (left, right) = (loudness[(int)at], loudness[(int)Math.Ceiling(at)]);
+            return left + ((right - left) * (at - (int)at));
+        })];
+        var (least, most) = (bars.Min(), bars.Max());
+        return most > least ? [.. bars.Select(bar => (bar - least) / (most - least))] : bars;
+    }
+
+    private static short ToSample(double value) => (short)Math.Clamp(Math.Round(value), short.MinValue, short.MaxValue);
+
+    private static void WriteHeader(Span<byte> wav)
+    {
+        "RIFF"u8.CopyTo(wav);
+        BinaryPrimitives.WriteInt32LittleEndian(wav[4..], wav.Length - 8);
+        "WAVEfmt "u8.CopyTo(wav[8..]);
+        BinaryPrimitives.WriteInt32LittleEndian(wav[16..], 16);
+        BinaryPrimitives.WriteInt16LittleEndian(wav[20..], 1);
+        BinaryPrimitives.WriteInt16LittleEndian(wav[22..], 1);
+        BinaryPrimitives.WriteInt32LittleEndian(wav[24..], SamplesPerSecond);
+        BinaryPrimitives.WriteInt32LittleEndian(wav[28..], SamplesPerSecond * 2);
+        BinaryPrimitives.WriteInt16LittleEndian(wav[32..], 2);
+        BinaryPrimitives.WriteInt16LittleEndian(wav[34..], 16);
+        "data"u8.CopyTo(wav[36..]);
+        BinaryPrimitives.WriteInt32LittleEndian(wav[40..], wav.Length - 44);
+    }
+}
