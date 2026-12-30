@@ -24,6 +24,7 @@
             <SolidColorBrush x:Key="IgSolidOverlayBrush" Color="#F20C1014" />
             <SolidColorBrush x:Key="IgOverlayTextBrush" Color="White" />
             <SolidColorBrush x:Key="IgLikedBrush" Color="#FF3040" />
+            <SolidColorBrush x:Key="IgFollowerBrush" Color="#962FBF" />
             <SolidColorBrush x:Key="IgShadeBrush" Color="#66000000" />
             <!-- The first blurs what the app shows. The second only tints, above a VideoBlur. -->
             <AcrylicBrush x:Key="IgGlassBrush" FallbackColor="#F2FFFFFF" TintColor="#FFFFFF" TintLuminosityOpacity="0.7" TintOpacity="0.2" />
@@ -77,6 +78,7 @@
             <SolidColorBrush x:Key="IgSolidOverlayBrush" Color="#F20C1014" />
             <SolidColorBrush x:Key="IgOverlayTextBrush" Color="White" />
             <SolidColorBrush x:Key="IgLikedBrush" Color="#FF3040" />
+            <SolidColorBrush x:Key="IgFollowerBrush" Color="#962FBF" />
             <SolidColorBrush x:Key="IgShadeBrush" Color="#66000000" />
             <AcrylicBrush x:Key="IgGlassBrush" FallbackColor="#F21C2026" TintColor="#1C2026" TintLuminosityOpacity="0.5" TintOpacity="0.3" />
             <SolidColorBrush x:Key="IgVideoGlassBrush" Color="#940C1014" />
@@ -123,6 +125,7 @@
             <SolidColorBrush x:Key="IgSolidOverlayBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
             <SolidColorBrush x:Key="IgOverlayTextBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
             <SolidColorBrush x:Key="IgLikedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="IgFollowerBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="IgShadeBrush" Color="#66000000" />
             <SolidColorBrush x:Key="IgGlassBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
             <SolidColorBrush x:Key="IgVideoGlassBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />

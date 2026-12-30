@@ -100,6 +100,32 @@ public sealed class SettingsViewModel(ThemeService themes, IntegrationStatusView
         }
     }
 
+    private IReadOnlyList<(string Id, string Name)> _microphones = [];
+
+    public string[] Microphones => [.. _microphones.Select(known => known.Name)];
+
+    /// <summary>The place of the chosen one. The first follows Windows, and stands in for one that is not there.</summary>
+    public int MicrophoneIndex
+    {
+        get => Math.Max(0, _microphones.ToList().FindIndex(known => known.Id == store.Current.Microphone));
+        set
+        {
+            // The box reports -1 while its list changes.
+            if (value >= 0 && value != MicrophoneIndex)
+            {
+                store.Current = store.Current with { Microphone = _microphones[value].Id };
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public async Task ReadMicrophonesAsync()
+    {
+        _microphones = await VoiceRecorder.ListAsync();
+        OnPropertyChanged(nameof(Microphones));
+        OnPropertyChanged(nameof(MicrophoneIndex));
+    }
+
     /// <summary>The emojis that stand ready to react to a message.</summary>
     public string[] Reactions => FeedText.Symbols(store.Current.Reactions);
 

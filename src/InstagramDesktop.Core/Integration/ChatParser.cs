@@ -489,7 +489,8 @@ public static class ChatParser
         var ownId = Text(thread, "viewer", "interop_messaging_user_fbid");
         var ownNumber = Text(thread, "viewer_id") is { Length: > 0 } viewer ? viewer : Text(thread, "viewer", "id");
         Person[] people = [.. Items(thread, "users").Select(user => PeopleParser.ToPerson(user)).OfType<Person>().Where(person => person.Id != ownNumber)];
-        var last = Get(Items(Get(thread, "slide_messages"), "edges").Cast<JsonElement?>().FirstOrDefault(), "node");
+        JsonElement?[] messages = [.. Items(Get(thread, "slide_messages"), "edges").Select(edge => Get(edge, "node"))];
+        var last = messages.FirstOrDefault();
         var lastAt = Math.Max(LongNumber(thread, "last_activity_timestamp_ms"), LongNumber(last, "timestamp_ms"));
         long ownRead = 0;
         long othersRead = 0;
@@ -508,7 +509,8 @@ public static class ChatParser
 
         // In a conversation with oneself, nobody else is there.
         Uri?[] avatars = people.Length > 0 ? [.. people.Select(person => person.Avatar)] : [Address(thread, "viewer", "profile_pic_url")];
-        var isOwnLast = Text(last, "sender_fbid") == ownId;
+        // The user can have shared something without reading what came before.
+        var isUnread = IsTrue(thread, "marked_as_unread") || messages.Take(ownRead > 0 ? messages.Length : 1).Any(message => Text(message, "sender_fbid") != ownId && ownRead < LongNumber(message, "timestamp_ms"));
         var preview = Disappears(last) ? "Disappearing message" : Text(last, "igd_snippet") is { Length: > 0 } snippet ? snippet : Text(last, "text_body");
         return new ChatThread(
             id,
@@ -520,7 +522,7 @@ public static class ChatParser
             people,
             IsTrue(thread, "is_group"),
             IsTrue(thread, "is_muted"),
-            IsTrue(thread, "marked_as_unread") || (last is not null && !isOwnLast && ownRead < LongNumber(last, "timestamp_ms")),
+            isUnread,
             preview,
             DateTimeOffset.FromUnixTimeMilliseconds(lastAt),
             othersRead > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(othersRead) : null,
@@ -532,6 +534,12 @@ public static class ChatParser
                 .Select(user => $"{user.Number}")],
             IsPinned = IsTrue(thread, "is_pin"),
 
+            HasLeft = IsTrue(thread, "is_group") && LongNumber(thread, "input_mode") == 1,
+            IsOwnLast = Text(last, "sender_fbid") == ownId,
+
+            // Sharing a post does not move the user's own mark. Only a mark among these messages tells that nothing older is unread.
+            MarkUpTo = !isUnread && ownRead < lastAt && messages.Any(message => LongNumber(message, "timestamp_ms") <= ownRead) ? IdOf(last) : "",
+
             // Calls in encrypted conversations need more than the number.
             CallId = Text(thread, "instamadillo_cutover") is "CUTOVER" or "DEFAULT_E2EE" ? "" : Text(thread, "id"),
         };
@@ -540,9 +548,11 @@ public static class ChatParser
     /// <summary>Whether a message goes away some time after it was sent or seen.</summary>
     private static bool Disappears(JsonElement? message) => LongNumber(message, "expiration_timestamp_ms") > 0 || LongNumber(message, "view_expiration_timestamp_ms") > 0;
 
+    private static string IdOf(JsonElement? message) => Text(message, "message_id") is { Length: > 0 } number ? number : Text(message, "id");
+
     private static ChatMessage? ToMessage(JsonElement? node, string ownId)
     {
-        var id = Text(node, "message_id") is { Length: > 0 } number ? number : Text(node, "id");
+        var id = IdOf(node);
         if (id.Length == 0)
         {
             return null;

@@ -76,6 +76,32 @@ public sealed class ChatTests
         Assert.Equal(isUnread, Only(Thread(receipts, Message("m1", sender, Words("Hi")))).IsUnread);
     }
 
+    [Theory]
+    [InlineData(1000, "", "m2")]
+    [InlineData(500, "", "")]
+    [InlineData(1500, "", "m2")]
+    [InlineData(2000, "", "")]
+    [InlineData(1000, ""","marked_as_unread":true""", "")]
+    public void KnowsWhenOnlyTheUsersOwnShareCountsAsUnread(long readUntil, string extra, string markUpTo)
+    {
+        var receipts = $$$""","slide_read_receipts":[{"participant_fbid":"100","watermark_timestamp_ms":"{{{readUntil}}}"}]{{{extra}}}""";
+
+        var thread = Only(Thread(receipts, Message("m2", "100", Words("Look"), at: 2000) + "," + Message("m1", "200", Words("Hi"), at: 1000)));
+
+        Assert.Equal((markUpTo, readUntil == 500 || extra.Length > 0), (thread.MarkUpTo, thread.IsUnread));
+        Assert.True(thread.IsOwnLast);
+
+        // Something older could still be unread.
+        Assert.Empty(Only(Thread(receipts, Message("m2", "100", Words("Look"), at: 2000))).MarkUpTo);
+    }
+
+    [Theory]
+    [InlineData(""","is_group":true,"input_mode":1""", true)]
+    [InlineData(""","is_group":true,"input_mode":0""", false)]
+    [InlineData(""","is_group":false,"input_mode":1""", false)]
+    [InlineData("", false)]
+    public void KnowsGroupsThatTheUserIsNoLongerIn(string extra, bool hasLeft) => Assert.Equal(hasLeft, Only(Thread(extra)).HasLeft);
+
     [Fact]
     public void DoesNotOfferCallsInEncryptedConversations() => Assert.Empty(Only(Thread(""","instamadillo_cutover":"CUTOVER" """)).CallId);
 

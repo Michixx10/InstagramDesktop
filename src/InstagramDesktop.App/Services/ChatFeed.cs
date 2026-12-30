@@ -504,21 +504,11 @@ public sealed partial class ChatFeed : ObservableObject
         NewMessage("", [new Attachment(AttachmentKind.Song, song.Cover, song.Sound, 1, song.Title, song.Artist)], null), () => PostAsync(() => _chats.SendSongAsync(Thread, song)));
 
     /// <summary>Sends a photo or video from this PC.</summary>
-    public Task SendFileAsync(string file, bool isVideo) => SendAsync(
-        NewMessage("", [new Attachment(isVideo ? AttachmentKind.Video : AttachmentKind.Photo, isVideo ? null : new Uri(file), isVideo ? new Uri(file) : null, 1)], null),
-        async () =>
-        {
-            var id = await _chats.UploadAsync(file);
-            await PostAsync(() => _chats.SendFileAsync(Thread, id));
-        });
+    public Task SendFileAsync(string file, bool isVideo) => SendUploadAsync(
+        new Attachment(isVideo ? AttachmentKind.Video : AttachmentKind.Photo, isVideo ? null : new Uri(file), isVideo ? new Uri(file) : null, 1), () => _chats.UploadAsync(file));
 
-    public Task SendVoiceAsync(string file, double seconds, IReadOnlyList<double> loudness) => SendAsync(
-        NewMessage("", [new Attachment(AttachmentKind.Voice, null, new Uri(file), 0, Seconds: seconds)], null),
-        async () =>
-        {
-            var id = await _chats.UploadVoiceAsync(file, loudness);
-            await PostAsync(() => _chats.SendFileAsync(Thread, id));
-        });
+    public Task SendVoiceAsync(string file, double seconds, IReadOnlyList<double> loudness) => SendUploadAsync(
+        new Attachment(AttachmentKind.Voice, null, new Uri(file), 0, Seconds: seconds), () => _chats.UploadVoiceAsync(file, loudness));
 
     /// <summary>Shows a change to the conversation itself at once.</summary>
     public void Change(ChatThread thread)
@@ -594,6 +584,17 @@ public sealed partial class ChatFeed : ObservableObject
         var answered = ReplyingTo;
         ReplyingTo = null;
         return SendAsync(NewMessage("", [attachment], answered), () => PostAsync(() => send(answered?.Id)));
+    }
+
+    private Task SendUploadAsync(Attachment attachment, Func<Task<string>> upload)
+    {
+        var answered = ReplyingTo;
+        ReplyingTo = null;
+        return SendAsync(NewMessage("", [attachment], answered), async () =>
+        {
+            var id = await upload();
+            await PostAsync(() => _chats.SendFileAsync(Thread, id, answered?.Id));
+        });
     }
 
     private Task SendAsync(ChatMessage message, Func<Task> send)

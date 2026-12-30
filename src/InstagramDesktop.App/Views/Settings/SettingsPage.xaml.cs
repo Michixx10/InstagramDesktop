@@ -9,7 +9,11 @@ namespace InstagramDesktop.App.Views.Settings;
 
 public sealed partial class SettingsPage : Page
 {
-    public SettingsPage() => InitializeComponent();
+    public SettingsPage()
+    {
+        InitializeComponent();
+        Loaded += async (_, _) => await ViewModel.ReadMicrophonesAsync();
+    }
 
     public SettingsViewModel ViewModel { get; } = App.Services.GetRequiredService<SettingsViewModel>();
 

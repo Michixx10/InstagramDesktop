@@ -56,11 +56,13 @@
                     Foreground="{ThemeResource IgLikedBrush}"
                     Style="{StaticResource SecondaryButtonStyle}" />
                 <Button
+                    x:Name="DeleteButton"
                     HorizontalAlignment="Stretch"
                     Click="OnDeleteClick"
                     Content="Delete conversation"
                     Foreground="{ThemeResource IgLikedBrush}"
                     Style="{StaticResource SecondaryButtonStyle}" />
+                <TextBlock x:Name="LeftText" Style="{StaticResource SecondaryTextStyle}" Text="You're no longer in this group. Instagram doesn't let you delete it here." />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

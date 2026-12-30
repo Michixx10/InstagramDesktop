@@ -20,12 +20,13 @@ public sealed partial class ActivityPage : Page, INativePage
     public ActivityPage()
     {
         InitializeComponent();
-        List.ItemsSource = _feed.Items.Items;
-
         // The page always asks for what is new, so the list must not load on its own first.
         _ = _feed.OpenAsync();
         State.Source = _feed.Items;
-        Show.WhileLoaded(this, () => { _feed.Requests.CollectionChanged += OnRequestsChanged; UpdateRequests(); }, () => _feed.Requests.CollectionChanged -= OnRequestsChanged);
+        Show.WhileLoaded(
+            this,
+            () => { _feed.Requests.CollectionChanged += OnChanged; _feed.Items.Items.CollectionChanged += OnChanged; Update(); },
+            () => { _feed.Requests.CollectionChanged -= OnChanged; _feed.Items.Items.CollectionChanged -= OnChanged; });
     }
 
     public bool IsOnScreen { get; set; }
@@ -44,7 +45,7 @@ public sealed partial class ActivityPage : Page, INativePage
 
     public bool CloseTop() => false;
 
-    private void OnRequestsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    private void OnChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
         // A refresh adds them one by one, so this waits until all are there.
         if (!_isUpdating)
@@ -53,15 +54,31 @@ public sealed partial class ActivityPage : Page, INativePage
             DispatcherQueue.TryEnqueue(() =>
             {
                 _isUpdating = false;
-                UpdateRequests();
+                Update();
             });
         }
     }
 
-    private void UpdateRequests()
+    private void OnKindChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args) => Update();
+
+    private void Update()
     {
-        var count = _feed.Requests.Count;
-        RequestSection.Visibility = Show.WhenAny(count);
+        var chosen = Kinds.SelectedItem;
+        bool IsChosen(ActivityKind kind) => kind switch
+        {
+            ActivityKind.Like => chosen == Likes,
+            ActivityKind.Comment => chosen == Comments,
+            ActivityKind.Follower or ActivityKind.FollowRequest => chosen == Follows,
+            _ => false,
+        };
+        var isAll = chosen != Likes && chosen != Comments && chosen != Follows;
+        var groups = _feed.Items.Items.Where(item => isAll || IsChosen(item.Kind)).GroupBy(item => item.Section).Select(group => new ActivityGroup(group.Key, [.. group])).ToArray();
+        Sections.ItemsSource = groups;
+        Kinds.Visibility = Show.WhenAny(_feed.Items.Count);
+
+        var count = isAll || chosen == Follows ? _feed.Requests.Count : 0;
+        Nothing.Visibility = Show.When(groups.Length + count == 0 && _feed.Items.Count > 0);
+        RequestTitle.Visibility = RequestSection.Visibility = Show.WhenAny(count);
         RequestList.ItemsSource = _feed.Requests.Take(_showsAll ? count : FewRequests).ToArray();
         AllButton.Visibility = Show.When(count > FewRequests);
         AllButton.Content = _showsAll ? "Show fewer" : $"Show all {count}";
@@ -70,7 +87,7 @@ public sealed partial class ActivityPage : Page, INativePage
     private void OnAllClick(object sender, RoutedEventArgs e)
     {
         _showsAll = !_showsAll;
-        UpdateRequests();
+        Update();
     }
 
     private void OnConfirmClick(object sender, RoutedEventArgs e) => _ = _feed.AnswerAsync((Person)((Button)sender).Tag, isWelcome: true);

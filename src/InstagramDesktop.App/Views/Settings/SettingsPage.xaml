@@ -35,6 +35,12 @@
                 <StackPanel Spacing="8">
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Chats" />
                     <ToggleSwitch AutomationProperties.Name="Show the time of every message" IsOn="{x:Bind ViewModel.ShowsTimes, Mode=TwoWay}" OffContent="Show the time of every message" OnContent="Show the time of every message" />
+                    <ComboBox
+                        MinWidth="320"
+                        MaxWidth="480"
+                        Header="Microphone for voice messages"
+                        ItemsSource="{x:Bind ViewModel.Microphones, Mode=OneWay}"
+                        SelectedIndex="{x:Bind ViewModel.MicrophoneIndex, Mode=TwoWay}" />
                 </StackPanel>
 
                 <StackPanel Spacing="8">

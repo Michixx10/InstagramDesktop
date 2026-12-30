@@ -115,7 +115,7 @@ public sealed class Notifier(WebSession session, InboxFeed inbox, LiveChats live
     private void TellAboutMessages()
     {
         // What came before the app started is not news.
-        foreach (var thread in inbox.Threads.Where(thread => thread is { IsUnread: true, IsMuted: false } && thread.LastAt > _startedAt).Take(3).OrderBy(thread => thread.LastAt).ToArray())
+        foreach (var thread in inbox.Threads.Where(thread => thread is { IsUnread: true, IsMuted: false, IsOwnLast: false } && thread.LastAt > _startedAt).Take(3).OrderBy(thread => thread.LastAt).ToArray())
         {
             if (_told.Add(thread.Id + thread.LastAt.ToUnixTimeMilliseconds()) && !(IsWatched && inbox.IsWatched) && settings.Current.ShowsMessages)
             {

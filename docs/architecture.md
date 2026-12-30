@@ -57,6 +57,8 @@ On Home, `AmbientLight` colours the background with the post in the middle of th
 
 Every 5 minutes it also asks `ActivityFeed.LookForNewAsync` for likes, comments and followers. That asks for their number first, and reads the list only if the number has changed. It never marks them as seen. `ActivityParser` sorts them into kinds by Instagram's own name for each, and `AppSettings.Shows` says which kinds the user wants.
 
+The number of unread chats is Instagram's own. Instagram also counts a chat in which the user shared a post last, because sharing does not move their read mark. `ChatParser` finds these (`ChatThread.MarkUpTo`), and `InboxFeed` marks them as read, but never one with something unread from somebody else.
+
 `TaskbarCount` puts the number of unread chats on the icon in the taskbar. It sets it again whenever Windows makes a new button, because the new one knows nothing.
 
 The setup and the removal can't close a hidden window. They end the app with the named event `InstagramDesktop.Quit.<process id>`.

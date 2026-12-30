@@ -42,7 +42,9 @@ public sealed partial class ChatInfoBody : UserControl
         Title.Text = Thread.Title;
         Pin.IsOn = Thread.IsPinned;
         Mute.IsOn = Thread.IsMuted;
-        GroupActions.Visibility = LeaveButton.Visibility = Show.When(Thread.IsGroup);
+        GroupActions.Visibility = LeaveButton.Visibility = Show.When(Thread is { IsGroup: true, HasLeft: false });
+        DeleteButton.Visibility = Show.Unless(Thread.HasLeft);
+        LeftText.Visibility = Show.When(Thread.HasLeft);
         _isUpdating = false;
 
         // Every message brings the same people again, with new addresses for their pictures.

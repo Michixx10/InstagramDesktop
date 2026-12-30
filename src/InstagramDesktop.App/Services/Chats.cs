@@ -332,7 +332,7 @@ public sealed class Chats(InstagramApi api)
         api.UploadAsync(InstagramPage.UploadForMessage(JsonSerializer.Serialize(new { amplitudes = loudness, sampling_freq = 10 })), file);
 
     /// <exception cref="InstagramException" />
-    public Task SendFileAsync(ChatThread thread, string fileId, string? answeredMessageId = null) => api.SendAsync("IGDirectMediaSendMutation", new
+    public Task SendFileAsync(ChatThread thread, string fileId, string? answeredMessageId) => api.SendAsync("IGDirectMediaSendMutation", new
     {
         attachment_fbid = fileId,
         forwarded_from_thread_id = (string?)null,

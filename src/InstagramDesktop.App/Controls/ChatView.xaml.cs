@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
 using InstagramDesktop.Core.Models;
+using InstagramDesktop.Infrastructure.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -23,12 +24,16 @@ namespace InstagramDesktop.App.Controls;
 /// <summary>One conversation: its messages, and a box to write.</summary>
 public sealed partial class ChatView : UserControl
 {
+    // A few minutes of recording.
+    private const long LeastSpace = 20_000_000;
+
     private static readonly string[] VideoTypes = [".mp4", ".mov", ".webm"];
     private static readonly string[] PhotoTypes = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
 
     private readonly PostActions _actions = App.Services.GetRequiredService<PostActions>();
     private readonly InboxFeed _inbox = App.Services.GetRequiredService<InboxFeed>();
     private readonly Chats _chats = App.Services.GetRequiredService<Chats>();
+    private readonly SettingsStore _settings = App.Services.GetRequiredService<SettingsStore>();
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly List<string> _files = [];
     private readonly Stopwatch _recorded = new();
@@ -201,8 +206,8 @@ public sealed partial class ChatView : UserControl
         Title.Text = thread.Title;
         UpdateActive();
         AutomationProperties.SetName(TitleButton, partner is null ? $"{thread.Title}, details" : $"{thread.Title}, open profile");
-        CallButton.Visibility = VideoButton.Visibility = Show.Unless(Chat.IsRequest);
-        Composer.Visibility = Show.Unless(Chat.IsRequest);
+        CallButton.Visibility = VideoButton.Visibility = Composer.Visibility = Show.Unless(Chat.IsRequest || thread.HasLeft);
+        LeftText.Visibility = Show.When(thread.HasLeft && !Chat.IsRequest);
         RequestBar.Visibility = Show.When(Chat.IsRequest);
     }
 
@@ -212,7 +217,7 @@ public sealed partial class ChatView : UserControl
         {
             var active = _inbox.DescribeActive(thread);
             ActiveDot.Visibility = Show.When(_inbox.IsActive(thread));
-            Show.Text(Details, active.Length > 0 ? active : thread.IsGroup ? $"{thread.People.Count + 1} people" : thread.People.FirstOrDefault()?.Username ?? "");
+            Show.Text(Details, active.Length > 0 || thread.HasLeft ? active : thread.IsGroup ? $"{thread.People.Count + 1} people" : thread.People.FirstOrDefault()?.Username ?? "");
         }
     }
 
@@ -520,7 +525,7 @@ public sealed partial class ChatView : UserControl
 
     private void OnDragOver(object sender, DragEventArgs e)
     {
-        if (Chat is { IsRequest: false } && e.DataView.Contains(StandardDataFormats.StorageItems))
+        if (Chat is { IsRequest: false, Thread.HasLeft: false } && e.DataView.Contains(StandardDataFormats.StorageItems))
         {
             e.AcceptedOperation = DataPackageOperation.Copy;
             e.DragUIOverride.Caption = "Add to message";
@@ -529,7 +534,7 @@ public sealed partial class ChatView : UserControl
 
     private async void OnDrop(object sender, DragEventArgs e)
     {
-        if (Chat is { IsRequest: false } && e.DataView.Contains(StandardDataFormats.StorageItems))
+        if (Chat is { IsRequest: false, Thread.HasLeft: false } && e.DataView.Contains(StandardDataFormats.StorageItems))
         {
             AddFiles((await e.DataView.GetStorageItemsAsync()).OfType<StorageFile>().Select(file => file.Path));
             FocusBox();
@@ -541,14 +546,16 @@ public sealed partial class ChatView : UserControl
         var recorder = _recorder = new VoiceRecorder();
         try
         {
-            await recorder.StartAsync();
+            await recorder.StartAsync(_settings.Current.Microphone);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or COMException or IOException)
         {
             Trace.TraceWarning($"Recording could not start: {ex.GetType().Name}");
             recorder.Dispose();
             _recorder = null;
-            _actions.Report("The microphone can't be used. Check it in Windows Settings, under Privacy & security, Microphone.");
+            _actions.Report(ex is UnauthorizedAccessException
+                ? "The microphone can't be used. Check it in Windows Settings, under Privacy & security, Microphone."
+                : "This microphone can't be used. Choose another one in Settings, under Chats.");
             return;
         }
 
@@ -588,7 +595,9 @@ public sealed partial class ChatView : UserControl
         catch (Exception ex) when (ex is COMException or IOException or InvalidOperationException)
         {
             Trace.TraceWarning($"Recording could not end: {ex.GetType().Name}");
-            _actions.Report("The recording did not work.");
+            _actions.Report(new DriveInfo(Path.GetTempPath()).AvailableFreeSpace < LeastSpace
+                ? "Nothing was recorded, because this PC has no space left."
+                : "Nothing was recorded. If it happens again, choose another microphone in Settings, under Chats.");
         }
         finally
         {

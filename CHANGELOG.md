@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.13.0
+
+### Added
+
+- **Choose the microphone** for voice messages, in Settings under Chats. If the one you chose is not connected, the app uses the one from Windows
+- **A new look for notifications.** They are in cards by time, with a sign on the face that says what happened: like, comment, follow. New ones have a blue dot, and you can show only likes, comments or follows
+
+### Fixed
+
+- **A photo, video or voice message can answer a message.** Before, it was sent as a normal message and the answer stayed open
+- **The number on Messages no longer stays at 1.** Instagram counted a chat as unread because you shared a post there last
+- An empty or silent recording is no longer sent. The app says that it heard nothing, and where to choose another microphone
+- **Groups you are no longer in** say so. You can't write in them, and the buttons that Instagram always refuses there are gone: leave, delete, call, rename and add people
+
 ## 1.12.4
 
 ### Fixed

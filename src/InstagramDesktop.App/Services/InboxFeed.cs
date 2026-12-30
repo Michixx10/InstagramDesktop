@@ -30,6 +30,7 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
     private readonly DispatcherTimer _timer = new() { Interval = BetweenReads };
     private readonly DispatcherTimer _soon = new() { Interval = Soon };
     private readonly Dictionary<string, ChatFeed> _open = [];
+    private readonly HashSet<string> _marked = [];
     private IReadOnlyDictionary<string, ActiveSign> _active = new Dictionary<string, ActiveSign>();
     private int _ticks;
     private string _mailbox = "";
@@ -338,8 +339,25 @@ public sealed partial class InboxFeed : ObservableObject, IPagedList
             }
 
             Refreshed?.Invoke();
+            _ = MarkReadAsync(batch.Threads);
         };
     });
+
+    /// <summary>Tells Instagram what the user has read, where its counter only waits for that. Nobody else learns anything new from this.</summary>
+    private async Task MarkReadAsync(IReadOnlyList<ChatThread> threads)
+    {
+        try
+        {
+            foreach (var thread in threads.Where(thread => thread.MarkUpTo.Length > 0 && _marked.Add(thread.MarkUpTo)))
+            {
+                await _chats.MarkReadAsync(thread, thread.MarkUpTo);
+            }
+        }
+        catch (InstagramException)
+        {
+            Trace.TraceWarning("A conversation could not be marked as read.");
+        }
+    }
 
     public async Task ReadExtrasAsync()
     {

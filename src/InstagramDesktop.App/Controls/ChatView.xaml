@@ -193,6 +193,16 @@
             </StackPanel>
         </StackPanel>
 
+        <TextBlock
+            x:Name="LeftText"
+            Grid.Row="2"
+            Margin="16,12,16,20"
+            HorizontalAlignment="Center"
+            HorizontalTextAlignment="Center"
+            Style="{StaticResource SecondaryTextStyle}"
+            Text="You can't write here, because you're no longer in this group."
+            Visibility="Collapsed" />
+
         <StackPanel x:Name="Composer" Grid.Row="2" Padding="16,8,16,16" Spacing="8">
             <ScrollViewer x:Name="FileScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" Visibility="Collapsed">
                 <StackPanel x:Name="Files" Orientation="Horizontal" Spacing="8" />

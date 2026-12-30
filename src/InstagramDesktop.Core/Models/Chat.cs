@@ -32,6 +32,15 @@ public sealed record ChatThread(
     /// <summary>Whether the user keeps it above all others.</summary>
     public bool IsPinned { get; init; }
 
+    /// <summary>Whether it is a group that the user is no longer in. Instagram refuses to send to it, to leave it and to delete it.</summary>
+    public bool HasLeft { get; init; }
+
+    /// <summary>Whether the newest message is from the user.</summary>
+    public bool IsOwnLast { get; init; }
+
+    /// <summary>The newest message, if Instagram's counter still has the conversation as unread although nobody else has written since. Otherwise empty.</summary>
+    public string MarkUpTo { get; init; } = "";
+
     public bool IsAdmin => Admins.Contains(OwnId) || Admins.Contains(OwnNumber);
 }
 

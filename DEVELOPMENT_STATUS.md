@@ -4,7 +4,7 @@ Last updated: 2026-12-28
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.12.4 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.13.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -65,6 +65,7 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 - Answering a message with a song: the website does not offer it. The song is sent as a new message, and the Music tab says so.
 - Sending a GIF in a comment: the website's comment box only sends text.
 - Deleting a whole highlight: no way to do it was found on the website.
+- Leaving or deleting a group that the user is no longer in. Instagram refuses it in both ways that its website has ("You cannot perform that action").
 
 ## Built, but only tested up to the last press
 
@@ -145,6 +146,17 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.13.0
+
+- Deleting a group that the user is no longer in, really tried on one with the user's permission, in both ways of the website: refused each time, and the group stayed. Instagram also says for such groups that leaving is not possible
+- All groups in the user's 7 newest pages of chats: those they left are recognized in the list and when opened, and the others are not affected
+- Such a group with invented people: no box to write in, no buttons that would be refused, and a line that says why
+- The number on Messages: the one chat that Instagram counted as unread was marked as read, and the number stayed at 0
+- A photo and a voice message as an answer, sending only pretended: both carry the message they answer
+- Recording with three real microphones, and with seven silent ones, which are refused with a message. The choice stays after leaving Settings
+- Notifications in dark and light, in a narrow window, and with each filter
+- Not checked: leaving or deleting a group or chat that the user is still in, and a real photo or voice message as an answer
 
 ## Checked for version 1.12.4
 

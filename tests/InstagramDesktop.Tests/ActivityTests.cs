@@ -18,10 +18,21 @@ public sealed class ActivityTests
             {"pk":"4","args":{"text":"Something old"}}]}}}
             """.ReplaceLineEndings(""));
 
-        Assert.Equal([("1", "Today", "/p/Abc/"), ("2", "", "/friend/"), ("4", "Earlier", "")], batch.Items.Select(item => (item.Id, item.Heading, item.Path)));
+        Assert.Equal([("1", "Today", "/p/Abc/"), ("2", "Today", "/friend/"), ("4", "Earlier", "")], batch.Items.Select(item => (item.Id, item.Section, item.Path)));
+        Assert.Equal([true, false, false], batch.Items.Select(item => item.IsNew));
         Assert.Equal("friend liked your photo.", batch.Items[0].Text);
         Assert.Equal(["friend"], batch.Items[0].Bold);
         Assert.Equal((null, "friend"), (batch.Items[0].Follower?.Username, batch.Items[1].Follower?.Username));
+    }
+
+    [Theory]
+    [InlineData("comments_on_post", "friend commented: See: a lake", "friend commented", "See: a lake")]
+    [InlineData("story_like", "friend liked your story.", "friend liked your story.", "")]
+    [InlineData("instagram_news", "New: a feature", "New: a feature", "")]
+    public void TellsWhatSomeoneWroteFromTheRest(string name, string text, string summary, string quote)
+    {
+        var item = ActivityParser.Parse($$$"""{"data":{"xdt_activity_inbox":{"old_stories":[{"pk":"1","notif_name":"{{{name}}}","args":{"text":"{{{text}}}"}}]} } }""").Items.Single();
+        Assert.Equal((summary, quote), (item.Summary, item.Quote));
     }
 
     [Theory]

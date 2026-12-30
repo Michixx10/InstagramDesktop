@@ -17,19 +17,17 @@ public static partial class ActivityParser
         {
             if (Get(document, "data", "xdt_activity_inbox") is { } inbox)
             {
-                JsonElement[] stories = [.. Items(inbox, "new_stories"), .. Items(inbox, "old_stories")];
+                JsonElement[] news = [.. Items(inbox, "new_stories")];
+                JsonElement[] stories = [.. news, .. Items(inbox, "old_stories")];
                 var buckets = Get(inbox, "partition", "time_bucket");
                 string[] headers = [.. Items(buckets, "headers").Select(header => header.GetString() ?? "")];
                 int[] starts = [.. Items(buckets, "indices").Select(index => index.GetInt32())];
-                var section = "";
                 for (var i = 0; i < stories.Length; i++)
                 {
                     var bucket = Array.FindLastIndex(starts, start => start <= i);
-                    var header = bucket >= 0 && bucket < headers.Length ? headers[bucket] : section;
-                    if (ToItem(stories[i], header == section ? "" : header) is { } item)
+                    if (ToItem(stories[i], bucket >= 0 && bucket < headers.Length ? headers[bucket] : "") is { } item)
                     {
-                        items.Add(item);
-                        section = header;
+                        items.Add(item with { IsNew = i < news.Length });
                     }
                 }
             }
@@ -39,7 +37,7 @@ public static partial class ActivityParser
         return new ActivityBatch(items, requests);
     }
 
-    private static ActivityItem? ToItem(JsonElement story, string heading)
+    private static ActivityItem? ToItem(JsonElement story, string section)
     {
         var args = Get(story, "args");
 
@@ -62,7 +60,7 @@ public static partial class ActivityParser
         var profile = Text(args, "profile_name") is { Length: > 0 } name ? name : bold.FirstOrDefault("");
         return new ActivityItem(
             Text(story, "pk"),
-            heading,
+            section,
             text,
             bold,
             DateTimeOffset.FromUnixTimeSeconds((long)(Decimal(args, "timestamp") ?? 0)),
@@ -70,7 +68,7 @@ public static partial class ActivityParser
             Address(media, "image", "url"),
             storyWay.Success ? InstagramSite.StoryPath(storyWay.Groups[1].Value.Replace("%3A", ":"), storyWay.Groups[2].Value)
                 : Code().IsMatch(code) ? $"/p/{code}/" : Username().IsMatch(profile) ? $"/{profile}/" : "",
-            follower) { Kind = KindOf(Text(story, "notif_name")) };
+            follower) { Kind = KindOf(Text(story, "notif_name")), SecondAvatar = Address(args, "second_profile_image") };
     }
 
     /// <param name="name">Instagram's own name for it, such as <c>comment_like</c> or <c>private_user_follow_request</c>.</param>
