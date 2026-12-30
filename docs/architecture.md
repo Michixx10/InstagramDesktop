@@ -172,6 +172,25 @@ A new version is a release on GitHub, so no server is needed. Pushing a tag such
 
 Errors always have the shape `{"error": {"code": "...", "message": "..."}}`. They name invalid fields but never repeat their values.
 
+## When Instagram changes something
+
+The app has no server of its own. It uses parts of Instagram's website by their names, so it breaks piece by piece whenever Instagram renames or removes one. **Check the app** in Settings, under About, finds out what still works. `Checkup` holds the list:
+
+- It really reads what can be read, such as a feed, a chat or a search, and notices when nothing useful comes back
+- For everything that would change or send something, it only looks whether the website still has the part. It never uses it
+- Some changes go to an address instead, such as blocking someone. Only doing them would show whether they work, so they count as not checked
+- It also asks for a newer version of the app, and looks how old WebView2 is
+
+**Copy the report** gives a text with everything that is broken and what it is called. There is nothing about the user in it. To repair such a part:
+
+1. Search for its name in `src/InstagramDesktop.App/Services`. The variables next to it are what Instagram expects
+2. Open instagram.com in a browser with its developer tools, and do there what no longer works in the app. The network list shows the new name as `fb_api_req_friendly_name`, or the new address, with its variables
+3. If the name is still the same, the answer looks different now. The parsers in `src/InstagramDesktop.Core/Integration` read it
+4. If the website only loads the part later, `partOf` has to name what brings it. The names of such pieces are in the website's scripts, close to the name of the part
+5. Change it in `Checkup` too, and run the check again. A test fails if a name is only in one of the two places
+
+The packages are brought up to date separately: `dotnet list package --outdated` names those that are old.
+
 ## Feature support
 
 Each adapter reports a status per feature: `native`, `partial`, `web_view` or `unsupported`. The app keeps the best one for each. The service reports through `GET /api/capabilities`. A feature leaves `unsupported` only after it was checked against a real account.

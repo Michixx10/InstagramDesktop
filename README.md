@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.19.0](https://img.shields.io/badge/version-1.19.0-4a5df9)
+![Version 1.20.0](https://img.shields.io/badge/version-1.20.0-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
@@ -130,6 +130,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - The sidebar shows only its icons, and opens when the mouse is on it. The app fits from a narrow window to a wide one
 - Works with the keyboard, has names for screen readers, and moves less when animations are off in Windows
 - Shows your last posts, stories and chats at once when it starts, and catches up by itself when the internet comes back
+- **Checks itself.** Instagram can change its website at any time. One button in Settings tries everything the app needs, says what no longer works, and makes a report for whoever repairs it. It never sends or changes anything
 
 ### What it can't do
 

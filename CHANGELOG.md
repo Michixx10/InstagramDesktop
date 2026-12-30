@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.20.0
+
+### Added
+
+- **Check the app**, in Settings under About. It finds out whether everything the app needs from Instagram is still there and working, and whether the app itself is up to date. It takes less than a minute, and never sends or changes anything
+- **A report to copy** when something is broken. It says exactly what Instagram has changed, for whoever repairs it, and has nothing about you in it
+
+### Changed
+
+- What you searched for is no longer in the app's log when Instagram refuses a search
+
 ## 1.19.0
 
 ### Added

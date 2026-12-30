@@ -1,10 +1,10 @@
 # Development status
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.19.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.20.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -38,6 +38,7 @@ All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1
 | Who liked the user's own story | Native, in the list of who saw it |
 | The user's likes and comments, blocked people, a private account, and whether others see when the user is active | Native. Instagram's server builds the first three as screens for its apps, and the app reads only the lists in them |
 | Number of unread chats on the app's icon in the taskbar | Native |
+| Checking whether everything the app needs is up to date and still works | Native, in Settings. See `docs/architecture.md` |
 | Looking closely at photos of posts and chats: up to 8 times larger | Native |
 | Translating captions and comments, by Instagram | Native |
 | How loud videos are: one slider for the feed, reels, stories and the mini player | Native. Voice messages, videos that are still being shared and pages of the website keep the volume of Windows |
@@ -155,6 +156,14 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.20.0
+
+- The check with the real website, in less than half a minute: of 111 things, it really reads 50, looks for the parts of 53, and leaves out 8 that only show by doing them. Everything that could be checked works. It sent nothing
+- Four parts of the website were taken away inside the test copy: Explore, reels, pinning a comment and sending text. The check found exactly these four, and called each by its name
+- A limit by Instagram and a lost connection were pretended. The check stops, says why, and calls nothing broken
+- A test compares the names in the check with those in the rest of the app. It failed as it should when one of them was changed
+- Not checked: the check without a login, an old WebView2, and a newer version of the app being there
 
 ## Checked for version 1.19.0
 
@@ -403,7 +412,7 @@ Not checked: a note with a chosen part that is really shared.
 
 ## Known issues
 
-- Native pages ask Instagram's own code inside the hidden web page. That is unofficial: it can break when the site changes, and it carries some risk for the account. `InstagramPage.cs` and `InstagramApi.cs` are the files to fix.
+- Native pages ask Instagram's own code inside the hidden web page. That is unofficial: it can break when the site changes, and it carries some risk for the account. **Check the app** in Settings says what is broken, and `docs/architecture.md` how to repair it.
 - Sponsored posts are left out of the feed.
 - Instagram gives about 100 names of who liked a post, so a friend can be missing for popular ones. The app makes two small requests for each reel, each post on Home and each opened post that stays on screen for a second.
 - Jumping to a post from code many times a second (`ScrollIntoView`) can close the app inside WinUI. Home never does this; a chat does it once per new message.
@@ -414,7 +423,7 @@ Not checked: a note with a chosen part that is really shared.
 - While the window is closed to the clock, the app has no icon in the taskbar, so no number either. Windows gives its own badges only to apps from the Store.
 - Without the live connection, the app looks for more every 20 seconds for 10 minutes after the first message, because Instagram only counts conversations.
 
-397 automated tests pass (385 xUnit, 12 pytest).
+404 automated tests pass (392 xUnit, 12 pytest).
 
 ## Integration limits
 
