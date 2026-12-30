@@ -268,6 +268,8 @@ public sealed partial class SettingsPage : Page
 
     private void OnBlockedClick(object sender, RoutedEventArgs e) => Show.Window.OpenSide("Blocked people", new PeopleBody(_lists.Blocked()) { EmptyTitle = "You haven't blocked anyone" });
 
+    private void OnCheckClick(object sender, RoutedEventArgs e) => Show.Window.OpenSide("Check the app", new CheckBody());
+
     private void OnActivityClick(object sender, RoutedEventArgs e) => Show.Window.Push(typeof(YourActivityPage), new OwnActivity(_lists));
 
     private async void OnLogOutClick(object sender, RoutedEventArgs e)

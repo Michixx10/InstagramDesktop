@@ -266,31 +266,11 @@
                                     Style="{StaticResource SecondaryTextStyle}"
                                     Text="{x:Bind ViewModel.Integration.Error, Mode=OneWay}"
                                     Visibility="{x:Bind ViewModel.Integration.CanRestart, Mode=OneWay}" />
-                                <controls:SettingRow Title="What works" Glyph="&#xE9D5;">
-                                    <Button Content="Show" Style="{StaticResource SecondaryButtonStyle}">
-                                        <Button.Flyout>
-                                            <Flyout Placement="TopEdgeAlignedRight">
-                                                <ItemsControl Width="320" IsTabStop="False" ItemsSource="{x:Bind ViewModel.Integration.Capabilities, Mode=OneWay}">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="vm:CapabilityItem">
-                                                            <Grid Padding="0,6" ColumnSpacing="16">
-                                                                <Grid.ColumnDefinitions>
-                                                                    <ColumnDefinition Width="Auto" />
-                                                                    <ColumnDefinition Width="*" />
-                                                                </Grid.ColumnDefinitions>
-                                                                <TextBlock Foreground="{ThemeResource IgTextBrush}" Text="{x:Bind Name}" />
-                                                                <TextBlock
-                                                                    Grid.Column="1"
-                                                                    HorizontalTextAlignment="Right"
-                                                                    Style="{StaticResource SecondaryTextStyle}"
-                                                                    Text="{x:Bind Status}" />
-                                                            </Grid>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                            </Flyout>
-                                        </Button.Flyout>
-                                    </Button>
+                                <controls:SettingRow
+                                    Title="Check the app"
+                                    Glyph="&#xE9D9;"
+                                    Note="Is everything it needs from Instagram still there and working?">
+                                    <Button Click="OnCheckClick" Content="Check" Style="{StaticResource SecondaryButtonStyle}" />
                                 </controls:SettingRow>
                             </StackPanel>
                             <TextBlock Style="{StaticResource GroupNoteStyle}" Text="An unofficial client for personal use. It is not made or endorsed by Instagram or Meta." />
