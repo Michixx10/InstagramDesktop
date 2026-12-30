@@ -346,9 +346,7 @@ public sealed partial class MediaView : UserControl
         SongMark.Visibility = Visibility.Collapsed;
         Sound.Visibility = Visibility.Collapsed;
         Sound.Player = null;
-        var source = (player.Source as MediaPlaybackItem)?.Source;
-        player.Dispose();
-        source?.Dispose();
+        Players.End(player);
         if (s_playing == this)
         {
             s_playing = null;
@@ -467,9 +465,7 @@ public sealed partial class MediaView : UserControl
         Motion.FadeTo(PausedMark, 0);
         if (LetGo() is { } player)
         {
-            var source = player.Source as IDisposable;
-            player.Dispose();
-            source?.Dispose();
+            Players.End(player);
         }
     }
 

@@ -114,7 +114,7 @@ public sealed partial class GifPicker : UserControl
             else if (e.BringIntoViewDistanceY > Far && _players.Remove(button, out var player))
             {
                 frame.Child = null;
-                player.Dispose();
+                Players.End(player);
             }
         };
         return button;
@@ -148,7 +148,7 @@ public sealed partial class GifPicker : UserControl
 
         foreach (var player in _players.Values)
         {
-            player.Dispose();
+            Players.End(player);
         }
 
         _players.Clear();

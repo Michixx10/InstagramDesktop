@@ -112,8 +112,12 @@ public sealed partial class CropView : UserControl
     private void ShowVideo()
     {
         Film.SetMediaPlayer(null);
-        _player?.Dispose();
-        _player = null;
+        if (_player is not null)
+        {
+            Players.End(_player);
+            _player = null;
+        }
+
         Film.Visibility = Views.Show.When(Item is { IsVideo: true });
         if (Item is not { IsVideo: true } item)
         {

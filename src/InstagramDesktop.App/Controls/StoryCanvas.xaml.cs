@@ -61,8 +61,12 @@ public sealed partial class StoryCanvas : UserControl
 
             field = value;
             Film.SetMediaPlayer(null);
-            _player?.Dispose();
-            _player = null;
+            if (_player is not null)
+            {
+                Players.End(_player);
+                _player = null;
+            }
+
             ShowAll();
             if (value is { IsVideo: true })
             {

@@ -335,9 +335,7 @@ public sealed partial class StoryViewer : UserControl
 
         Screen.SetMediaPlayer(null);
         SoundBar.Player = null;
-        var source = _player.Source as IDisposable;
-        _player.Dispose();
-        source?.Dispose();
+        Players.End(_player);
         _player = null;
     }
 

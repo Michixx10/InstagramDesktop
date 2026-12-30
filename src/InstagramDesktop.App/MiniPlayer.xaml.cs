@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using InstagramDesktop.App.Controls;
+using InstagramDesktop.App.Services;
 using InstagramDesktop.App.Views;
 using InstagramDesktop.Core.Models;
 using Microsoft.UI.Windowing;
@@ -96,9 +97,7 @@ public sealed partial class MiniPlayer : Window
 
         Screen.SetMediaPlayer(null);
         Sound.Player = null;
-        var source = _player.Source as IDisposable;
-        _player.Dispose();
-        source?.Dispose();
+        Players.End(_player);
         _player = null;
     }
 

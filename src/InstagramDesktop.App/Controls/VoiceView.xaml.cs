@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using InstagramDesktop.App.Services;
 using InstagramDesktop.Core.Creation;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -124,8 +125,12 @@ public sealed partial class VoiceView : UserControl
     private void Stop()
     {
         _timer.Stop();
-        _player?.Dispose();
-        _player = null;
+        if (_player is not null)
+        {
+            Players.End(_player);
+            _player = null;
+        }
+
         _target = null;
         ShowPosition();
         SetIcon(isPlaying: false);
