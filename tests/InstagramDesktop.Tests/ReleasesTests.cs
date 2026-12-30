@@ -24,7 +24,7 @@ public sealed class ReleasesTests : IDisposable
     [Fact]
     public void ReadsANewerVersion()
     {
-        var update = Releases.Read(Release("v1.7.0", Own, "### Added\r\n\r\n- **An updater.** It asks GitHub\r\n"), Current);
+        var update = Releases.Read(Release("v1.7.0", Own, "### Added\r\n\r\n- **An updater.** It asks [GitHub](docs/a.md)\r\n"), Current);
 
         Assert.Equal(new AppUpdate(new Version(1, 7, 0), "Added\n\n• An updater. It asks GitHub", new Uri(Own), Setup.Length, Convert.ToHexStringLower(SHA256.HashData(Setup))), update);
     }

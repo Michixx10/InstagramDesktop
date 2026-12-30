@@ -123,11 +123,14 @@ public sealed partial class Releases(HttpMessageHandler handler, string folder)
         item.ValueKind == JsonValueKind.Object && item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : "";
 
     private static string ToPlainText(string markdown) =>
-        ListMark().Replace(HeadingMark().Replace(markdown.ReplaceLineEndings("\n").Replace("**", "", StringComparison.Ordinal), ""), "• ").Trim();
+        Link().Replace(ListMark().Replace(HeadingMark().Replace(markdown.ReplaceLineEndings("\n").Replace("**", "", StringComparison.Ordinal), ""), "• "), "$1").Trim();
 
     [GeneratedRegex("^#+ ", RegexOptions.Multiline)]
     private static partial Regex HeadingMark();
 
     [GeneratedRegex("^[-*] ", RegexOptions.Multiline)]
     private static partial Regex ListMark();
+
+    [GeneratedRegex(@"\[([^\]\n]+)\]\([^)\n]+\)")]
+    private static partial Regex Link();
 }

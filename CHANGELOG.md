@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Make your own themes** in Settings: every colour, how round the corners are, round or square pictures of people, the layout of posts and profiles, the photo grid, and an icon for each tab. The app changes while you try things. Each theme is one small file that you can share. [How it works](docs/themes.md)
+- **Make your own themes** in Settings: every colour, how round the corners are, round or square pictures of people, the layout of posts and profiles, the photo grid, and an icon for each tab. The app changes while you try things. Each theme is one small file that you can share. "How themes work" in Settings explains all of it
 - **See profile pictures large**: press the picture on a profile, in the details of a chat, or beside the feed on Home
 - **Like the notes of others**
 - **Answer a friend's like or comment** on a post or reel, not only their repost. They get the post together with your message
