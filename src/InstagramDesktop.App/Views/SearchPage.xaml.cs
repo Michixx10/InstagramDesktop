@@ -77,6 +77,14 @@ public sealed partial class SearchPage : Page, INativePage
     {
         RecentHeader.Visibility = Show.WhenAny(_feed.Recent.Count);
         var isSearch = !string.IsNullOrWhiteSpace(Box.Text);
+        if (InstagramSite.LinkIn(Box.Text) is not null)
+        {
+            Before.Visibility = After.Visibility = Visibility.Collapsed;
+            LinkHint.Visibility = Visibility.Visible;
+            return;
+        }
+
+        LinkHint.Visibility = Visibility.Collapsed;
         Before.Visibility = Show.Unless(isSearch);
         After.Visibility = Show.When(isSearch);
         if (!ReferenceEquals(FoundList.ItemsSource, _feed.Found))
@@ -94,7 +102,7 @@ public sealed partial class SearchPage : Page, INativePage
     private void OnTextChanged(object sender, TextChangedEventArgs e)
     {
         _typing.Stop();
-        if (Box.Text != _feed.Words)
+        if (Box.Text != _feed.Words && InstagramSite.LinkIn(Box.Text) is null)
         {
             _typing.Start();
         }
@@ -107,6 +115,12 @@ public sealed partial class SearchPage : Page, INativePage
         var words = Box.Text.Trim();
         if (e.Key != VirtualKey.Enter || words.Length == 0)
         {
+            return;
+        }
+
+        if (InstagramSite.LinkIn(words) is { } link)
+        {
+            Show.Window.Open(link);
             return;
         }
 

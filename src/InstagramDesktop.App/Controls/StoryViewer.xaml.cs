@@ -497,7 +497,7 @@ public sealed partial class StoryViewer : UserControl
     // Behind a question, the story waits for the answer.
     private void OnMenuClosed(object? sender, object e) => DispatcherQueue.TryEnqueue(() =>
     {
-        if (!VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is ContentDialog))
+        if (!Show.HasCard(XamlRoot))
         {
             Resume();
         }
@@ -585,7 +585,7 @@ public sealed partial class StoryViewer : UserControl
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.OriginalSource is TextBox || Side.IsOpen)
+        if (e.OriginalSource is TextBox || Side.IsOpen || Show.IsControlDown)
         {
             return;
         }

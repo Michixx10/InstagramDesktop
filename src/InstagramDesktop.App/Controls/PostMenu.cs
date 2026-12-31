@@ -20,6 +20,11 @@ internal static class PostMenu
         menu.Items.Clear();
         Add(menu, $"Go to {post.Username}", "\uE77B", () => Show.Window.Open($"/{post.Username}/"));
         Add(menu, "Copy link", "\uE71B", () => Show.Copy(InstagramSite.Origin + post.Path));
+        if (post.Caption.Length > 0)
+        {
+            Add(menu, "Copy caption", "\uE8C8", () => Show.Copy(post.Caption));
+        }
+
         if (!isOwn)
         {
             var isHidden = actions.IsHidden(post);

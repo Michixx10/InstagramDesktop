@@ -228,6 +228,11 @@ public sealed partial class ReelsPage : Page, INativePage
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
     {
+        if (Show.IsControlDown)
+        {
+            return;
+        }
+
         switch (e.Key)
         {
             case VirtualKey.Down or VirtualKey.PageDown:

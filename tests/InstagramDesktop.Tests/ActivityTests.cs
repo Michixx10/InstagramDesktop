@@ -117,6 +117,24 @@ public sealed class ActivityTests
     [InlineData("https://instagram.com.example.com/", null)]
     public void KnowsInstagramsOwnPages(string address, string? path) => Assert.Equal(path, InstagramSite.PathOf(new Uri(address)));
 
+    [Theory]
+    [InlineData("https://www.instagram.com/reel/Ab-1_x/?igsh=MzRl==", "/reel/Ab-1_x/?igsh=MzRl==")]
+    [InlineData("  instagram.com/some.one ", "/some.one")]
+    [InlineData("HTTP://M.Instagram.com/p/Abc/", "/p/Abc/")]
+    [InlineData("Look at this (https://instagram.com/p/Abc/), it is great", "/p/Abc/")]
+    [InlineData("It is on https://www.instagram.com/some.one.", "/some.one")]
+    [InlineData("https://www.instagram.com", "/")]
+    [InlineData("https://www.instagram.com/p/Abc/#top", "/p/Abc/")]
+    [InlineData("https://example.com/https://www.instagram.com/p/Abc/", null)]
+    [InlineData("https://instagram.com.example.com/p/Abc/", null)]
+    [InlineData("https://www.instagram.com@example.com/p/Abc/", null)]
+    [InlineData("https://notinstagram.com/p/Abc/", null)]
+    [InlineData("https://l.instagram.com/?u=https%3A%2F%2Fexample.com", null)]
+    [InlineData("someone@instagram.com", null)]
+    [InlineData("cats", null)]
+    [InlineData("", null)]
+    public void FindsALinkInWords(string words, string? path) => Assert.Equal(path, InstagramSite.LinkIn(words));
+
     [Fact]
     public void EscapesTheNumberOfACall() => Assert.Equal("/call/?has_video=true&ig_thread_id=a%26b", InstagramSite.CallPath("a&b", withVideo: true));
 }

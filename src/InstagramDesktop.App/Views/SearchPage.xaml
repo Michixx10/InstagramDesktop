@@ -24,7 +24,7 @@
                 AutomationProperties.Name="Search"
                 controls:Look.Corner="12"
                 KeyDown="OnBoxKeyDown"
-                PlaceholderText="People, hashtags, places or words"
+                PlaceholderText="People, hashtags, places, words or a link"
                 TextChanged="OnTextChanged" />
             <FontIcon
                 Grid.Row="1"
@@ -65,6 +65,14 @@
                         </ItemsRepeater>
                         <controls:ListState x:Name="SuggestedState" Title="No suggestions right now" />
                     </StackPanel>
+                    <TextBlock
+                        x:Name="LinkHint"
+                        Margin="0,48"
+                        HorizontalTextAlignment="Center"
+                        AutomationProperties.LiveSetting="Polite"
+                        Style="{StaticResource SecondaryTextStyle}"
+                        Text="Press Enter to open this link."
+                        Visibility="Collapsed" />
                     <StackPanel x:Name="After" Visibility="Collapsed">
                         <ItemsRepeater x:Name="FoundList">
                             <ItemsRepeater.ItemTemplate>

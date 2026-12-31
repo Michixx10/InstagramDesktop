@@ -48,6 +48,9 @@ public static partial class InstagramSite
     // These only forward to other websites.
     private static readonly string[] ForwardingHosts = ["l.instagram.com", "l.facebook.com", "lm.facebook.com"];
 
+    // These follow a link in a sentence and are not part of it.
+    private static readonly char[] LinkEnds = [.. ".,;:!?)]}>'\"\u201d\u2019\u00bb"];
+
     private static readonly string[] SecurityCheckPaths = ["/challenge", "/auth_platform", "/accounts/suspended", "/accounts/disabled"];
 
     // These look like usernames in an address.
@@ -95,6 +98,10 @@ public static partial class InstagramSite
     public static string? PathOf(Uri address) =>
         address is { Scheme: "https", Host: "instagram.com" or "www.instagram.com" } ? address.PathAndQuery : null;
 
+    /// <summary>The path of the first link to Instagram's website in some words, such as a message that someone copied, or null.</summary>
+    public static string? LinkIn(string words) =>
+        LinkPart().Match(words) is { Success: true } link && Uri.TryCreate(Origin + link.Groups[1].Value.TrimEnd(LinkEnds), UriKind.Absolute, out var address) ? PathOf(address) : null;
+
     public static LinkTarget Classify(string address)
     {
         if (address == "about:blank")
@@ -129,6 +136,9 @@ public static partial class InstagramSite
 
         return current is SessionState.SigningIn or SessionState.SecurityCheck ? SessionState.SigningIn : SessionState.SignedOut;
     }
+
+    [GeneratedRegex(@"(?<![\w.@/-])(?:https?://)?(?:www\.|m\.)?instagram\.com(?![\w.@:-])([/?][^\s]*)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex LinkPart();
 
     [GeneratedRegex(@"^/([A-Za-z0-9._]+)/?(?:\?.*)?\z")]
     private static partial Regex ProfilePath();

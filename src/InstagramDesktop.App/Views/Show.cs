@@ -132,7 +132,12 @@ public static class Show
         }
     }
 
-    public static bool IsShiftDown => InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down);
+    public static bool IsShiftDown => IsDown(VirtualKey.Shift);
+
+    /// <summary>Whether a letter is part of a shortcut of the whole app, and not one of the page.</summary>
+    public static bool IsControlDown => IsDown(VirtualKey.Control);
+
+    private static bool IsDown(VirtualKey key) => InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
 
     /// <summary>Asks before something that cannot be undone. "Cancel" is the default.</summary>
     public static async Task<bool> ConfirmAsync(FrameworkElement owner, string title, string text, string yes)
@@ -146,6 +151,9 @@ public static class Show
             DefaultButton = ContentDialogButton.Close,
         });
     }
+
+    /// <summary>Whether a card asks something right now. Windows allows only one.</summary>
+    public static bool HasCard(XamlRoot root) => VisualTreeHelper.GetOpenPopupsForXamlRoot(root).Any(popup => popup.Child is ContentDialog);
 
     /// <summary>Shows a card over the window until the user answers.</summary>
     /// <returns>Whether it was the first button.</returns>
@@ -179,6 +187,21 @@ public static class Show
         var package = new DataPackage();
         package.SetText(text);
         Clipboard.SetContent(package);
+    }
+
+    /// <summary>The words that were copied last, in this app or another, or nothing.</summary>
+    public static async Task<string> CopiedAsync()
+    {
+        try
+        {
+            var copied = Clipboard.GetContent();
+            return copied.Contains(StandardDataFormats.Text) ? await copied.GetTextAsync() : "";
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
+        {
+            // Another app holds it.
+            return "";
+        }
     }
 
     /// <summary>Instagram's own pages open in the app, all others in the browser.</summary>

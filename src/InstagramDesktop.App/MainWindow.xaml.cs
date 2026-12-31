@@ -112,6 +112,7 @@ public sealed partial class MainWindow : Window
         }
 
         AddKey(VirtualKey.F5, VirtualKeyModifiers.None, () => (_isWeb ? null : _frame.Content as INativePage)?.GoToTopOrRefresh());
+        AddKey(VirtualKey.L, VirtualKeyModifiers.Control, () => _ = OpenLinkAsync());
         Navigation.SelectedItem = _items[0];
         _hadPages = HasPages;
         Session.PropertyChanged += OnSessionChanged;
@@ -221,6 +222,36 @@ public sealed partial class MainWindow : Window
                 }
 
                 break;
+        }
+    }
+
+    /// <summary>Asks for a link to something on Instagram, and opens it. One that the user has just copied stands there already.</summary>
+    private async Task OpenLinkAsync()
+    {
+        var copied = await Show.CopiedAsync();
+        if (!HasPages || Show.HasCard(Root.XamlRoot))
+        {
+            return;
+        }
+
+        var box = new TextBox { Header = "Link to a post, reel, story or profile", MinWidth = 400, Text = InstagramSite.LinkIn(copied) is { } link ? InstagramSite.Origin + link : "" };
+        box.SelectAll();
+        var card = new ContentDialog
+        {
+            Title = "Open an Instagram link",
+            Content = box,
+            PrimaryButtonText = "Open",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+            IsPrimaryButtonEnabled = box.Text.Length > 0,
+        };
+        box.TextChanged += (_, _) => card.IsPrimaryButtonEnabled = InstagramSite.LinkIn(box.Text) is not null;
+        if (await Show.OpenAsync(Root, card) && InstagramSite.LinkIn(box.Text) is { } path)
+        {
+            // It would open behind these.
+            Viewer.Close();
+            Photos.Close();
+            Open(path);
         }
     }
 
