@@ -46,7 +46,8 @@ public sealed partial class StickerView : UserControl
 
     private static DispatcherTimer CreateClock()
     {
-        var clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        // Windows rounds this up to its own steps of about 16. Many stickers have a new frame every 30.
+        var clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
         clock.Tick += (_, _) =>
         {
             foreach (var view in Moving.Where(view => view.XamlRoot is { IsHostVisible: true }))

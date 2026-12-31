@@ -30,8 +30,8 @@ internal static class Pictures
     // Instagram keeps no more than this.
     private const int LargestWidth = 1440;
 
-    // Of a longer sticker some frames are left out, so it takes no more memory than others.
-    private const uint MostFrames = 60;
+    // This is enough for all frames of nearly every sticker. Of a longer one some are left out.
+    private const uint MostStickerBytes = 40_000_000;
 
     /// <param name="side">How large the picture for the page is at most.</param>
     /// <param name="cover">Of a video, the second whose frame is its picture.</param>
@@ -91,7 +91,7 @@ internal static class Pictures
             InterpolationMode = BitmapInterpolationMode.Fant,
         };
         var count = decoder.DecoderInformation.CodecId == BitmapDecoder.WebpDecoderId ? decoder.FrameCount : 1;
-        var step = ((count - 1) / MostFrames) + 1;
+        var step = ((count - 1) / Math.Max(1, MostStickerBytes / (transform.ScaledWidth * transform.ScaledHeight * 4))) + 1;
         List<PixelPicture> frames = [];
         List<long> ends = [];
         long end = 0;
