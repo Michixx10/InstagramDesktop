@@ -4,7 +4,7 @@ Last updated: 2026-12-31
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.20.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.20.1 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -156,6 +156,15 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.20.1
+
+- Ten stickers from Instagram's packs at once: those with 33 pictures a second show 33. It was 24, and 11 for the longest, which has 151 pictures. The processor has no more to do than before
+- GIFs start by themselves, stop out of view and while the window is hidden, and start again. Pressing one opens it
+- A GIF, a GIPHY sticker and a pack's sticker were really sent to the chat with oneself and taken back. Instagram gives each back in a way that the app recognises as the same
+- In an invented conversation: all three go on moving when the real message comes and when someone reacts
+- The window for stickers and GIFs, opened and closed three times: only the GIFs near the view have a player, and the memory comes back
+- Not checked: a GIF with Windows' animations switched off, which should stand still with a play button as before
 
 ## Checked for version 1.20.0
 

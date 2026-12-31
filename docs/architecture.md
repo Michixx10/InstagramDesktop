@@ -128,9 +128,10 @@ A photo can have a song. Explore sends it with the post. For all others, `Instag
 
 `ChatTray` is the window behind the sticker button, with a tab for each: `StickerPicker`, `GifPicker` and `SongPicker`. Notes use the same `SongPicker`. Only the tab on screen is loaded.
 
-- Windows shows a moving WebP as a still picture. `Pictures.ReadMovingAsync` takes its frames out with the decoder of Windows, and `StickerView` draws them. One clock moves all stickers, and stops when none is on screen
+- Windows shows a moving WebP as a still picture. `Pictures.ReadMovingAsync` takes its frames out with the decoder of Windows, and `StickerView` draws them. One clock moves all stickers, and stops when none is on screen. It ticks about 64 times a second, because many stickers have 33 frames a second. All frames are kept, up to 40 MB for one sticker
 - A sticker can be 2 MB. One that is scrolled out of sight stops loading, so it does not hold up the next. `StickerView` keeps only weak references to the frames, so closing the window frees them
-- GIFs come only as MP4. Each one needs a player, so only those near the view have one
+- GIFs come as MP4. `GifView` plays them without sound, in chats and in the picker. Each one needs a player, so only those near the view have one, and none while the window is hidden
+- A message that was just sent is a copy until Instagram has the real one. A GIF or sticker that is the same in both goes on moving when they change places
 
 ## Songs
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.20.1
+
+### Fixed
+
+- **GIFs in chats play by themselves.** Before, they stood still until you pressed them. Pressing one still opens it large
+- **Stickers move as smoothly as they were made.** The app left out up to two of three pictures of a long one, and never showed more than 24 in a second
+- A GIF or sticker you have just sent no longer blinks when Instagram confirms it, and a GIF no longer starts over when someone reacts to it
+
 ## 1.20.0
 
 ### Added
