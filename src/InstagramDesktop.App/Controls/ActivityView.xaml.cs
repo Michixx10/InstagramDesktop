@@ -60,7 +60,7 @@ public sealed partial class ActivityView : UserControl
         Avatar.Pictures = new[] { item.Avatar, item.SecondAvatar }.OfType<Uri>().ToArray();
         Bell.Visibility = Show.When(item.Avatar is null);
         PictureFrame.Visibility = Show.WhenSet(item.Picture);
-        Picture.Source = Show.Picture(item.Picture, 52);
+        Picture.Source = Show.SmallPicture(item.Picture, 52);
         Follow.Set(item.Follower?.Id ?? "", item.Follower?.Username ?? "", item.Follower?.IsFollowing, item.Follower?.HasRequested == true);
 
         Show.Text(Quote, item.Quote);

@@ -43,7 +43,7 @@ public sealed partial class CommentView : UserControl
         }
 
         Layout.Padding = new Thickness(comment.ParentId.Length > 0 ? 44 : 0, 10, 0, 10);
-        Avatar.Source = Show.Picture(comment.Avatar, 32);
+        Avatar.Source = Show.SmallPicture(comment.Avatar, 32);
         AuthorButton.Content = comment.Username;
         AutomationProperties.SetName(AuthorButton, $"Profile of {comment.Username}");
         Verified.Visibility = Show.When(comment.IsVerified);

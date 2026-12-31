@@ -50,7 +50,7 @@ public sealed partial class SettingsPage : Page
         var feed = App.Services.GetRequiredService<HomeFeed>();
         if (feed.OwnUsername.Length > 0)
         {
-            Avatar.Source = Show.Picture(feed.OwnPicture, 52);
+            Avatar.Source = Show.SmallPicture(feed.OwnPicture, 52);
             Username.Text = feed.OwnUsername;
         }
 

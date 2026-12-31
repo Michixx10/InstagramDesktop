@@ -32,7 +32,7 @@ public sealed partial class NoteBubble : UserControl
 
     private void Update()
     {
-        Avatar.Source = Show.Picture(Note?.Avatar, 64);
+        Avatar.Source = Show.SmallPicture(Note?.Avatar, 64);
         Plus.Visibility = Show.When(Note is null);
         Words.Text = Note switch
         {

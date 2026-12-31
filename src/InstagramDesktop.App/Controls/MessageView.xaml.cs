@@ -248,7 +248,7 @@ public sealed partial class MessageView : UserControl
         QuotePicture.Visibility = Show.WhenSet(picture);
         QuotePicture.Width = Width;
         QuotePicture.Height = Width * Math.Clamp(picture?.Ratio ?? 1, 0.5, 1.78);
-        QuoteImage.Source = Show.SmallPicture(picture?.Preview, (int)Width);
+        QuoteImage.Source = Show.SmallPicture(picture?.Preview, (int)Math.Min(Width, QuotePicture.Height));
         QuotePlay.Visibility = Show.When(picture?.IsVideo == true);
         QuoteText.Text = note?.Text ?? answered?.Summary ?? "";
 

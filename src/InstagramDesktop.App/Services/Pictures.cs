@@ -8,6 +8,9 @@ using Windows.Media.Editing;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
 using Windows.Storage.Streams;
+using Windows.Web.Http;
+using Windows.Web.Http.Filters;
+using HttpClient = Windows.Web.Http.HttpClient;
 
 namespace InstagramDesktop.App.Services;
 
@@ -32,6 +35,9 @@ internal static class Pictures
 
     // This is enough for all frames of nearly every sticker. Of a longer one some are left out.
     private const uint MostStickerBytes = 40_000_000;
+
+    // Windows keeps on the disk what this reads. Instagram still names faces whose address is too old to be asked for again.
+    private static readonly HttpClient Kept = new(new HttpBaseProtocolFilter { AllowAutoRedirect = false, AllowUI = false, CookieUsageBehavior = HttpCookieUsageBehavior.NoCookies });
 
     /// <param name="side">How large the picture for the page is at most.</param>
     /// <param name="cover">Of a video, the second whose frame is its picture.</param>
@@ -83,13 +89,7 @@ internal static class Pictures
         const string Duration = "/ANMF/FrameDuration";
         using var stream = new MemoryStream(file).AsRandomAccessStream();
         var decoder = await BitmapDecoder.CreateAsync(stream);
-        var scale = Math.Min(1, (double)width / decoder.PixelWidth);
-        var transform = new BitmapTransform
-        {
-            ScaledWidth = (uint)Math.Max(1, Math.Round(decoder.PixelWidth * scale)),
-            ScaledHeight = (uint)Math.Max(1, Math.Round(decoder.PixelHeight * scale)),
-            InterpolationMode = BitmapInterpolationMode.Fant,
-        };
+        var transform = ToScale(decoder, Math.Min(1, (double)width / decoder.PixelWidth));
         var count = decoder.DecoderInformation.CodecId == BitmapDecoder.WebpDecoderId ? decoder.FrameCount : 1;
         var step = ((count - 1) / Math.Max(1, MostStickerBytes / (transform.ScaledWidth * transform.ScaledHeight * 4))) + 1;
         List<PixelPicture> frames = [];
@@ -113,6 +113,17 @@ internal static class Pictures
         }
 
         return new MovingPicture(frames, [.. ends]);
+    }
+
+    /// <summary>Reads a picture that is shown small, no matter how large it is.</summary>
+    /// <param name="side">How long its shorter side becomes.</param>
+    /// <exception cref="COMException">There is no connection, no such picture, or it can't be read.</exception>
+    public static async Task<SoftwareBitmap> ReadSmallAsync(Uri address, int side)
+    {
+        using var stream = (await Kept.GetBufferAsync(address)).AsStream().AsRandomAccessStream();
+        var decoder = await BitmapDecoder.CreateAsync(stream);
+        var transform = ToScale(decoder, (double)side / Math.Min(decoder.PixelWidth, decoder.PixelHeight));
+        return await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform, ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb);
     }
 
     /// <summary>Shows a photo with its look, seen through the shape of the post.</summary>
@@ -220,15 +231,17 @@ internal static class Pictures
         return (await SaveAsync(new PixelPicture(pixels, width, height)), width, height);
     }
 
+    // The size is given as the camera stored it, which can lie on its side.
+    private static BitmapTransform ToScale(BitmapDecoder decoder, double scale) => new()
+    {
+        ScaledWidth = (uint)Math.Max(1, Math.Round(decoder.PixelWidth * scale)),
+        ScaledHeight = (uint)Math.Max(1, Math.Round(decoder.PixelHeight * scale)),
+        InterpolationMode = BitmapInterpolationMode.Fant,
+    };
+
     private static async Task<PixelPicture> DecodeAsync(BitmapDecoder decoder, double scale)
     {
-        // The size is given as the camera stored it, which can lie on its side.
-        var transform = new BitmapTransform
-        {
-            ScaledWidth = (uint)Math.Max(1, Math.Round(decoder.PixelWidth * scale)),
-            ScaledHeight = (uint)Math.Max(1, Math.Round(decoder.PixelHeight * scale)),
-            InterpolationMode = BitmapInterpolationMode.Fant,
-        };
+        var transform = ToScale(decoder, scale);
         var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform, ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb);
         var pixels = data.DetachPixelData();
         var isTurned = decoder.OrientedPixelWidth != decoder.PixelWidth;

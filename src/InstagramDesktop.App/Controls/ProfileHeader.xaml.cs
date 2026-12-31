@@ -69,7 +69,7 @@ public sealed partial class ProfileHeader : UserControl
             return;
         }
 
-        Avatar.Source = Show.Picture(profile.Avatar, 148);
+        Avatar.Source = Show.SmallPicture(profile.Avatar, 148);
         AutomationProperties.SetName(AvatarButton, profile.HasStory ? "Open story" : ViewPicture);
         ToolTipService.SetToolTip(AvatarButton, profile.HasStory ? null : ViewPicture);
         NewStory.Visibility = profile.HasUnseenStory ? Visibility.Visible : Visibility.Collapsed;

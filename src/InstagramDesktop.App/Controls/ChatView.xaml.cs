@@ -344,7 +344,7 @@ public sealed partial class ChatView : UserControl
         ContextText.Text = message.Summary.ReplaceLineEndings(" ");
         var picture = message.Attachments.Select(attachment => attachment.Preview).FirstOrDefault(preview => preview is not null);
         ContextThumb.Visibility = Show.WhenSet(picture);
-        ContextPicture.Source = Show.Picture(picture, 36);
+        ContextPicture.Source = Show.SmallPicture(picture, 36);
         MakeRoom();
         if (!wasOpen)
         {

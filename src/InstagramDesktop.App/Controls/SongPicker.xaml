@@ -94,7 +94,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Grid Width="44" Height="44" Background="{ThemeResource IgHoverBrush}" controls:Look.Corner="6">
-                            <Image Source="{x:Bind local:Show.Picture(Cover, 44)}" Stretch="UniformToFill" />
+                            <Image Source="{x:Bind local:Show.SmallPicture(Cover, 44)}" Stretch="UniformToFill" />
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                             <TextBlock FontWeight="SemiBold" Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />

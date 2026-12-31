@@ -75,7 +75,7 @@ public sealed partial class HomeRail : UserControl
     {
         if (_feed.OwnUsername is { Length: > 0 } username)
         {
-            Avatar.Source = Show.Picture(_feed.OwnPicture, 52);
+            Avatar.Source = Show.SmallPicture(_feed.OwnPicture, 52);
             Username.Text = username;
             AutomationProperties.SetName(AccountButton, $"{username}, view your profile");
             AccountButton.IsEnabled = PictureButton.IsEnabled = true;

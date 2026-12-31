@@ -29,7 +29,7 @@ public sealed partial class MessageHitView : UserControl
             return;
         }
 
-        Avatar.Source = Show.Picture(hit.Avatar, 40);
+        Avatar.Source = Show.SmallPicture(hit.Avatar, 40);
         Title.Text = hit.Title;
         var at = hit.SentAt?.ToLocalTime();
         Show.Text(Time, at is null ? "" : at.Value.Date == DateTime.Today ? $"{at:t}" : $"{at:d MMM yyyy}");

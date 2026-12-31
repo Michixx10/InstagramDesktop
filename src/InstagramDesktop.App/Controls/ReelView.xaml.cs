@@ -36,7 +36,7 @@ public sealed partial class ReelView : UserControl
                 return;
             }
 
-            Avatar.Source = Show.Picture(value.Avatar, 32);
+            Avatar.Source = Show.SmallPicture(value.Avatar, 32);
             Username.Text = value.Username;
             AutomationProperties.SetName(AuthorButton, $"Profile of {value.Username}");
             Verified.Visibility = Show.When(value.IsVerified);

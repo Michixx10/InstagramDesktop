@@ -25,7 +25,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Grid Width="56" Height="56" Background="{ThemeResource IgHoverBrush}" controls:Look.Corner="8">
-                                    <Image Source="{x:Bind local:Show.Picture(Cover, 56)}" Stretch="UniformToFill" />
+                                    <Image Source="{x:Bind local:Show.SmallPicture(Cover, 56)}" Stretch="UniformToFill" />
                                 </Grid>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock FontWeight="SemiBold" Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />

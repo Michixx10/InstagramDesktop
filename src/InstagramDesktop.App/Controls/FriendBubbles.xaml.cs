@@ -347,7 +347,7 @@ public sealed partial class FriendBubbles : UserControl
             Background = Brush("IgHoverBrush"),
             BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.White),
             BorderThickness = new Thickness(size is > 40 or < 20 ? 0 : 1.5),
-            Child = new Image { Source = Views.Show.Picture(person.Avatar, size), Stretch = Stretch.UniformToFill },
+            Child = new Image { Source = Views.Show.SmallPicture(person.Avatar, size), Stretch = Stretch.UniformToFill },
         };
         Look.SetIsPicture(picture, true);
         return picture;

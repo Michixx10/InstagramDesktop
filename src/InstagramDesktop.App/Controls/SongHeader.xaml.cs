@@ -53,7 +53,7 @@ public sealed partial class SongHeader : UserControl
             return;
         }
 
-        Cover.Source = Show.Picture(song.Cover, 104);
+        Cover.Source = Show.SmallPicture(song.Cover, 104);
         if (song.Cover is { } cover)
         {
             _ = CoverLight.ShineAsync(cover);

@@ -64,7 +64,7 @@ public sealed partial class PostView : UserControl
             return;
         }
 
-        Avatar.Source = Show.Picture(post.Avatar, 32);
+        Avatar.Source = Show.SmallPicture(post.Avatar, 32);
         Show.Text(Username, post.Username);
         AutomationProperties.SetName(AuthorButton, $"Profile of {post.Username}");
         Verified.Visibility = Show.When(post.IsVerified);

@@ -13,7 +13,7 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <Grid Width="40" Height="40" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
-            <Image Source="{x:Bind local:Show.Picture(Recipient.Avatar, 40), Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
+            <Image Source="{x:Bind local:Show.SmallPicture(Recipient.Avatar, 40), Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
         </Grid>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock FontWeight="SemiBold" Text="{x:Bind Recipient.Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />

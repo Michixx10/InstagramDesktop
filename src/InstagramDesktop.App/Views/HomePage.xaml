@@ -68,7 +68,7 @@
                                             <DataTemplate x:DataType="m:FeedPost">
                                                 <Grid Width="28" Height="28" Background="{ThemeResource IgBackgroundBrush}" controls:Look.IsPicture="True">
                                                     <Grid Width="24" Height="24" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
-                                                        <Image Source="{x:Bind local:Show.Picture(Avatar, 24)}" Stretch="UniformToFill" />
+                                                        <Image Source="{x:Bind local:Show.SmallPicture(Avatar, 24)}" Stretch="UniformToFill" />
                                                     </Grid>
                                                 </Grid>
                                             </DataTemplate>

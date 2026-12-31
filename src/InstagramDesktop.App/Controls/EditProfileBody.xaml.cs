@@ -19,7 +19,7 @@ public sealed partial class EditProfileBody : UserControl
     {
         InitializeComponent();
         _profile = profile;
-        Avatar.Source = Show.Picture(profile.Avatar, 72);
+        Avatar.Source = Show.SmallPicture(profile.Avatar, 72);
         Biography.Text = profile.Biography;
         ShowLeft();
         _ = LoadAsync();

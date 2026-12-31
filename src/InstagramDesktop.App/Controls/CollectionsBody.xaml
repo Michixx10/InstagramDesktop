@@ -48,7 +48,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Grid Background="{ThemeResource IgHoverBrush}" controls:Look.Corner="8" Loading="OnCoverLoading">
-                                        <Image Source="{x:Bind local:Show.Picture(Cover, 56)}" Stretch="UniformToFill" />
+                                        <Image Source="{x:Bind local:Show.SmallPicture(Cover, 56)}" Stretch="UniformToFill" />
                                     </Grid>
                                     <TextBlock
                                         Grid.Column="1"

@@ -211,7 +211,7 @@ public sealed partial class StoryViewer : UserControl
 
     private void ShowAuthor(StoryReel reel)
     {
-        Avatar.Source = Show.Picture(reel.Avatar, 32);
+        Avatar.Source = Show.SmallPicture(reel.Avatar, 32);
         Author.Text = reel.Title.Length > 0 ? reel.Title : reel.Username;
         AutomationProperties.SetName(AuthorButton, $"Profile of {reel.Username}");
         Verified.Visibility = Show.When(reel.IsVerified && reel.Title.Length == 0);

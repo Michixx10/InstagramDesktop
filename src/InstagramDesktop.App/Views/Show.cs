@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using InstagramDesktop.App.Controls;
 using InstagramDesktop.App.Services;
 using InstagramDesktop.Core.Integration;
@@ -19,7 +20,7 @@ public static class Show
 {
     private const int MostSmall = 300;
 
-    private static readonly Dictionary<string, BitmapImage> s_small = [];
+    private static readonly Dictionary<string, SoftwareBitmapSource> s_small = [];
     private static readonly DispatcherTimer AgeTimer = new() { Interval = TimeSpan.FromSeconds(15) };
 
     public static Visibility WhenText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -268,18 +269,22 @@ public static class Show
     }
 
     /// <summary>
-    /// A small picture that comes again and again, such as someone's face in a conversation. Instagram gives it a new address with each answer,
-    /// and would have to send it again. Its <c>ImageOpened</c> only tells about the first time.
+    /// A picture that is much smaller than its file, such as someone's face. Windows would only come close to its size and leave the rest to the
+    /// graphics card, which skips pixels, so edges get jagged. These also come again and again, each time with a new address, so they are kept.
     /// </summary>
-    public static BitmapImage? SmallPicture(Uri? address, int width)
+    /// <param name="side">The shorter side of the place that it fills.</param>
+    public static ImageSource? SmallPicture(Uri? address, int side)
     {
         if (address is null)
         {
             return null;
         }
 
+        // Twice as large as shown: of that, the graphics card uses every pixel. It also stays sharp when the user zooms in.
+        var pixels = 2 * (int)Math.Ceiling(side * Zoomed.Factor * (Window.Content.XamlRoot?.RasterizationScale ?? 1));
+
         // Without the name of a file, only the whole address tells two pictures apart.
-        var key = $"{(Path.HasExtension(address.AbsolutePath) ? address.AbsolutePath : address.AbsoluteUri)} {width * Math.Max(1, Zoomed.Factor)}";
+        var key = $"{(Path.HasExtension(address.AbsolutePath) ? address.AbsolutePath : address.AbsoluteUri)} {pixels}";
         if (!s_small.TryGetValue(key, out var picture))
         {
             // shortcut: forgets all of them at once, forget the oldest if they are ever seen to load again.
@@ -288,10 +293,35 @@ public static class Show
                 s_small.Clear();
             }
 
-            s_small[key] = picture = Picture(address, width)!;
-            picture.ImageFailed += (_, _) => s_small.Remove(key);
+            s_small[key] = picture = new SoftwareBitmapSource();
+            _ = FillAsync(picture, address, pixels, key);
         }
 
         return picture;
+    }
+
+    private static async Task FillAsync(SoftwareBitmapSource picture, Uri address, int side, string key)
+    {
+        // As in Picture: without a connection it tries again, and an address that no longer works is given up.
+        for (var pause = TimeSpan.FromSeconds(3); ; pause *= 2)
+        {
+            try
+            {
+                // Not to be disposed: Windows reads it again whenever a page comes back, and the app would crash.
+                await picture.SetBitmapAsync(await Task.Run(() => Pictures.ReadSmallAsync(address, side)));
+                return;
+            }
+            catch (Exception ex) when (ex is COMException or IOException or ArgumentException or OperationCanceledException)
+            {
+                s_small.Remove(key);
+                if (pause >= TimeSpan.FromMinutes(1))
+                {
+                    return;
+                }
+
+                await App.Services.GetRequiredService<WebSession>().WaitForPageAsync();
+                await Task.Delay(pause);
+            }
+        }
     }
 }

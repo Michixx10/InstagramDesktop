@@ -44,14 +44,14 @@ public sealed partial class NoteBody : UserControl
         if (note is not null)
         {
             Show.WhileLoaded(this, () => { _actions.Changed += OnChanged; ShowLike(); }, () => _actions.Changed -= OnChanged);
-            Avatar.Source = Show.Picture(note.Avatar, 44);
+            Avatar.Source = Show.SmallPicture(note.Avatar, 44);
             Username.Text = isOwn ? "Your note" : note.Username;
             Age.Text = FeedText.Age(note.At, DateTimeOffset.Now);
             Show.Text(Words, note.Text);
             Song.Text = note.Song;
             Artist.Text = note.Artist;
             SongCard.Visibility = Show.WhenText(note.Song);
-            Cover.Source = Show.Picture(note.Cover, 104);
+            Cover.Source = Show.SmallPicture(note.Cover, 104);
             if (note.Cover is { } cover)
             {
                 _ = CoverLight.ShineAsync(cover);
