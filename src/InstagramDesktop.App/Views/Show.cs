@@ -249,7 +249,7 @@ public static class Show
             return null;
         }
 
-        var picture = new BitmapImage { DecodePixelType = DecodePixelType.Logical, DecodePixelWidth = width, UriSource = address };
+        var picture = new BitmapImage { DecodePixelType = DecodePixelType.Logical, DecodePixelWidth = (int)(width * Math.Max(1, Zoomed.Factor)), UriSource = address };
         var pause = TimeSpan.FromSeconds(3);
         picture.ImageFailed += async (sender, _) =>
         {
@@ -279,7 +279,7 @@ public static class Show
         }
 
         // Without the name of a file, only the whole address tells two pictures apart.
-        var key = $"{(Path.HasExtension(address.AbsolutePath) ? address.AbsolutePath : address.AbsoluteUri)} {width}";
+        var key = $"{(Path.HasExtension(address.AbsolutePath) ? address.AbsolutePath : address.AbsoluteUri)} {width * Math.Max(1, Zoomed.Factor)}";
         if (!s_small.TryGetValue(key, out var picture))
         {
             // shortcut: forgets all of them at once, forget the oldest if they are ever seen to load again.

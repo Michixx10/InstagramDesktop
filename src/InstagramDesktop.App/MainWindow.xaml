@@ -49,7 +49,9 @@
             <Grid>
                 <!-- Below the title bar, which would take the clicks on the top of the page. -->
                 <Grid x:Name="WebLayer" Margin="0,32,0,0" Visibility="Collapsed">
-                    <WebView2 x:Name="Web" DefaultBackgroundColor="Transparent" />
+                    <controls:Zoomed IsUndone="True">
+                        <WebView2 x:Name="Web" DefaultBackgroundColor="Transparent" />
+                    </controls:Zoomed>
                     <Grid x:Name="WebCover" Background="{ThemeResource IgBackgroundBrush}">
                         <controls:StoryRing
                             Width="64"

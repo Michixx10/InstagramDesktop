@@ -49,6 +49,9 @@ public sealed record AppSettings(
     /// <summary>How loud videos are while their sound is on, from 0 to 1.</summary>
     public double Volume { get; init; } = 1;
 
+    /// <summary>How large everything in the app is. 1 is the usual size.</summary>
+    public double Zoom { get; init; } = 1;
+
     public const string UsualReactions = "❤😂😮😢😡👍";
 
     /// <summary>The emojis that stand ready to react to a message.</summary>

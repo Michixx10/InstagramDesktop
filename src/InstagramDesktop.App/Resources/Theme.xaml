@@ -375,12 +375,81 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Windows' own menus and flyouts, with the zoom of the app. The limits for their size count inside of it. -->
+    <Style BasedOn="{StaticResource DefaultMenuFlyoutPresenterStyle}" TargetType="MenuFlyoutPresenter">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuFlyoutPresenter">
+                    <controls:Zoomed>
+                        <Border
+                            MinWidth="{ThemeResource FlyoutThemeMinWidth}"
+                            Background="{TemplateBinding Background}"
+                            BackgroundSizing="InnerBorderEdge"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                            <ScrollViewer
+                                x:Name="MenuFlyoutPresenterScrollViewer"
+                                MinWidth="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.FlyoutContentMinWidth}"
+                                Margin="{TemplateBinding Padding}"
+                                AutomationProperties.AccessibilityView="Raw"
+                                HorizontalScrollBarVisibility="Disabled"
+                                HorizontalScrollMode="Disabled"
+                                VerticalScrollBarVisibility="Auto"
+                                VerticalScrollMode="Auto">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </Border>
+                    </controls:Zoomed>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ZoomedFlyoutStyle" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}" TargetType="FlyoutPresenter">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MaxWidth" Value="Infinity" />
+        <Setter Property="MaxHeight" Value="Infinity" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="FlyoutPresenter">
+                    <controls:Zoomed>
+                        <Border
+                            MinWidth="{ThemeResource FlyoutThemeMinWidth}"
+                            MaxWidth="{ThemeResource FlyoutThemeMaxWidth}"
+                            MaxHeight="{ThemeResource FlyoutThemeMaxHeight}"
+                            Background="{TemplateBinding Background}"
+                            BackgroundSizing="InnerBorderEdge"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                            <ScrollViewer
+                                AutomationProperties.AccessibilityView="Raw"
+                                HorizontalScrollBarVisibility="Auto"
+                                HorizontalScrollMode="Auto"
+                                VerticalScrollBarVisibility="Auto"
+                                VerticalScrollMode="Auto">
+                                <ContentPresenter
+                                    Margin="{TemplateBinding Padding}"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    ContentTransitions="{TemplateBinding ContentTransitions}" />
+                            </ScrollViewer>
+                        </Border>
+                    </controls:Zoomed>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style BasedOn="{StaticResource ZoomedFlyoutStyle}" TargetType="FlyoutPresenter" />
     <!-- A small bar that floats above what it belongs to. -->
-    <Style x:Key="GlassFlyoutStyle" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}" TargetType="FlyoutPresenter">
+    <Style x:Key="GlassFlyoutStyle" BasedOn="{StaticResource ZoomedFlyoutStyle}" TargetType="FlyoutPresenter">
         <Setter Property="Background" Value="{ThemeResource IgGlassBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource IgGlassBorderBrush}" />
         <Setter Property="CornerRadius" Value="26" />
-        <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="3" />
     </Style>
 

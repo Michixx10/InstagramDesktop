@@ -243,8 +243,15 @@ internal static class Motion
     /// </summary>
     public static void Soften(ContentDialog card)
     {
+        // The card lies outside of the page, so it does not grow with it by itself.
+        var size = Zoomed.Factor;
         card.Loaded += (_, _) =>
         {
+            var body = Show.Child<FrameworkElement>(card, "BackgroundElement")!;
+            body.MaxWidth = Math.Min(body.MaxWidth, card.XamlRoot.Size.Width / size);
+            body.MaxHeight = Math.Min(body.MaxHeight, card.XamlRoot.Size.Height / size);
+            (body.RenderTransform as ScaleTransform)?.ScaleX = size;
+            (body.RenderTransform as ScaleTransform)?.ScaleY = size;
             VisualStateManager.GetVisualStateGroups((FrameworkElement)VisualTreeHelper.GetChild(card, 0)).FirstOrDefault(group => group.Name == "DialogShowingStates")?.Transitions.Clear();
             Turn(isIn: true);
         };
@@ -283,7 +290,7 @@ internal static class Motion
                         var story = new Storyboard();
                         foreach (var side in new[] { "ScaleX", "ScaleY" })
                         {
-                            var grow = new DoubleAnimation { From = isIn ? 0.94 : null, To = isIn ? 1 : 0.96, Duration = time, EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut } };
+                            var grow = new DoubleAnimation { From = isIn ? 0.94 * size : null, To = (isIn ? 1 : 0.96) * size, Duration = time, EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut } };
                             Storyboard.SetTarget(grow, scale);
                             Storyboard.SetTargetProperty(grow, side);
                             story.Children.Add(grow);

@@ -72,6 +72,8 @@ public sealed partial class MainWindow : Window
         _lists = lists;
         _inbox = inbox;
         InitializeComponent();
+        Content = null;
+        Content = new Zoomed { Children = { Root } };
         MakeFrame();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -113,6 +115,20 @@ public sealed partial class MainWindow : Window
 
         AddKey(VirtualKey.F5, VirtualKeyModifiers.None, () => (_isWeb ? null : _frame.Content as INativePage)?.GoToTopOrRefresh());
         AddKey(VirtualKey.L, VirtualKeyModifiers.Control, () => _ = OpenLinkAsync());
+
+        // On some keyboards the plus needs Shift. 187 and 189 are the plus and minus above the letters, wherever they are.
+        foreach (var (key, step) in new[] { ((VirtualKey)187, 1), (VirtualKey.Add, 1), ((VirtualKey)189, -1), (VirtualKey.Subtract, -1) })
+        {
+            AddKey(key, VirtualKeyModifiers.Control, () => Zoom(Zoomed.Step + step));
+            AddKey(key, VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift, () => Zoom(Zoomed.Step + step));
+        }
+
+        foreach (var key in new[] { VirtualKey.Number0, VirtualKey.NumberPad0 })
+        {
+            AddKey(key, VirtualKeyModifiers.Control, () => Zoom(Array.IndexOf(Zoomed.Steps, 1)));
+        }
+
+        Zoomed.Changed += LimitSize;
         Navigation.SelectedItem = _items[0];
         _hadPages = HasPages;
         Session.PropertyChanged += OnSessionChanged;
@@ -596,16 +612,29 @@ public sealed partial class MainWindow : Window
         return item;
     }
 
-    private async void OnNavigationLoaded(object sender, RoutedEventArgs e)
+    /// <summary>Makes everything in the app larger or smaller, and says how large it is.</summary>
+    private void Zoom(int step)
+    {
+        Zoomed.Step = step;
+        ShowNotice($"Zoom {Zoomed.Factor:0%}", undo: null);
+    }
+
+    /// <summary>Keeps the window large enough for the smallest layout.</summary>
+    private void LimitSize()
     {
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
             // Windows wants physical pixels here, and the display scale is only known once the window has loaded.
-            var scale = Navigation.XamlRoot.RasterizationScale;
-            presenter.PreferredMinimumWidth = (int)(420 * scale);
-            presenter.PreferredMinimumHeight = (int)(560 * scale);
+            var scale = Navigation.XamlRoot.RasterizationScale * Zoomed.Factor;
+            var screen = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+            presenter.PreferredMinimumWidth = Math.Min((int)(420 * scale), screen.Width);
+            presenter.PreferredMinimumHeight = Math.Min((int)(560 * scale), screen.Height);
         }
+    }
 
+    private async void OnNavigationLoaded(object sender, RoutedEventArgs e)
+    {
+        LimitSize();
         for (var i = 0; i < _items.Count; i++)
         {
             Motion.Enter(_items[i], from: new Vector3(-16, 0, 0), delay: TimeSpan.FromMilliseconds(30 * i));

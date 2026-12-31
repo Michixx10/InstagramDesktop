@@ -32,6 +32,7 @@ public sealed partial class SettingsPage : Page
     [
         ("Open a tab", ["Ctrl", "1 – 9"]), ("Go to the top, then refresh", ["F5"]), ("Close or go back", ["Esc", "Alt + ←"]),
         ("Next photo, post or story", ["←", "→"]), ("Next reel", ["↑", "↓"]), ("Pause, sound and like in reels", ["Space", "M", "L"]),
+        ("Back or forward 5 seconds in reels", ["←", "→"]), ("Open a link you copied", ["Ctrl", "L"]), ("Zoom, or back to the usual size", ["Ctrl", "+", "−", "0"]),
     ];
 
     private readonly ThemeService _themes = App.Services.GetRequiredService<ThemeService>();
@@ -57,6 +58,17 @@ public sealed partial class SettingsPage : Page
         {
             Looks.Items.Add(CreateLook(ThemePicture.Create(_themes, theme), name, theme));
         }
+
+        ZoomBox.ItemsSource = Zoomed.Steps.Select(step => $"{step:0%}").ToArray();
+        void ShowZoom() => ZoomBox.SelectedIndex = Zoomed.Step;
+        Show.WhileLoaded(
+            this,
+            () =>
+            {
+                Zoomed.Changed += ShowZoom;
+                ShowZoom();
+            },
+            () => Zoomed.Changed -= ShowZoom);
 
         ShowOwnThemes();
         foreach (var (what, keys) in Shortcuts)
@@ -107,6 +119,8 @@ public sealed partial class SettingsPage : Page
 
         return row;
     }
+
+    private void OnZoomChosen(object sender, SelectionChangedEventArgs e) => Zoomed.Step = ZoomBox.SelectedIndex;
 
     private void OnLookChanged(object sender, SelectionChangedEventArgs e)
     {

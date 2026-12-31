@@ -89,6 +89,9 @@
                                 <Button Click="OnMakeClick" Content="Make your own" Style="{StaticResource PrimaryButtonStyle}" />
                             </StackPanel>
                         </controls:SettingRow>
+                        <controls:SettingRow Title="Zoom" Glyph="&#xE8A3;" Note="How large everything in the app is">
+                            <ComboBox x:Name="ZoomBox" Width="112" SelectionChanged="OnZoomChosen" />
+                        </controls:SettingRow>
                     </StackPanel>
                     <TextBlock Style="{StaticResource GroupNoteStyle}">
                         <Run Text="Each of your themes is a small file. To share one, send the file and its pictures. To use one you got, put it in the" />

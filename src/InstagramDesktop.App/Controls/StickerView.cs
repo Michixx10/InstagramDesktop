@@ -100,7 +100,7 @@ public sealed partial class StickerView : UserControl
     private async Task StartAsync(Uri address, CancellationToken stop)
     {
         // A list gives it a size before it is loaded.
-        var width = (int)Math.Ceiling((ActualWidth > 0 ? ActualWidth : 72) * XamlRoot.RasterizationScale);
+        var width = (int)Math.Ceiling((ActualWidth > 0 ? ActualWidth : 72) * XamlRoot.RasterizationScale * Zoomed.Factor);
         MovingPicture picture;
         try
         {
