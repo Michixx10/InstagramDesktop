@@ -239,6 +239,9 @@ public sealed partial class ReelsPage : Page, INativePage
             case VirtualKey.Space when e.OriginalSource is not (Button or MediaView):
                 _current.MediaView.TogglePlaying();
                 break;
+            case VirtualKey.Left or VirtualKey.Right:
+                _current.MediaView.Jump(forward: e.Key == VirtualKey.Right);
+                break;
             case VirtualKey.M:
                 SoundControl.Toggle();
                 break;

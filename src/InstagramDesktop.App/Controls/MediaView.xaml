@@ -118,6 +118,17 @@
             </Border.Background>
         </Border>
         <Border x:Name="Words" />
+        <!-- Under the buttons too, for the same reason. -->
+        <controls:SeekBar x:Name="Seek" VerticalAlignment="Bottom" Visibility="Collapsed" />
+        <ProgressBar
+            x:Name="Line"
+            VerticalAlignment="Bottom"
+            AutomationProperties.AccessibilityView="Raw"
+            Foreground="{ThemeResource IgOverlayTextBrush}"
+            IsHitTestVisible="False"
+            Maximum="1"
+            RequestedTheme="Dark"
+            Visibility="Collapsed" />
         <StackPanel Margin="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Spacing="8">
             <Grid>
                 <!-- Its menu opens above this corner, so that it comes out of the button. See ReelView. -->

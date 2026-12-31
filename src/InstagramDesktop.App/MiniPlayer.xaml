@@ -51,6 +51,7 @@
                 Style="{StaticResource OverlayButtonStyle}">
                 <FontIcon x:Name="PlayIcon" FontSize="22" Glyph="&#xF8AE;" />
             </Button>
+            <controls:SeekBar x:Name="Seek" Margin="8,0,48,14" VerticalAlignment="Bottom" />
             <controls:SoundControl
                 x:Name="Sound"
                 Margin="8,8,8,14"

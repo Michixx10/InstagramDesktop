@@ -23,24 +23,35 @@
                         <!-- The round buttons of the video stand to the right of this. -->
                         <StackPanel Margin="16,16,60,16" VerticalAlignment="Bottom" Spacing="8">
                             <controls:FriendBubbles x:Name="Friends" />
-                            <StackPanel Orientation="Horizontal" Spacing="10">
+                            <!-- In a narrow reel, the name gets shorter and not the button. -->
+                            <Grid HorizontalAlignment="Left" ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
                                 <Button x:Name="AuthorButton" Click="OnAuthorClick" Style="{StaticResource PlainButtonStyle}">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
                                         <Grid Width="32" Height="32" Background="{ThemeResource IgHoverBrush}" controls:Look.IsPicture="True">
                                             <Image x:Name="Avatar" Stretch="UniformToFill" />
                                         </Grid>
                                         <TextBlock
                                             x:Name="Username"
+                                            Grid.Column="1"
                                             MaxWidth="160"
                                             VerticalAlignment="Center"
                                             FontWeight="SemiBold"
                                             Foreground="White"
                                             TextTrimming="CharacterEllipsis" />
-                                        <controls:VerifiedMark x:Name="Verified" VerticalAlignment="Center" />
-                                    </StackPanel>
+                                        <controls:VerifiedMark x:Name="Verified" Grid.Column="2" VerticalAlignment="Center" />
+                                    </Grid>
                                 </Button>
-                                <controls:FollowButton x:Name="Follow" VerticalAlignment="Center" IsGlass="True" />
-                            </StackPanel>
+                                <controls:FollowButton x:Name="Follow" Grid.Column="1" VerticalAlignment="Center" IsGlass="True" />
+                            </Grid>
                             <Button x:Name="CaptionButton" Click="OnCaptionClick" Style="{StaticResource PlainButtonStyle}">
                                 <TextBlock
                                     x:Name="Caption"

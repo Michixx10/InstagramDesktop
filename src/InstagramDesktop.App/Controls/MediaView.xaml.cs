@@ -69,6 +69,7 @@ public sealed partial class MediaView : UserControl
     public MediaView()
     {
         InitializeComponent();
+        Seek.Line = Line;
         _onLetGo = (_, _) => EndHold();
         _holdTimer.Tick += (_, _) => Hold();
         Unloaded += (_, _) => Stop();
@@ -136,6 +137,9 @@ public sealed partial class MediaView : UserControl
         }
     }
 
+    /// <summary>Goes back or forward by five seconds.</summary>
+    public void Jump(bool forward) => Seek.Jump(forward);
+
     /// <summary>Stops the video or song that plays right now, wherever it is.</summary>
     public static void StopAny() => s_playing?.Stop();
 
@@ -163,6 +167,8 @@ public sealed partial class MediaView : UserControl
             }
         }
 
+        // Above the dots, and left of the buttons.
+        Seek.Margin = new Thickness(12, 0, 56, Dots.Children.Count > 0 ? 28 : 12);
         InvalidateMeasure();
         GoTo(0, animate: false);
         Motion.FadeTo(Counter, 0);
@@ -236,7 +242,8 @@ public sealed partial class MediaView : UserControl
         Sound.Visibility = isVideo ? Visibility.Visible : Visibility.Collapsed;
         MiniButton.Visibility = isVideo && _post is not null ? Visibility.Visible : Visibility.Collapsed;
         ZoomButton.Visibility = !isVideo && _post is not null ? Visibility.Visible : Visibility.Collapsed;
-        SpeedButton.Visibility = Sound.Visibility;
+        SpeedButton.Visibility = Seek.Visibility = Line.Visibility = Sound.Visibility;
+        Words.Margin = new Thickness(0, 0, 0, isVideo ? 36 : 0);
         ShowSpeed();
         var position = _media.Count > 1 ? $"{index + 1} of {_media.Count}. " : "";
         AutomationProperties.SetName(this, position + (isVideo ? "Video. " : "Photo. ") + _media[index].Description);
@@ -440,7 +447,7 @@ public sealed partial class MediaView : UserControl
         };
         var slide = (Grid)Track.Children[_index];
         slide.Children.Add(screen);
-        _player = Sound.Player = player;
+        _player = Sound.Player = Seek.Player = player;
         _screen = screen;
         _ = ShowVideoAsync();
 
@@ -478,7 +485,7 @@ public sealed partial class MediaView : UserControl
         var player = _player;
         (_screen?.Parent as Grid)?.Children.Remove(_screen);
         _screen?.SetMediaPlayer(null);
-        _player = Sound.Player = null;
+        _player = Sound.Player = Seek.Player = null;
         _screen = null;
         VideoShown?.Invoke(false);
         if (s_playing == this)
@@ -699,6 +706,7 @@ public sealed partial class MediaView : UserControl
     {
         Motion.FadeTo(ZoomButton, 1);
         _isPointerOver = true;
+        Seek.Follow(e.Pointer.PointerDeviceType, isOver: true);
         ShowSpeedButton();
         if (_media.Count > 1)
         {
@@ -710,6 +718,7 @@ public sealed partial class MediaView : UserControl
     {
         Motion.FadeTo(ZoomButton, 0);
         _isPointerOver = false;
+        Seek.Follow(e.Pointer.PointerDeviceType, isOver: false);
         ShowSpeedButton();
         Motion.FadeTo(Counter, 0);
     }

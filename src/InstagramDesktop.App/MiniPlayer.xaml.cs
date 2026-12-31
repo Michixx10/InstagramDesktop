@@ -33,6 +33,7 @@ public sealed partial class MiniPlayer : Window
     private MiniPlayer()
     {
         InitializeComponent();
+        Seek.Line = Progress;
         AppWindow.SetIcon(MainWindow.IconFile);
         AppWindow.IsShownInSwitchers = false;
         var presenter = (OverlappedPresenter)AppWindow.Presenter;
@@ -59,7 +60,7 @@ public sealed partial class MiniPlayer : Window
         var window = s_open ??= new MiniPlayer();
         window.Release();
         window._post = post;
-        window._player = window.Sound.Player = player;
+        window._player = window.Sound.Player = window.Seek.Player = player;
         window.Screen.SetMediaPlayer(player);
         window.Place(media.Ratio, isNew);
         AutomationProperties.SetName(window.Screen, $"Video by {post.Username}");
@@ -96,7 +97,7 @@ public sealed partial class MiniPlayer : Window
         }
 
         Screen.SetMediaPlayer(null);
-        Sound.Player = null;
+        Sound.Player = Seek.Player = null;
         Players.End(_player);
         _player = null;
     }
@@ -121,12 +122,6 @@ public sealed partial class MiniPlayer : Window
 
     private void Update()
     {
-        if (_player?.PlaybackSession is not { } session)
-        {
-            return;
-        }
-
-        Progress.Value = session.NaturalDuration > TimeSpan.Zero ? session.Position / session.NaturalDuration : 0;
         PlayIcon.Glyph = IsPlaying ? "\uF8AE" : "\uF5B0";
         AutomationProperties.SetName(PlayButton, IsPlaying ? "Pause" : "Play");
     }
@@ -171,9 +166,17 @@ public sealed partial class MiniPlayer : Window
         }
     }
 
-    private void OnPointerEntered(object sender, PointerRoutedEventArgs e) => Motion.FadeTo(Controls, 1);
+    private void OnPointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        Motion.FadeTo(Controls, 1);
+        Seek.Follow(e.Pointer.PointerDeviceType, isOver: true);
+    }
 
-    private void OnPointerExited(object sender, PointerRoutedEventArgs e) => Motion.FadeTo(Controls, 0);
+    private void OnPointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        Motion.FadeTo(Controls, 0);
+        Seek.Follow(e.Pointer.PointerDeviceType, isOver: false);
+    }
 
     private void OnGotFocus(object sender, RoutedEventArgs e)
     {
