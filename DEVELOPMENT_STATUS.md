@@ -4,7 +4,7 @@ Last updated: 2026-12-31
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.21.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.21.1 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -156,6 +156,15 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.21.1
+
+- Small pictures, by numbers: what is on screen was compared with the same file made small in a good way, for the chats of a real list and for an invented face in five sizes. Most were off by 1.3 to 2.9 levels of 255 before, and by 0.4 to 0.9 now
+- No face is empty on any of the eight pages, also after minimising, at 80 and 75% zoom, and after going through all pages three times. The memory stays level
+- 88 faces take a third of a second from the internet, and a tenth when Windows still has them on the disk
+- Instagram names some faces with an address that is too old. Those that Windows still has on the disk are shown, as before. The others stay grey, as before
+- Found while trying it: the app crashed when Messages was opened a second time, because the pictures were freed too early
+- Not checked: a display with another scale than 150%, and the small faces on an open story and in comments
 
 ## Checked for version 1.21.0
 

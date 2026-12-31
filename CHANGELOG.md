@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.21.1
+
+### Fixed
+
+- **Profile pictures look cleaner.** Windows only made them roughly as small as they are shown, and the rest was done by skipping pixels, so edges were jagged. Now they are made exactly small enough. This goes for the faces in chats, stories, comments, notes and lists, and for the covers of songs and collections
+
 ## 1.21.0
 
 ### Added

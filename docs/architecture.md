@@ -83,6 +83,10 @@ Every read of a chat brings its pinned messages (`ChatThread.PinnedMessages`), b
 
 `PhotoPanel` is a layer of the window, like `PostPanel`. It is not a flyout, because Windows closes those when the user turns to another app.
 
+## Small pictures
+
+A face is a file of 150 or 240 pixels, shown with 40 to 100. `BitmapImage` only halves a JPEG until it is nearly small enough, and the graphics card then skips pixels, so edges get jagged. `Show.SmallPicture` therefore makes the picture itself, exactly twice as large as it is shown, because the graphics card halves that cleanly and it stays sharp when the user zooms in. It reads through `Windows.Web.Http`, which shares the files on the disk with `BitmapImage`. The `SoftwareBitmap` must not be disposed: Windows reads it again when a page comes back, and the app would crash.
+
 ## Old messages
 
 `Chats.FindMessages` asks for one word in all chats or in one. Both give a `PagedList<MessageHit>`. `ChatFeed.GoToAsync`, which also runs when the user presses what a message answers, then replaces the shown messages with those around the found one, and reads on in both directions. While it is in the past (`IsPast`), new messages wait and nothing counts as read. `ShowNewest`, or sending something, goes back.

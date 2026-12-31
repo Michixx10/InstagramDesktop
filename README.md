@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.21.0](https://img.shields.io/badge/version-1.21.0-4a5df9)
+![Version 1.21.1](https://img.shields.io/badge/version-1.21.1-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
