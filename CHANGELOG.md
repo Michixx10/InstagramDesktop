@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.21.0
+
+### Added
+
+- **A seek bar on videos.** It comes out when the mouse is on a video, on posts, reels, and in the mini player. Drag it to any place, or go 5 seconds back or forward with the buttons beside it. In reels, the left and right arrow keys do the same
+- **Zoom.** Make everything in the app larger or smaller, from 75% to 200%, with Ctrl and + or −, or in Settings under Theme. Ctrl+0 brings the usual size back
+- **Open an Instagram link.** Press Ctrl+L, and a link you have just copied stands there already. Pasting it into the search works too
+- **Copy caption**, in the menu of posts and reels
+
+### Changed
+
+- The words on a reel stand a little higher, so the seek bar fits under them
+
+### Fixed
+
+- In a narrow reel, a long name no longer cuts off the Follow button
+
 ## 1.20.1
 
 ### Fixed

@@ -120,6 +120,8 @@ Four things crash the whole app here, without an exception:
 
 `SoundControl` is the sound button of every video, with the slider that comes out of it. The level and whether the sound is on are static, so all videos agree. Whoever shows a video hands its `MediaPlayer` to `Player`. The player gets the square of the level, because the ear hears half of an even scale as almost full. The level is saved once the slider has rested for half a second. The app always starts silent.
 
+`SeekBar` is the line with the time on every video, and is handed the same `MediaPlayer`. While it is dragged, the player gets one new place at a time, and only the newest one waits. Otherwise the picture would run behind the mouse.
+
 A photo can have a song. Explore sends it with the post. For all others, `InstagramLists.SongAsync` asks `/api/v1/media/{id}/info/` once the photo has been on screen for 300 ms, and remembers the answer. `MediaView` plays the part from the author's start, and loads it only while the sound is on.
 
 `MediaView.Overlay` holds the words on a reel. They have to be under the buttons, or they would catch the mouse where the slider comes out.
@@ -215,6 +217,7 @@ Each adapter reports a status per feature: `native`, `partial`, `web_view` or `u
 | Voice messages are recorded without the filters of the sound driver (`AudioProcessing.Raw`) | Some drivers take a quiet voice for noise and leave only the room. `VoiceSound` takes out the hum and the click at the start, `NoiseFilter` the hiss, and then a quiet voice is made louder. A microphone that is switched on swings for about a second, which only a steep low cut hides. The file goes out as AAC, because Instagram takes much longer to get a WAV file. The hiss goes at the end, when the recording is complete, because the pauses of all of it show best what is only noise |
 | Cards that ask something open through `Show.OpenAsync` | Windows fades them within 80 ms. `Motion.Soften` puts the app's own motion in its place, and lets the card finish it before it closes |
 | An answer to a friend's like or comment is the post and a message | Instagram has a way to answer a repost, but none for a like. So the friend can see what the words are about |
+| Zoom is a panel (`Controls/Zoomed.cs`) around the whole page that gives it less or more space, and then scales it | WinUI has no zoom for a window of its own. Menus and flyouts lie outside of the page, so their styles have one too, and `Motion.Soften` does the same for cards. Tooltips and the mini player keep their size, and web pages have a zoom of their own |
 | Slideshows are a `ScrollViewer` that stops at each picture | Windows moves it with a finger, or two on a touchpad |
 | One WebView2 for everything | Each one costs a few hundred MB, and the session belongs in one place |
 | The app talks to WebView2, not Python | The session cookie would otherwise have to leave the encrypted profile |
