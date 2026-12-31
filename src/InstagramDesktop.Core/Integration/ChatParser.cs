@@ -652,11 +652,10 @@ public static partial class ChatParser
 
         foreach (var moving in Items(content, "animated_media"))
         {
-            // A GIF moves when it is opened. A sticker moves by itself.
             var isSticker = IsTrue(moving, "is_sticker");
             var video = isSticker ? null : Address(moving, "attachment_mp4_url");
             yield return new Attachment(
-                video is null ? AttachmentKind.Sticker : AttachmentKind.Video,
+                video is null ? AttachmentKind.Sticker : AttachmentKind.Gif,
                 Address(moving, "attachment_webp_url") ?? Address(moving, "preview_cdn_url"),
                 video,
                 Ratio(moving, "preview_width", "preview_height"),

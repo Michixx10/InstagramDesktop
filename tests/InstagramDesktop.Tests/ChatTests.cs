@@ -274,7 +274,7 @@ public sealed class ChatTests
     }
 
     [Theory]
-    [InlineData("false", AttachmentKind.Video, "https://a.fbcdn.net/b.mp4")]
+    [InlineData("false", AttachmentKind.Gif, "https://a.fbcdn.net/b.mp4")]
     [InlineData("true", AttachmentKind.Sticker, null)]
     public void ReadsMovingPictures(string isSticker, AttachmentKind kind, string? video)
     {

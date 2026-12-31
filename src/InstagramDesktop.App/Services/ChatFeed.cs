@@ -542,10 +542,11 @@ public sealed partial class ChatFeed : ObservableObject
     }
 
     public Task SendGifAsync(Gif gif) => AnswerWithAsync(
-        new Attachment(AttachmentKind.Video, null, gif.Video, gif.Ratio, gif.Description), answeredId => _chats.SendGifAsync(Thread, gif, answeredId));
+        new Attachment(AttachmentKind.Gif, null, gif.Video, gif.Ratio, gif.Description) { Forward = new Forward(ForwardKind.Gif, gif.Id) }, answeredId => _chats.SendGifAsync(Thread, gif, answeredId));
 
     public Task SendStickerAsync(Sticker sticker) => AnswerWithAsync(
-        new Attachment(AttachmentKind.Sticker, sticker.Picture, null, sticker.Ratio, sticker.Description), answeredId => _chats.SendStickerAsync(Thread, sticker, answeredId));
+        new Attachment(AttachmentKind.Sticker, sticker.Picture, null, sticker.Ratio, sticker.Description) { Forward = sticker.Kind == StickerKind.Giphy ? new Forward(ForwardKind.Sticker, sticker.Id) : null },
+        answeredId => _chats.SendStickerAsync(Thread, sticker, answeredId));
 
     /// <summary>Instagram cannot answer a message with a song.</summary>
     public Task SendSongAsync(Song song) => SendAsync(

@@ -180,10 +180,15 @@ public sealed partial class MessageView : UserControl
 
         // The buttons stand on the inner side of the message.
         Beside.HorizontalAlignment = side;
-        Beside.Children.Clear();
-        foreach (var part in isOwn ? new UIElement[] { Actions, Stamp, Body } : [Body, Stamp, Actions])
+        UIElement[] parts = isOwn ? [Actions, Stamp, Body] : [Body, Stamp, Actions];
+        if (!Beside.Children.SequenceEqual(parts))
         {
-            Beside.Children.Add(part);
+            // Only then, because a GIF starts again when it is taken out.
+            Beside.Children.Clear();
+            foreach (var part in parts)
+            {
+                Beside.Children.Add(part);
+            }
         }
 
         Actions.Visibility = Show.When(CanAct);
@@ -303,7 +308,10 @@ public sealed partial class MessageView : UserControl
     private void ShowMedia(ChatMessage message, HorizontalAlignment side)
     {
         // The row changes with the messages around it. A recording must not stop for that, and a photo not come again.
-        var media = message.Id + string.Concat(message.Attachments.Select(attachment => $"|{attachment.Kind}|{attachment.Title}|{attachment.Text}|{attachment.Preview?.AbsolutePath}"));
+        // A GIF or sticker does not even stop when the real message takes the place of the one that waited for it.
+        var media = $"{message.IsOwn}" + string.Concat(message.Attachments.Select(attachment => attachment.Kind is AttachmentKind.Gif or AttachmentKind.Sticker
+            ? $"|{attachment.Kind}|{(attachment.Forward is { Kind: ForwardKind.Gif or ForwardKind.Sticker } giphy ? giphy.Id : attachment.Preview?.AbsolutePath)}"
+            : $"|{message.Id}|{attachment.Kind}|{attachment.Title}|{attachment.Text}|{attachment.Preview?.AbsolutePath}"));
         if (media == _media)
         {
             return;
@@ -312,7 +320,7 @@ public sealed partial class MessageView : UserControl
         _media = media;
         _voice = null;
         Media.Children.Clear();
-        foreach (var attachment in message.Attachments.Where(attachment => attachment.Kind != AttachmentKind.Quote))
+        foreach (var (place, attachment) in message.Attachments.Index().Where(item => item.Item.Kind != AttachmentKind.Quote))
         {
             FrameworkElement view = attachment.Kind switch
             {
@@ -321,7 +329,7 @@ public sealed partial class MessageView : UserControl
                 AttachmentKind.Sticker => CreateSticker(attachment),
                 AttachmentKind.Song => CreateSong(attachment),
                 AttachmentKind.Once => CreateOnce(attachment, message.IsOwn),
-                _ => CreatePicture(attachment, FileName(message, attachment)),
+                _ => CreatePicture(attachment, place),
             };
             view.HorizontalAlignment = side;
             Media.Children.Add(view);
@@ -419,19 +427,20 @@ public sealed partial class MessageView : UserControl
     }
 
     private static PostMedia? ToMedia(Attachment attachment) => (attachment.Preview ?? attachment.Address) is not { } still ? null
-        : attachment.Kind == AttachmentKind.Video ? new PostMedia(still, attachment.Address, attachment.Ratio, "")
+        : attachment.Kind is AttachmentKind.Video or AttachmentKind.Gif ? new PostMedia(still, attachment.Address, attachment.Ratio, "")
         : new PostMedia(still, null, attachment.Ratio, "") { Largest = attachment.Address ?? still };
 
     /// <summary>The photos and videos of a message, with their names on this PC.</summary>
     public static (string Name, PostMedia Media)[] Files(ChatMessage message) => [.. message.Attachments
-        .Where(attachment => attachment.Kind is AttachmentKind.Photo or AttachmentKind.Video)
-        .Select(attachment => (Name: FileName(message, attachment), Media: ToMedia(attachment)!))
+        .Index()
+        .Where(item => item.Item.Kind is AttachmentKind.Photo or AttachmentKind.Video or AttachmentKind.Gif)
+        .Select(item => (Name: FileName(message, item.Index), Media: ToMedia(item.Item)!))
         .Where(file => file.Media is not null)];
 
     /// <summary>What a photo or video is called on this PC. Several can arrive in one second.</summary>
-    private static string FileName(ChatMessage message, Attachment attachment)
+    private static string FileName(ChatMessage message, int place)
     {
-        var number = message.Attachments.Count > 1 ? $" {message.Attachments.ToList().IndexOf(attachment) + 1}" : "";
+        var number = message.Attachments.Count > 1 ? $" {place + 1}" : "";
         return $"{message.SenderName} {message.SentAt.ToLocalTime():yyyy-MM-dd HH.mm.ss.fff}{number}";
     }
 
@@ -455,9 +464,10 @@ public sealed partial class MessageView : UserControl
         }
     }
 
-    private static Button CreatePicture(Attachment attachment, string fileName)
+    private Button CreatePicture(Attachment attachment, int place)
     {
-        var isVideo = attachment.Kind == AttachmentKind.Video;
+        var isGif = attachment.Kind == AttachmentKind.Gif;
+        var isVideo = isGif || attachment.Kind == AttachmentKind.Video;
         var picture = new Grid
         {
             Width = MediaWidth,
@@ -476,7 +486,11 @@ public sealed partial class MessageView : UserControl
             picture.Children.Add(new Border { Style = (Style)Application.Current.Resources["OtherBubbleStyle"] });
         }
 
-        if (isVideo)
+        if (isGif && Motion.CanMove)
+        {
+            picture.Children.Add(new GifView(attachment.Address!));
+        }
+        else if (isVideo)
         {
             picture.Children.Add(new Border
             {
@@ -491,16 +505,17 @@ public sealed partial class MessageView : UserControl
         }
 
         var button = new Button { Content = picture, Style = (Style)Application.Current.Resources["PlainButtonStyle"] };
-        AutomationProperties.SetName(button, isVideo ? "Video" : "Photo");
+        AutomationProperties.SetName(button, isGif ? $"GIF {attachment.Title}" : isVideo ? "Video" : "Photo");
         button.Click += (_, _) =>
         {
             // With all others of the conversation, to go on to them.
             if (Show.Parent<ChatView>(button)?.Chat is { } chat)
             {
                 var files = chat.Rows.SelectMany(row => Files(row.Item.Message)).ToArray();
-                if (Array.FindIndex(files, file => file.Name == fileName) is >= 0 and var place)
+                var name = FileName(Message, place);
+                if (Array.FindIndex(files, file => file.Name == name) is >= 0 and var first)
                 {
-                    Show.Window.OpenPhotos(files, place);
+                    Show.Window.OpenPhotos(files, first);
                 }
             }
         };

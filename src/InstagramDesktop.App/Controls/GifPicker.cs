@@ -5,9 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
-using Windows.Media.Core;
-using Windows.Media.Playback;
 
 namespace InstagramDesktop.App.Controls;
 
@@ -17,13 +14,8 @@ public sealed partial class GifPicker : UserControl
     private const int ColumnCount = 3;
     private const double Gap = 6;
 
-    // Players take a lot of memory, so only those near the view exist.
-    private const double Near = 80;
-    private const double Far = 300;
-
     private readonly Chats _chats = App.Services.GetRequiredService<Chats>();
     private readonly DispatcherTimer _typing = new() { Interval = TimeSpan.FromMilliseconds(300) };
-    private readonly Dictionary<Button, MediaPlayer> _players = [];
     private readonly StackPanel[] _columns = [.. Enumerable.Range(0, ColumnCount).Select(_ => new StackPanel { Spacing = Gap })];
     private readonly TextBox _search = new() { PlaceholderText = "Search GIPHY", CornerRadius = new CornerRadius(8) };
     private readonly ScrollViewer _scroller = new() { Padding = new Thickness(0, 0, 12, 0) };
@@ -100,43 +92,12 @@ public sealed partial class GifPicker : UserControl
 
     private Button Create(Gif gif, double ratio)
     {
-        var frame = new Border { CornerRadius = new CornerRadius(8), Style = (Style)Application.Current.Resources["PlaceholderStyle"] };
+        var frame = new Border { Child = new GifView(gif.Video), CornerRadius = new CornerRadius(8), Style = (Style)Application.Current.Resources["PlaceholderStyle"] };
         frame.SizeChanged += (_, e) => frame.Height = e.NewSize.Width * ratio;
         var button = new Button { Content = frame, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, Style = (Style)Application.Current.Resources["PlainButtonStyle"] };
         AutomationProperties.SetName(button, gif.Description.Length > 0 ? gif.Description : "GIF");
         button.Click += (_, _) => Picked?.Invoke(gif);
-        button.EffectiveViewportChanged += (_, e) =>
-        {
-            if (e.BringIntoViewDistanceY < Near && !_players.ContainsKey(button))
-            {
-                Play(button, frame, gif);
-            }
-            else if (e.BringIntoViewDistanceY > Far && _players.Remove(button, out var player))
-            {
-                frame.Child = null;
-                Players.End(player);
-            }
-        };
         return button;
-    }
-
-    private void Play(Button button, Border frame, Gif gif)
-    {
-        var player = new MediaPlayer { AutoPlay = Motion.CanMove, IsLoopingEnabled = true, IsMuted = true, Source = MediaSource.CreateFromUri(gif.Video) };
-        player.CommandManager.IsEnabled = false;
-        _players[button] = player;
-        var screen = new MediaPlayerElement { IsHitTestVisible = false, IsTabStop = false, Opacity = 0, Stretch = Stretch.UniformToFill };
-        screen.SetMediaPlayer(player);
-        frame.Child = screen;
-
-        // Before its first picture a video is black.
-        player.PlaybackSession.PlaybackStateChanged += (session, _) =>
-        {
-            if (session.PlaybackState is MediaPlaybackState.Playing or MediaPlaybackState.Paused)
-            {
-                DispatcherQueue.TryEnqueue(() => screen.Opacity = 1);
-            }
-        };
     }
 
     private void Clear()
@@ -145,12 +106,5 @@ public sealed partial class GifPicker : UserControl
         {
             column.Children.Clear();
         }
-
-        foreach (var player in _players.Values)
-        {
-            Players.End(player);
-        }
-
-        _players.Clear();
     }
 }

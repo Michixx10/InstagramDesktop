@@ -158,6 +158,9 @@ public enum AttachmentKind
 {
     Photo,
     Video,
+
+    /// <summary>A short video without sound that plays by itself.</summary>
+    Gif,
     Voice,
     Sticker,
 
@@ -236,6 +239,7 @@ public sealed record ChatMessage(
     {
         { Kind: AttachmentKind.Photo } => "Photo",
         { Kind: AttachmentKind.Video } => "Video",
+        { Kind: AttachmentKind.Gif } => "GIF",
         { Kind: AttachmentKind.Voice } => "Voice message",
         { Kind: AttachmentKind.Sticker } => "Sticker",
         { Kind: AttachmentKind.Song } song => $"♫ {song.Title}",
