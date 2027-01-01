@@ -156,7 +156,7 @@
                 Visibility="Collapsed">
                 <FontIcon FontSize="14" Glyph="&#xEE49;" />
             </Button>
-            <controls:SoundControl x:Name="Sound" Visibility="Collapsed" />
+            <!-- Above the sound, which would float over an empty place while this is hidden. -->
             <Button
                 x:Name="ZoomButton"
                 AutomationProperties.Name="Look closer"
@@ -169,6 +169,7 @@
                 Visibility="Collapsed">
                 <FontIcon FontSize="14" Glyph="&#xE8A3;" />
             </Button>
+            <controls:SoundControl x:Name="Sound" Visibility="Collapsed" />
         </StackPanel>
     </Grid>
 </UserControl>
