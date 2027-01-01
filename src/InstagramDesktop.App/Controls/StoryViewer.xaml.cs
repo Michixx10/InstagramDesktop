@@ -38,6 +38,9 @@ public sealed partial class StoryViewer : UserControl
     private bool _isReady;
     private bool _isPaused;
     private bool _isHeld;
+
+    // For the user, who has typed words and not sent them yet.
+    private bool _isWaiting;
     private long _pressedAt;
     private Control? _opener;
     private string? _firstStoryId;
@@ -218,7 +221,6 @@ public sealed partial class StoryViewer : UserControl
         AutomationProperties.SetName(AuthorButton, $"Profile of {reel.Username}");
         Verified.Visibility = Show.When(reel.IsVerified && reel.Title.Length == 0);
         Box.PlaceholderText = $"Reply to {reel.Username}…";
-        Box.Text = "";
         Segments.Children.Clear();
         Segments.ColumnDefinitions.Clear();
         for (var i = 0; i < reel.Stories.Count; i++)
@@ -236,6 +238,10 @@ public sealed partial class StoryViewer : UserControl
         StopMedia();
         _index = index;
         var (reel, story) = (_reel!, Current!);
+
+        // Words that were not sent belong to the story before.
+        Box.Text = "";
+        _isWaiting = false;
         for (var i = 0; i < Segments.Children.Count; i++)
         {
             SetProgress(i, i < index ? 1 : 0);
@@ -343,9 +349,9 @@ public sealed partial class StoryViewer : UserControl
 
     private void UpdatePlaying()
     {
-        var plays = _isReady && IsOpen && IsOnScreen && !_isPaused && !_isHeld && !Side.IsOpen && Reactions.Visibility == Visibility.Collapsed;
-        PauseIcon.Glyph = _isPaused ? "\uE768" : "\uE769";
-        AutomationProperties.SetName(PauseButton, _isPaused ? "Play" : "Pause");
+        var plays = _isReady && IsOpen && IsOnScreen && !_isPaused && !_isWaiting && !_isHeld && !Side.IsOpen && Reactions.Visibility == Visibility.Collapsed;
+        PauseIcon.Glyph = _isPaused || _isWaiting ? "\uE768" : "\uE769";
+        AutomationProperties.SetName(PauseButton, _isPaused || _isWaiting ? "Play" : "Pause");
         if (plays)
         {
             _photoTime.Start();
@@ -605,8 +611,7 @@ public sealed partial class StoryViewer : UserControl
                 Move(e.Key == VirtualKey.Right ? 1 : -1);
                 break;
             case VirtualKey.Space when e.OriginalSource is not Button:
-                _isPaused = !_isPaused;
-                UpdatePlaying();
+                TogglePaused();
                 break;
             case VirtualKey.M:
                 SoundControl.Toggle();
@@ -646,6 +651,8 @@ public sealed partial class StoryViewer : UserControl
         SendButton.Visibility = Show.When(hasText);
         LikeButton.Visibility = Show.Unless(hasText);
         ShowShare();
+        _isWaiting = hasText;
+        UpdatePlaying();
     }
 
     private void OnBoxKeyDown(object sender, KeyRoutedEventArgs e)
@@ -671,9 +678,12 @@ public sealed partial class StoryViewer : UserControl
 
     private void OnAuthorClick(object sender, RoutedEventArgs e) => Leave($"/{_reel!.Username}/");
 
-    private void OnPauseClick(object sender, RoutedEventArgs e)
+    private void OnPauseClick(object sender, RoutedEventArgs e) => TogglePaused();
+
+    private void TogglePaused()
     {
-        _isPaused = !_isPaused;
+        _isPaused = !_isPaused && !_isWaiting;
+        _isWaiting = false;
         UpdatePlaying();
     }
 
