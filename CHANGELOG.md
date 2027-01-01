@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.22.2
+
+### Changed
+
+- **A story waits while your reply is not sent.** You can close the reply, look at the story and go on writing. It plays on when you send the reply, empty the box or press play
+
+### Fixed
+
+- Words that were not sent no longer stay in the box for the next story of the same person, where they would have answered the wrong one
+
 ## 1.22.1
 
 ### Fixed

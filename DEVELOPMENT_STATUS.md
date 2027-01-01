@@ -4,7 +4,7 @@ Last updated: 2027-01-01
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.22.1 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.22.2 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -156,6 +156,12 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.22.2
+
+- An invented story with words in the reply box stood still for more than 6 seconds, where it would have ended after 5. Play, sending and emptying the box each let it go on
+- The next and the previous story start at once, with an empty box. So does the one that comes by itself after play was pressed
+- All of it was done by code, and nothing was sent. Not checked: a real video story, and a click with a real mouse
 
 ## Checked for version 1.22.1
 
