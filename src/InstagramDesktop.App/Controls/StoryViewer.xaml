@@ -92,6 +92,24 @@
                         </StackPanel>
                     </Grid>
                 </StackPanel>
+                <!-- Over the picture, which would get smaller if they had a place of their own. -->
+                <Grid
+                    x:Name="Reactions"
+                    Padding="12,40,12,12"
+                    VerticalAlignment="Bottom"
+                    LostFocus="OnReplyBlur"
+                    PointerPressed="OnReactionsPressed"
+                    Visibility="Collapsed">
+                    <Grid.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Offset="0" Color="#00000000" />
+                            <GradientStop Offset="1" Color="#B3000000" />
+                        </LinearGradientBrush>
+                    </Grid.Background>
+                    <Viewbox StretchDirection="DownOnly">
+                        <StackPanel x:Name="Emojis" Orientation="Horizontal" Spacing="8" />
+                    </Viewbox>
+                </Grid>
             </Grid>
             <Grid Grid.Row="1" MinHeight="48">
                 <Grid x:Name="Answer" ColumnSpacing="8">
@@ -100,32 +118,18 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <StackPanel
-                        x:Name="Emojis"
-                        Grid.ColumnSpan="3"
-                        Margin="0,0,0,8"
-                        HorizontalAlignment="Center"
-                        Orientation="Horizontal"
-                        Spacing="12"
-                        Visibility="Collapsed" />
                     <TextBox
                         x:Name="Box"
-                        Grid.Row="1"
                         VerticalAlignment="Center"
                         AutomationProperties.Name="Reply"
                         CornerRadius="16"
                         GotFocus="OnBoxFocus"
                         KeyDown="OnBoxKeyDown"
-                        LostFocus="OnBoxBlur"
+                        LostFocus="OnReplyBlur"
                         MaxLength="1000"
                         TextChanged="OnBoxChanged" />
                     <Button
                         x:Name="LikeButton"
-                        Grid.Row="1"
                         Grid.Column="1"
                         Padding="6"
                         Click="OnLikeClick"
@@ -138,7 +142,6 @@
                     <!-- It shares its place with "Send", which is only there while the user types. -->
                     <Button
                         x:Name="ShareButton"
-                        Grid.Row="1"
                         Grid.Column="2"
                         Padding="6"
                         AutomationProperties.Name="Send story"
@@ -149,7 +152,6 @@
                     </Button>
                     <Button
                         x:Name="SendButton"
-                        Grid.Row="1"
                         Grid.Column="2"
                         Click="OnSendClick"
                         Content="Send"

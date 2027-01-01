@@ -61,6 +61,8 @@ public sealed partial class StoryViewer : UserControl
             button.Click += (_, _) => _ = ReplyAsync("", emoji);
             Emojis.Children.Add(button);
         }
+
+        Motion.FadeWithVisibility(Reactions);
     }
 
     public bool IsOpen { get; private set; }
@@ -341,7 +343,7 @@ public sealed partial class StoryViewer : UserControl
 
     private void UpdatePlaying()
     {
-        var plays = _isReady && IsOpen && IsOnScreen && !_isPaused && !_isHeld && !Side.IsOpen && Emojis.Visibility == Visibility.Collapsed;
+        var plays = _isReady && IsOpen && IsOnScreen && !_isPaused && !_isHeld && !Side.IsOpen && Reactions.Visibility == Visibility.Collapsed;
         PauseIcon.Glyph = _isPaused ? "\uE768" : "\uE769";
         AutomationProperties.SetName(PauseButton, _isPaused ? "Play" : "Pause");
         if (plays)
@@ -557,7 +559,14 @@ public sealed partial class StoryViewer : UserControl
 
     private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
     {
+        // Ends the reply and nothing else. On the next story, the words would answer the wrong one.
+        var isReplying = Reactions.Visibility == Visibility.Visible;
         Focus(FocusState.Programmatic);
+        if (isReplying)
+        {
+            return;
+        }
+
         Picture.CapturePointer(e.Pointer);
         _isHeld = true;
         _pressedAt = Stopwatch.GetTimestamp();
@@ -614,19 +623,22 @@ public sealed partial class StoryViewer : UserControl
 
     private void OnBoxFocus(object sender, RoutedEventArgs e)
     {
-        Emojis.Visibility = Visibility.Visible;
+        Reactions.Visibility = Visibility.Visible;
         UpdatePlaying();
     }
 
-    private void OnBoxBlur(object sender, RoutedEventArgs e)
+    private void OnReplyBlur(object sender, RoutedEventArgs e)
     {
         // Pressing an emoji takes the focus too, and it must still be there for the click.
-        if (FocusManager.GetFocusedElement(XamlRoot) is not Button button || !Emojis.Children.Contains(button))
+        if (FocusManager.GetFocusedElement(XamlRoot) is not Control focused || (focused != Box && !Emojis.Children.Contains(focused)))
         {
-            Emojis.Visibility = Visibility.Collapsed;
+            Reactions.Visibility = Visibility.Collapsed;
             UpdatePlaying();
         }
     }
+
+    // A click that misses an emoji would go to the next story.
+    private void OnReactionsPressed(object sender, PointerRoutedEventArgs e) => e.Handled = true;
 
     private void OnBoxChanged(object sender, TextChangedEventArgs e)
     {
