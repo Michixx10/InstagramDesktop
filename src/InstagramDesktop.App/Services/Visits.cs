@@ -54,7 +54,7 @@ public sealed class Visits(PrivateStore<LastVisit> store, WebSession session, Ho
             feed.OwnPicture,
             [.. posts.Skip(Math.Min(first, Math.Max(0, posts.Count - MostPosts))).Take(MostPosts).Select(AsItIsNow)],
             [.. feed.Stories.Take(MostStories)],
-            [.. inbox.Threads.Take(MostThreads)]));
+            [.. inbox.Threads.Take(MostThreads)]) { Seen = feed.TakeSeen(), Known = feed.Known });
     }
 
     /// <summary>A post with what the user has done since it was read.</summary>

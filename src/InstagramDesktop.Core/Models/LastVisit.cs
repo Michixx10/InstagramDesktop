@@ -8,4 +8,11 @@ public sealed record LastVisit(
     Uri? Picture,
     IReadOnlyList<FeedPost> Posts,
     IReadOnlyList<StoryAuthor> Stories,
-    IReadOnlyList<ChatThread> Threads);
+    IReadOnlyList<ChatThread> Threads)
+{
+    /// <summary>See <see cref="Integration.SeenPosts.Times"/>.</summary>
+    public IReadOnlyDictionary<string, long> Seen { get; init; } = new Dictionary<string, long>();
+
+    /// <summary>See <see cref="Integration.SeenPosts.Known"/>.</summary>
+    public IReadOnlyList<string> Known { get; init; } = [];
+}

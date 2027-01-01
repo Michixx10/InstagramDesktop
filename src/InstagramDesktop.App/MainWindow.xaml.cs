@@ -49,6 +49,7 @@ public sealed partial class MainWindow : Window
     private bool _isWeb;
     private readonly Visits _visits;
     private bool _isVisible = true;
+    private long _hiddenAt = Environment.TickCount64;
     private bool _hasJustSelected;
     private bool _isPageOpen;
     private bool _hadPages;
@@ -497,12 +498,21 @@ public sealed partial class MainWindow : Window
         UpdateLayers();
         if (isVisible)
         {
-            Feed.LookForNew();
+            Feed.Return(TimeSpan.FromMilliseconds(Environment.TickCount64 - _hiddenAt));
         }
         else
         {
-            _visits.Save();
+            _hiddenAt = Environment.TickCount64;
+            _ = LeaveAsync();
         }
+    }
+
+    private async Task LeaveAsync()
+    {
+        // Windows can end the app at any time from now on, so this does not wait for Instagram.
+        _visits.Save();
+        await Feed.LeaveAsync();
+        _visits.Save();
     }
 
     [DllImport("dwmapi.dll")]

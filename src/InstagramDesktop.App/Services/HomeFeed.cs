@@ -17,14 +17,16 @@ public sealed partial class HomeFeed : ObservableObject
 
     private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(15);
 
-    // Nobody goes on reading after this long, and the addresses of the pictures stop working after a day or so.
-    private static readonly TimeSpan Old = TimeSpan.FromHours(12);
+    // Nobody goes on reading where they were after being away for this long.
+    private static readonly TimeSpan Old = TimeSpan.FromHours(1);
 
     private readonly InstagramApi _api;
     private readonly WebSession _session;
     private readonly FeatureLog _features;
     private readonly InstagramLists _lists;
     private readonly Dictionary<string, PagedList<FeedPost>> _feeds = [];
+    private readonly SeenPosts _seen = new();
+    private (FeedPost Post, long Since)? _watched;
     private Task? _loadingStories;
 
     public HomeFeed(WebSession session, InstagramApi api, FeatureLog features, InstagramLists lists)
@@ -43,6 +45,8 @@ public sealed partial class HomeFeed : ObservableObject
                 OwnPicture = null;
                 OwnUsername = "";
                 LastSeen = null;
+                _seen.Clear();
+                _watched = null;
             }
         };
     }
@@ -57,6 +61,30 @@ public sealed partial class HomeFeed : ObservableObject
 
     /// <summary>The post of the first feed that the user looked at last, or null.</summary>
     public FeedPost? LastSeen { get; set; }
+
+    /// <summary>The user has just come and wants to see what is new, not what was there before. Scrolling ends this.</summary>
+    public bool WantsNew { get; set; }
+
+    /// <summary>The user looks at this post from now on, or at none.</summary>
+    public void Watch(FeedPost? post)
+    {
+        if (_watched is { } before)
+        {
+            _seen.Add(before.Post, Environment.TickCount64 - before.Since);
+        }
+
+        _watched = post is null ? null : (post, Environment.TickCount64);
+    }
+
+    /// <summary>The posts that the user has looked at, in this visit or the one before.</summary>
+    public IReadOnlyList<string> Known => _seen.Known;
+
+    /// <summary>What Instagram still has to be told.</summary>
+    public IReadOnlyDictionary<string, long> TakeSeen()
+    {
+        Watch(_watched?.Post);
+        return _seen.Times;
+    }
 
     /// <summary>One of <see cref="Kinds"/>.</summary>
     public PagedList<FeedPost> Posts(string kind)
@@ -79,21 +107,34 @@ public sealed partial class HomeFeed : ObservableObject
         OwnUsername = visit.Username;
         visit.Stories.MergeInto(Stories, story => story.Id, Look);
         Posts(Kinds[0].Key).Preload(visit.Posts);
+        _seen.Add(visit.Seen);
+        _seen.Remember(visit.Known);
+        WantsNew = true;
     }
 
-    /// <summary>Asks for new posts and stories if the ones on screen are old. The posts stay as they are until the user wants the new ones.</summary>
-    public void LookForNew()
+    /// <summary>The user is back. Asks for new posts and stories if the ones on screen are old.</summary>
+    /// <param name="away">For how long nobody saw the app.</param>
+    public void Return(TimeSpan away)
     {
+        WantsNew |= away > Fresh;
         var old = _feeds.Values.Where(feed => DateTimeOffset.Now - feed.ReadAt > Fresh).ToArray();
         foreach (var feed in old)
         {
-            _ = DateTimeOffset.Now - feed.ReadAt > Old ? feed.RefreshAsync() : feed.LookForNewAsync();
+            _ = away > Old ? feed.RefreshAsync() : feed.LookForNewAsync();
         }
 
         if (old.Length > 0)
         {
             _ = RefreshStoriesAsync();
         }
+    }
+
+    /// <summary>The user is gone. Tells Instagram what they have seen, because the app may end without another question for posts.</summary>
+    public Task LeaveAsync()
+    {
+        WantsNew = false;
+        Watch(null);
+        return _seen.Count > 0 ? Again().LoadMoreAsync() : Task.CompletedTask;
     }
 
     public Task EnsureStoriesAsync() =>
@@ -127,11 +168,11 @@ public sealed partial class HomeFeed : ObservableObject
 
     private async Task<Batch<FeedPost>> LoadAsync(string kind, string? next)
     {
-        // Instagram delivers its home page with the first posts already in it.
+        // Instagram delivers its home page with the first posts already in it. It made them without knowing what the last visit has seen since.
         if (kind == Kinds[0].Key && next is null && await _session.TakeFirstPageAsync() is { } page
-            && await ReadAsync(page) is { Posts.Count: > 0, Next: not null } first)
+            && await ReadAsync(page) is { Posts.Count: > 0, Next: not null } first && _seen.Count == 0)
         {
-            return new Batch<FeedPost>(first.Posts, first.Next);
+            return new Batch<FeedPost>(_seen.NewFirst(first.Posts), first.Next);
         }
 
         var data = new Dictionary<string, string>
@@ -148,6 +189,12 @@ public sealed partial class HomeFeed : ObservableObject
             data["pagination_source"] = kind;
         }
 
+        var seen = TakeSeen();
+        if (seen.Count > 0)
+        {
+            data["feed_view_info"] = SeenPosts.Write(seen);
+        }
+
         var text = await _api.QueryAsync("PolarisFeedRootPaginationCachedQuery_subscribe", new
         {
             data,
@@ -157,8 +204,11 @@ public sealed partial class HomeFeed : ObservableObject
             first = 8,
             last = (int?)null,
         });
+        _seen.Remove(seen);
         var batch = await ReadAsync(text);
-        return new Batch<FeedPost>(batch.Posts, batch.Next);
+
+        // The other feeds are in the order of time.
+        return new Batch<FeedPost>(kind == Kinds[0].Key ? _seen.NewFirst(batch.Posts) : batch.Posts, batch.Next);
     }
 
     private async Task LoadStoriesAsync()

@@ -233,6 +233,17 @@ public sealed partial class HomePage : Page, INativePage
             return;
         }
 
+        if (_scroller.VerticalOffset > Edge)
+        {
+            Feed.WantsNew = false;
+        }
+        else if (Feed.WantsNew && Posts.HasNew)
+        {
+            Feed.WantsNew = false;
+            ShowNew();
+            return;
+        }
+
         // The end of the list also loads more, but it only comes to life once it is almost in sight. That is too late for a feed without pauses.
         if (Posts is { IsLoading: false, HasMore: true, Error.Length: 0 } && _scroller.ScrollableHeight - _scroller.VerticalOffset < 4 * _scroller.ViewportHeight)
         {
@@ -289,6 +300,7 @@ public sealed partial class HomePage : Page, INativePage
 
         _active?.MediaView.IsActive = false;
         (_active, _activePost) = (view, post);
+        Feed.Watch(post);
         _active?.MediaView.IsActive = true;
         if (view is not null && post is not null)
         {
