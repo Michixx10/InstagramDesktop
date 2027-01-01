@@ -77,7 +77,7 @@ public sealed partial class PostPanel : UserControl
         Ring.Visibility = Visibility.Collapsed;
         if (post is not null)
         {
-            ShowPost(post, from);
+            ShowPost(post, from, isLoaded: true);
             if (slideId.Length > 0)
             {
                 View.MediaView.StartAt(slideId);
@@ -139,13 +139,13 @@ public sealed partial class PostPanel : UserControl
         OpenChanged?.Invoke();
     }
 
-    private void ShowPost(FeedPost? post, Vector3 from)
+    /// <param name="isLoaded">Nothing knows more about the post, so it is shown as it is.</param>
+    private void ShowPost(FeedPost? post, Vector3 from, bool isLoaded = false)
     {
         Problem.Visibility = Visibility.Collapsed;
         Ring.Visibility = Visibility.Collapsed;
 
-        // The list of liked posts does not say who made them.
-        var isWhole = post is { Username.Length: > 0 };
+        var isWhole = post is not null && (isLoaded || post.IsWhole);
         Card.Visibility = Show.When(isWhole);
         View.Post = isWhole ? post : null;
         _id = post?.Id ?? "";

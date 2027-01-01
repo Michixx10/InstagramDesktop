@@ -53,6 +53,18 @@ public sealed class ProfileTests
         Assert.Equal((true, false), (profile.IsOwn, profile.IsLocked));
     }
 
+    [Theory]
+    [InlineData("\"user\":{\"username\":\"some.one\"},\"taken_at\":1700000000", true)]
+    [InlineData("\"user\":{\"username\":\"some.one\"}", false)]
+    public void KnowsWhichPostsHaveToBeReadInFull(string facts, bool isWhole)
+    {
+        var post = Assert.Single(PostListParser.Parse(
+            """{"media":{"pk":"1","code":"A1",FACTS,"product_type":"clips","image_versions2":{"candidates":[{"url":"CDN/p","width":9,"height":16}]}}}""".Replace("FACTS", facts).Replace("CDN/", Cdn)).Items);
+
+        Assert.Equal(isWhole, post.IsWhole);
+        Assert.False((post with { Username = "" }).IsWhole);
+    }
+
     [Fact]
     public void ReadsHighlights()
     {

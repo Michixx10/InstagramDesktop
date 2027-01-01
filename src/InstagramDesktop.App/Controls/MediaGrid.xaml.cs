@@ -61,8 +61,8 @@ public sealed partial class MediaGrid : UserControl
             return post.Media[0].Description;
         }
 
-        var kind = post.Media.Count > 1 ? $"Post with {post.Media.Count} photos or videos" : post.Media[0].Video is null ? "Photo" : "Video";
-        return $"{(post.IsPinned ? "Pinned. " : "")}{kind} by {post.Username}, {FeedText.Age(post.TakenAt, DateTimeOffset.Now)}. {post.Media[0].Description}";
+        var kind = post.Media.Count > 1 ? $"Post with {post.Media.Count} photos or videos" : post.Media[0].Video is null && !post.IsReel ? "Photo" : "Video";
+        return $"{(post.IsPinned ? "Pinned. " : "")}{kind} by {post.Username}{(post.IsWhole ? $", {FeedText.Age(post.TakenAt, DateTimeOffset.Now)}" : "")}. {post.Media[0].Description}";
     }
 
     public static ImageSource? TilePicture(FeedPost post) => Show.Picture(post.Media[0].Image, Look.Shapes.Columns == ThemeShapes.FewestColumns ? 465 : 310);

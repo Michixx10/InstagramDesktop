@@ -35,6 +35,9 @@ public sealed record FeedPost(
 {
     public string Path => $"/p/{Code}/";
 
+    /// <summary>False if its list leaves out too much to show it, such as the author of a liked post, or the date and the video of one on a profile.</summary>
+    public bool IsWhole => Username.Length > 0 && TakenAt > DateTimeOffset.UnixEpoch;
+
     /// <summary>What to ask for a translation of the caption with. Empty if Instagram has none, such as in the user's own language.</summary>
     public string TranslationId { get; init; } = "";
 
