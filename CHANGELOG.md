@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.22.3
+
+### Fixed
+
+- **Reels opened from a profile play again.** Instagram leaves the video and the date out of the Reels tab, so only a still picture showed, with an age such as 2974 weeks. Now the app reads the whole reel first, which takes less than half a second most of the time
+- The same goes for the Reposts tab, and for the dates in the Tagged tab
+
 ## 1.22.2
 
 ### Changed
