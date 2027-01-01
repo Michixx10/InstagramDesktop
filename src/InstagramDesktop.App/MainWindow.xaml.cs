@@ -73,7 +73,7 @@ public sealed partial class MainWindow : Window
         _inbox = inbox;
         InitializeComponent();
         Content = null;
-        Content = new Zoomed { Children = { Root } };
+        Content = Lens = new Lens(new Zoomed { Children = { Root } });
         MakeFrame();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -125,7 +125,11 @@ public sealed partial class MainWindow : Window
 
         foreach (var key in new[] { VirtualKey.Number0, VirtualKey.NumberPad0 })
         {
-            AddKey(key, VirtualKeyModifiers.Control, () => Zoom(Array.IndexOf(Zoomed.Steps, 1)));
+            AddKey(key, VirtualKeyModifiers.Control, () =>
+            {
+                Lens.Reset();
+                Zoom(Array.IndexOf(Zoomed.Steps, 1));
+            });
         }
 
         Zoomed.Changed += LimitSize;
@@ -190,6 +194,8 @@ public sealed partial class MainWindow : Window
     public WebSession Session { get; }
 
     public HomeFeed Feed { get; }
+
+    public Lens Lens { get; }
 
     /// <summary>Opens a path of instagram.com on top of the current page, natively if the app can.</summary>
     public void Open(string path)

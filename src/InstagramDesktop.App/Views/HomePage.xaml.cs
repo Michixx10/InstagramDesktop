@@ -137,7 +137,7 @@ public sealed partial class HomePage : Page, INativePage
     /// <summary>The wheel scrolls the feed while the pointer is on the column next to it.</summary>
     private void OnRailWheel(object sender, PointerRoutedEventArgs e)
     {
-        if (Rail.FitsHeight && _scroller is not null)
+        if (Rail.FitsHeight && _scroller is not null && !Show.Window.Lens.Takes(e))
         {
             _scroller.ChangeView(null, _scroller.VerticalOffset - e.GetCurrentPoint(null).Properties.MouseWheelDelta, null);
             e.Handled = true;

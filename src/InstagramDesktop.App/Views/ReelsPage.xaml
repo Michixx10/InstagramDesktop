@@ -6,6 +6,7 @@
     xmlns:controls="using:InstagramDesktop.App.Controls"
     IsTabStop="True"
     KeyDown="OnKeyDown"
+    ManipulationMode="None"
     NavigationCacheMode="Required"
     PointerPressed="OnPointerPressed"
     PointerWheelChanged="OnWheel"

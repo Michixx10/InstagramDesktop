@@ -94,7 +94,8 @@
             <controls:HomeRail
                 x:Name="Rail"
                 Width="{x:Bind controls:HomeRail.Wide}"
-                HorizontalAlignment="Left" />
+                HorizontalAlignment="Left"
+                ManipulationMode="None" />
 
             <Grid x:Name="Above" VerticalAlignment="Top">
                 <Border

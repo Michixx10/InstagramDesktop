@@ -198,7 +198,7 @@ public sealed partial class ReelsPage : Page, INativePage
     private void OnWheel(object sender, PointerRoutedEventArgs e)
     {
         var wheel = e.GetCurrentPoint(this).Properties;
-        if (wheel.IsHorizontalMouseWheel)
+        if (wheel.IsHorizontalMouseWheel || Show.Window.Lens.Takes(e))
         {
             return;
         }

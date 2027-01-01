@@ -375,6 +375,20 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Around the whole window. Two fingers that spread on a touchpad look closer at it, and nothing in it lays itself out anew. -->
+    <Style x:Key="LensStyle" TargetType="ScrollViewer">
+        <Setter Property="Background" Value="{ThemeResource IgBackgroundBrush}" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="MaxZoomFactor" Value="4" />
+        <Setter Property="MinZoomFactor" Value="1" />
+        <Setter Property="ZoomMode" Value="Enabled" />
+        <!-- Only while there is more than fits. Otherwise the whole window would bounce at the end of every list. -->
+        <Setter Property="HorizontalScrollMode" Value="Auto" />
+        <Setter Property="VerticalScrollMode" Value="Auto" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Hidden" />
+    </Style>
+
     <!-- Windows' own menus and flyouts, with the zoom of the app. The limits for their size count inside of it. -->
     <Style BasedOn="{StaticResource DefaultMenuFlyoutPresenterStyle}" TargetType="MenuFlyoutPresenter">
         <Setter Property="MinWidth" Value="0" />
