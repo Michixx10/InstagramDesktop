@@ -70,8 +70,11 @@ public sealed partial class MediaView : UserControl
     {
         InitializeComponent();
         Seek.Line = Line;
+        Seek.Shade = Shade;
+        Sound.OpenChanged += isOpen => Seek.IsCovered = isOpen;
         _onLetGo = (_, _) => EndHold();
         _holdTimer.Tick += (_, _) => Hold();
+        Loaded += (_, _) => PlaceWords();
         Unloaded += (_, _) => Stop();
     }
 
@@ -101,8 +104,11 @@ public sealed partial class MediaView : UserControl
         get => Words.Child;
         set
         {
+            // The words need the shade all the time, and a higher one.
             Words.Child = value;
-            Shade.Visibility = Views.Show.When(value is not null);
+            Seek.Shade = null;
+            Shade.Height = 260;
+            Shade.Opacity = 1;
         }
     }
 
@@ -243,12 +249,15 @@ public sealed partial class MediaView : UserControl
         MiniButton.Visibility = isVideo && _post is not null ? Visibility.Visible : Visibility.Collapsed;
         ZoomButton.Visibility = !isVideo && _post is not null ? Visibility.Visible : Visibility.Collapsed;
         SpeedButton.Visibility = Seek.Visibility = Line.Visibility = Sound.Visibility;
-        Words.Margin = new Thickness(0, 0, 0, isVideo ? 36 : 0);
+        Shade.Visibility = Views.Show.When(isVideo || Overlay is not null);
+        PlaceWords();
         ShowSpeed();
         var position = _media.Count > 1 ? $"{index + 1} of {_media.Count}. " : "";
         AutomationProperties.SetName(this, position + (isVideo ? "Video. " : "Photo. ") + _media[index].Description);
         PlayIfWanted();
     }
+
+    private void PlaceWords() => Words.Margin = new Thickness(0, 0, 0, _media.Count > 0 && _media[_index].Video is not null ? SeekBar.Space : 0);
 
     private void LoadPicture(int index)
     {

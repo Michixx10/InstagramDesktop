@@ -100,6 +100,20 @@ public sealed class SettingsViewModel(IntegrationStatusViewModel integration, Se
         }
     }
 
+    /// <summary>Whether a bar to go to another part of it comes out on a video under the mouse.</summary>
+    public bool ShowsPlayBar
+    {
+        get => store.Current.ShowsPlayBar;
+        set
+        {
+            if (value != ShowsPlayBar)
+            {
+                store.Current = store.Current with { ShowsPlayBar = value };
+                OnPropertyChanged();
+            }
+        }
+    }
+
     private IReadOnlyList<(string Id, string Name)> _microphones = [];
 
     public string[] Microphones => [.. _microphones.Select(known => known.Name)];

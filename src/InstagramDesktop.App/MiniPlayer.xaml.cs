@@ -34,6 +34,7 @@ public sealed partial class MiniPlayer : Window
     {
         InitializeComponent();
         Seek.Line = Progress;
+        Sound.OpenChanged += isOpen => Seek.IsCovered = isOpen;
         AppWindow.SetIcon(MainWindow.IconFile);
         AppWindow.IsShownInSwitchers = false;
         var presenter = (OverlappedPresenter)AppWindow.Presenter;

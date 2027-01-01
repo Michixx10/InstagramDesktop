@@ -54,6 +54,9 @@ public sealed partial class SoundControl : UserControl
 
     private static event Action? Changed;
 
+    /// <summary>The slider came out, and covers what is to the left of the button, or went back in.</summary>
+    public event Action<bool>? OpenChanged;
+
     /// <summary>What plays the sound. Take it away before it is disposed.</summary>
     public MediaPlayer? Player
     {
@@ -122,6 +125,7 @@ public sealed partial class SoundControl : UserControl
         _closing.Stop();
         Pill.IsHitTestVisible = true;
         Motion.FadeTo(Pill, 1);
+        OpenChanged?.Invoke(true);
     }
 
     private void CloseSoon(TimeSpan pause)
@@ -142,6 +146,7 @@ public sealed partial class SoundControl : UserControl
         {
             Pill.IsHitTestVisible = false;
             Motion.FadeTo(Pill, 0);
+            OpenChanged?.Invoke(false);
         }
     }
 

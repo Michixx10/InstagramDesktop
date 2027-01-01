@@ -33,6 +33,7 @@ public sealed partial class PostView : UserControl
             view.Frame.CornerRadius = new CornerRadius(isFlat ? 0 : Look.Shapes.Round(16));
         });
         Show.AgeWhileLoaded(this, ShowAge);
+        Loaded += (_, _) => PlaceFriends();
         Bar.MediaIndex = () => Media.Index;
         Bar.Changed += () =>
         {
@@ -81,9 +82,16 @@ public sealed partial class PostView : UserControl
         Comments.Content = FeedText.Comments(post.Comments);
         Comments.Visibility = post.Comments > 0 && !post.HasCommentsOff ? Visibility.Visible : Visibility.Collapsed;
         Media.Show(post.Media, post);
+        PlaceFriends();
+    }
 
-        // Above the dots of a post with several photos.
-        Friends.Margin = new Thickness(14, 0, 60, post.Media.Count > 1 ? 32 : 14);
+    /// <summary>Above the dots of a post with several photos, and above the play bar.</summary>
+    private void PlaceFriends()
+    {
+        if (Post is { } post)
+        {
+            Friends.Margin = new Thickness(14, 0, 60, (post.Media.Count > 1 ? 32 : 14) + (post.Media.Any(media => media.Video is not null) ? SeekBar.Space : 0));
+        }
     }
 
     /// <summary>Asks for the song or sound of a video if its list left that out, as Explore does.</summary>

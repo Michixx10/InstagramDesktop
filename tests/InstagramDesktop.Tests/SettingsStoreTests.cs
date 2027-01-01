@@ -12,7 +12,7 @@ public sealed class SettingsStoreTests : IDisposable
     [Fact]
     public void Saved_settings_are_loaded_again()
     {
-        var settings = new AppSettings(AppTheme.Dark) { Volume = 0.35, ShowsTimes = true, Reactions = "🔥😂" };
+        var settings = new AppSettings(AppTheme.Dark) { Volume = 0.35, ShowsTimes = true, ShowsPlayBar = false, Reactions = "🔥😂" };
         new SettingsStore(FilePath).Save(settings);
         Assert.Equal(settings, new SettingsStore(FilePath).Load());
     }

@@ -26,6 +26,20 @@
                 SizeChanged="OnTrackSizeChanged" />
         </ScrollViewer>
         <Border
+            x:Name="Shade"
+            Height="180"
+            VerticalAlignment="Bottom"
+            IsHitTestVisible="False"
+            Opacity="0"
+            Visibility="Collapsed">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Offset="0" Color="#00000000" />
+                    <GradientStop Offset="1" Color="#B3000000" />
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+        <Border
             x:Name="PausedMark"
             Width="64"
             Height="64"
@@ -104,19 +118,6 @@
             IsHitTestVisible="False"
             Orientation="Horizontal"
             Spacing="4" />
-        <Border
-            x:Name="Shade"
-            Height="260"
-            VerticalAlignment="Bottom"
-            IsHitTestVisible="False"
-            Visibility="Collapsed">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Offset="0" Color="#00000000" />
-                    <GradientStop Offset="1" Color="#B3000000" />
-                </LinearGradientBrush>
-            </Border.Background>
-        </Border>
         <Border x:Name="Words" />
         <!-- Under the buttons too, for the same reason. -->
         <controls:SeekBar x:Name="Seek" VerticalAlignment="Bottom" Visibility="Collapsed" />

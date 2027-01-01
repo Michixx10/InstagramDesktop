@@ -43,6 +43,9 @@ public sealed record AppSettings(
     /// <summary>Whether every message in a chat says when it was sent.</summary>
     public bool ShowsTimes { get; init; }
 
+    /// <summary>Whether a bar to go to another part of it comes out on a video under the mouse.</summary>
+    public bool ShowsPlayBar { get; init; } = true;
+
     /// <summary>What Windows calls the microphone for voice messages. Empty to use the one that Windows uses.</summary>
     public string Microphone { get; init; } = "";
 

@@ -187,10 +187,13 @@
 
                     <StackPanel x:Name="Second" Grid.Column="1" Spacing="28">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Home and chats" />
+                            <TextBlock Style="{StaticResource GroupTitleStyle}" Text="Home, videos and chats" />
                             <StackPanel Style="{StaticResource CardStyle}">
                                 <controls:SettingRow Title="Latest chats beside the feed" BorderThickness="0" Glyph="&#xE80F;">
                                     <ToggleSwitch IsOn="{x:Bind ViewModel.ShowsChatsOnHome, Mode=TwoWay}" />
+                                </controls:SettingRow>
+                                <controls:SettingRow Title="Play bar on videos" Glyph="&#xE768;" Note="Comes out under the mouse, to go to any part of the video">
+                                    <ToggleSwitch IsOn="{x:Bind ViewModel.ShowsPlayBar, Mode=TwoWay}" />
                                 </controls:SettingRow>
                                 <controls:SettingRow Title="Time of every message" Glyph="&#xE121;">
                                     <ToggleSwitch IsOn="{x:Bind ViewModel.ShowsTimes, Mode=TwoWay}" />

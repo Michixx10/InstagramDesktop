@@ -111,13 +111,18 @@ internal static class Motion
     public static void SlideTo(UIElement element, float x, bool animate = true, float? from = null) =>
         Slide(element, new Vector3(x, 0, 0), animate, from is { } start ? new Vector3(start, 0, 0) : null);
 
-    /// <summary>Moves something on at an even speed, for a row that never stops.</summary>
-    public static void FlowTo(UIElement element, float from, float to, TimeSpan time)
+    /// <summary>Moves something on at an even speed, for what never stops.</summary>
+    /// <param name="from">Or null to go on from the current place.</param>
+    public static void FlowTo(UIElement element, float? from, float to, TimeSpan time)
     {
         var flow = Compositor.CreateVector3KeyFrameAnimation();
         flow.Target = "Translation";
-        flow.Duration = time;
-        flow.InsertKeyFrame(0, new Vector3(CanMove ? from : to, 0, 0));
+        flow.Duration = CanMove ? time : TimeSpan.FromMilliseconds(1);
+        if (from is { } start)
+        {
+            flow.InsertKeyFrame(0, new Vector3(start, 0, 0));
+        }
+
         flow.InsertKeyFrame(1, new Vector3(to, 0, 0), Compositor.CreateLinearEasingFunction());
         element.StartAnimation(flow);
     }
@@ -216,7 +221,9 @@ internal static class Motion
     }
 
     /// <summary>Springs to a scale. Interrupting it keeps its speed, so quick hovers and clicks stay smooth.</summary>
-    public static void ScaleTo(UIElement element, float scale, float? from = null)
+    public static void ScaleTo(UIElement element, float scale, float? from = null) => ScaleTo(element, new Vector3(scale), from);
+
+    public static void ScaleTo(UIElement element, Vector3 scale, float? from = null)
     {
         if (!CanMove)
         {
@@ -228,7 +235,7 @@ internal static class Motion
         spring.Target = "Scale";
         spring.DampingRatio = 0.6f;
         spring.Period = TimeSpan.FromMilliseconds(50);
-        spring.FinalValue = new Vector3(scale);
+        spring.FinalValue = scale;
         if (from is { } start)
         {
             spring.InitialValue = new Vector3(start);
