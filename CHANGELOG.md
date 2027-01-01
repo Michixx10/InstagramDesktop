@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.22.1
+
+### Fixed
+
+- **A story keeps its size while you reply.** The row of emojis took its room from the picture, which left dark strips on both sides. Now the emojis lie over the bottom of the story
+- All eight emojis fit there. In a smaller window, the first and the last one were cut off
+- After you react with an emoji, the row closes and the story goes on
+- A click on the story while you reply only closes the reply. Before, it went to the next story, where your words would have answered the wrong one
+- The sound button of a photo with a song stays in its corner. It used to float above an empty place until the mouse was over the photo
+
 ## 1.22.0
 
 ### Added

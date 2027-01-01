@@ -1,10 +1,10 @@
 # Development status
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.22.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.22.1 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -156,6 +156,13 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.22.1
+
+- An invented story in three sizes of the window: its picture has the same size before, during and after a reply, and all eight emojis are on it
+- Pressing the story while replying closes the reply, keeps the words and stays on the same story. Reacting with an emoji closes the row, and the story goes on. Both were done by code, and nothing was sent
+- The sound button of an invented photo with a song is in the same corner with and without the mouse over the photo
+- Not checked: a real video story, and a click with a real mouse
 
 ## Checked for version 1.22.0
 
