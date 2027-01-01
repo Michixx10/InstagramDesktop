@@ -98,7 +98,8 @@ public partial class App : Application
         ListenForQuit(window);
 
         // A call window alone would keep the app running without the window that a second start brings back.
-        window.Closed += (_, _) => Exit();
+        // Not with Exit: while that takes the window apart, motion that has just ended still calls back, and what it touches is gone. That crashed the app.
+        window.Closed += (_, _) => Environment.Exit(0);
 
         // Nothing stops the service on exit: it shuts itself down when this process ends, even after a crash.
         _ = Task.Run(Services.GetRequiredService<IIntegrationService>().StartAsync);
