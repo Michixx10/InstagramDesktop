@@ -4,7 +4,7 @@
 
 <br>
 
-![Version 1.21.1](https://img.shields.io/badge/version-1.21.1-4a5df9)
+![Version 1.22.0](https://img.shields.io/badge/version-1.22.0-4a5df9)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![WinUI 3](https://img.shields.io/badge/WinUI-3-c13584)
@@ -46,7 +46,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - Friends who liked or reposted a post show up as **small round pictures**, with what they wrote. Press one to see who it is
 - Repost with your own comment, change it later, and see who reacted to it
 - **Answer a friend's like, comment or repost** with a message that only they get, or like their repost
-- The faces of those who posted something new appear beside the feeds, and nothing moves until you press them
+- New posts are at the top when you open the app or come back after a while. While you read, nothing moves: the faces of those who posted something new appear beside the feeds until you press them
 - Your latest chats and people to follow stand beside the feed in a wide window
 - "See translation" under captions and comments
 - Swipe through slideshows with two fingers on the touchpad
@@ -55,7 +55,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 ### Reels and videos
 
 - **Volume slider** on every video. The level is the same everywhere and is remembered, and the app always starts silent
-- **Seek bar** on every video that is under the mouse, with buttons to go 5 seconds back or forward
+- **Play bar** on every video that is under the mouse, with buttons to go 5 seconds back or forward. You can switch it off in Settings
 - Playback speed from 0.5 to 2 times
 - Hold the left or right side of a video to play it at double speed
 - **Mini player**: the video goes on in a small window that stays on top
@@ -131,6 +131,7 @@ Instagram Desktop is an unofficial app for Windows 11, made for one personal Ins
 - **[Your own themes](docs/themes.md)**: colours, fonts, chat bubbles, a background picture, round or square corners, the layout of posts and profiles, the photo grid, and icons of the tabs from your own pictures or a link. Each is a small file that you can share
 - The sidebar shows only its icons, and opens when the mouse is on it. The app fits from a narrow window to a wide one
 - **Zoom** the whole app from 75% to 200%, with the keyboard or in Settings
+- **Look closer** at any part of the window, up to 4 times: spread two fingers on a touchpad, or hold <kbd>Ctrl</kbd> and turn the wheel
 - Works with the keyboard, has names for screen readers, and moves less when animations are off in Windows
 - Shows your last posts, stories and chats at once when it starts, and catches up by itself when the internet comes back
 - **Checks itself.** Instagram can change its website at any time. One button in Settings tries everything the app needs, says what no longer works, and makes a report for whoever repairs it. It never sends or changes anything
@@ -157,6 +158,7 @@ Download `InstagramDesktop-Setup.exe` from the [newest release](https://github.c
 | <kbd>Esc</kbd>, <kbd>Alt</kbd>+<kbd>←</kbd> | Close or go back |
 | <kbd>Ctrl</kbd>+<kbd>L</kbd> | Open a link to something on Instagram, such as one you copied |
 | <kbd>Ctrl</kbd> with <kbd>+</kbd>, <kbd>-</kbd> or <kbd>0</kbd> | Make everything larger, smaller, or its usual size |
+| <kbd>Ctrl</kbd> with the wheel | Look closer at a part of the window, without changing its layout |
 | <kbd>←</kbd> <kbd>→</kbd> | Next photo, post or story. In reels, 5 seconds back or forward |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Next reel |
 | <kbd>Space</kbd>, <kbd>M</kbd>, <kbd>L</kbd> | Pause, sound and like in reels and stories |

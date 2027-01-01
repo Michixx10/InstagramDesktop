@@ -4,7 +4,7 @@ Last updated: 2026-12-31
 
 ## Current milestone
 
-All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.21.1 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
+All eight phases are built. `dist\InstagramDesktop-Setup.exe` installs version 1.22.0 for one user, without administrator rights. `scripts\package.ps1` makes that file again.
 
 ## Native or web view
 
@@ -156,6 +156,17 @@ Sending was pretended for these, because they reach people or can't be undone:
 - The faces of new posts next to the names of the feeds, the dot on Home, and pressing Home, in light and dark and in the smallest window. Some of the new posts were invented for this
 - Home could stop with "You're all caught up" after a page that held only posts of the last visit. It also loaded more only at the very end. Now it reads 4 screens ahead
 - "more" was missing or left over on some captions, because Windows does not always tell when a reused row cuts its text off. 22 posts in a row are right now
+
+## Checked for version 1.22.0
+
+- The play bar on a post, a slideshow, a reel and in the mini player: at rest, under the mouse, held, beside the volume slider, and switched off. Between 70 pictures of it, the line moved on by one or two pixels each time
+- The lens at 150 sizes of the window and 5 zoom levels: at its usual size there is never anything to scroll. All pages were opened while it was close, a menu opened in the right place, and the theme was changed
+- Pinching and scrolling with two fingers were tried by hand on a real touchpad
+- The feed, by numbers made from the posts: without telling Instagram, three questions in a row brought the same 8 posts. Told of one post, it left that one out at once, also one with several pictures. After that, every start and every refresh began with another post
+- Some seen posts came back after about 10 minutes, so the app puts those last
+- Coming back after 5 and after 20 minutes, at the top and after scrolling. The time was set back for this, not waited for
+- Found while trying it: the app crashed when it was closed while the light behind Home changed. Now it ends within 0.3 seconds, also right after a refresh
+- Not checked: Ctrl and the wheel with a real mouse, a touch screen, and the feed over several days
 
 ## Checked for version 1.21.1
 

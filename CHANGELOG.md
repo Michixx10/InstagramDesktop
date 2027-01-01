@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.22.0
+
+### Added
+
+- **Pinch to zoom.** Spread two fingers on the touchpad to look closer at any part of the window, up to 4 times, without changing the layout. Two fingers then move the view, and pinching back or Ctrl+0 shows everything again. Ctrl and the mouse wheel do the same
+- **A switch for the play bar**, in Settings under Home, videos and chats
+
+### Changed
+
+- **A nicer play bar.** The dark box is gone. The bar is a slim line that glides in, gets thicker under the mouse, and runs smoothly instead of in small steps
+- When you open the app, or come back after 15 minutes, new posts are at the top right away. If you have already scrolled, your place stays
+
+### Fixed
+
+- **Home no longer shows the same posts again and again.** The app never told Instagram which posts you had seen, so it kept sending the same ones. Now it does, in the same way as the website. Posts you have seen that come back anyway move further down in For you
+- The faces of friends no longer lie on the play bar
+- The play bar makes room while the volume slider is open
+- The app could crash while it closed, for example for an update
+
 ## 1.21.1
 
 ### Fixed
